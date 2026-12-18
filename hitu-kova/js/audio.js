@@ -426,7 +426,7 @@ window.HK = window.HK || {};
         ac = HK.autocomplete(HK.$('#guess-in', root), HK.$('.ac-list', root), candidates, guess, function (c) { return !!st.wrong[c.id]; });
       }
       var f = st.over ? HK.$('[data-act="next"]', root) : HK.$('#play', root);
-      if (f && !HK.isTouch) f.focus();
+      if (f && !HK.isTouch) HK.focus(f);
     }
     function step(mark, label) {
       player.stop();
@@ -478,7 +478,7 @@ window.HK = window.HK || {};
         full: function () { playClip(true); },
         skip: function () { if (!st.over) { HK.sfx('reveal'); step('skip'); } },
         next: next,
-        all: function () { if (ac) { ac.open(true); var f = HK.$('.ac-opt', root); if (f) f.focus(); } }
+        all: function () { if (ac) { ac.open(true); var f = HK.$('.ac-opt', root); if (f) HK.focus(f); } }
       },
       key: function (e, typing) {
         if (!typing && (e.key === ' ' || e.key === 'p') && st && st.buf) { playClip(st.over); return true; }
@@ -539,7 +539,7 @@ window.HK = window.HK || {};
       var eq = HK.$('.eqz', root); if (eq) eq.classList.remove('on');
       HK.$('#after', root).innerHTML = '<p class="verdict ' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'Teisingai! +' + gain : k < 0 ? 'Laikas baigėsi' : 'Neteisingai') + '</p>' +
         '<button class="btn pri big" data-act="next">' + (i + 1 >= total ? 'Rezultatai' : 'Toliau') + '</button>';
-      var nb = HK.$('[data-act="next"]', root); if (nb && !HK.isTouch) nb.focus();
+      var nb = HK.$('[data-act="next"]', root); if (nb && !HK.isTouch) HK.focus(nb);
     }
     function next() {
       clear(); i++;

@@ -30,6 +30,7 @@ Difficulty (**Lengvas / Vidutinis / Žinovas**) picks songs by how well known th
 - **Phone / tablet:** tap. Inputs are at least 16 px so iOS does not zoom.
 - **Computer:** mouse, or keyboard: trivia answers `1`–`4` or `A`–`D`; duel player 1 `1`–`4` / `Q W E R`, player 2 `7 8 9 0` / `U I O P`; party `→`/`Enter` = guessed, `←` = skip; `Space`/`P` plays the clip in audio modes; `Esc` = back / quit.
 - **TV (browser on a smart TV, or a laptop on HDMI):** arrow keys of the remote move focus between buttons (spatial navigation), `OK`/`Enter` presses. The **Didinti** button in the header makes all text bigger for sofa distance. **Visas ekranas** = full screen.
+  The page lives on claude.ai, so the TV's browser must be logged in to claude.ai. Usually easier: a laptop connected by HDMI, or casting a Chrome tab to the TV, with a wireless keyboard or the laptop's arrow keys as the remote.
 
 ## Why the built-in modes have no audio
 
@@ -86,7 +87,7 @@ python3 -m http.server 8765    # serves this folder at http://localhost:8765
 ## Testing that was done
 
 Automated browser play-through (Playwright + Chromium) at **phone 390×844 (touch)**, **desktop 1366×768** and **TV 1920×1080**:
-daily song (wrong guess, skip, right guess, share, stored result), Atspėk dainą solo and with 2 players, 1,800 generated trivia questions checked for broken options, Viktorina solo (including timer running out and keyboard answers) and with 2 players, Laiko juosta solo (win and lose) and with 2 players, Dvikova (touch and keyboard), Vakarėlis (full game until a winner), Mano muzika (6 test files: tag reading, matching to the database, editing, all 3 audio modes, playback progress, library kept after reload), song list search, records, rules, arrow-key navigation and Escape, dark theme, "Didinti" big mode. Result: no JavaScript errors, no horizontal overflow on the phone.
+daily song (wrong guess, skip, right guess, share, stored result), Atspėk dainą solo and with 2 players, 1,800 generated trivia questions checked for broken options, Viktorina solo (including timer running out and keyboard answers) and with 2 players, Laiko juosta solo (win and lose) and with 2 players, Dvikova (touch and keyboard), Vakarėlis (full game until a winner), Mano muzika (6 test files: tag reading, matching to the database, editing, all 3 audio modes, playback progress, library kept after reload), song list search, records, rules, arrow-key navigation and Escape, dark theme, "Didinti" big mode. Result: no JavaScript errors, no horizontal overflow on the phone. The page was also checked inside the claude.ai viewer sandbox (light and dark theme): it starts, fonts load, and automatic keyboard focus waits until the player has touched the page, because the sandbox refuses focus before that.
 
 ## Ideas for later
 

@@ -148,6 +148,15 @@ window.HK = window.HK || {};
     }
   };
 
+  /* Fokusas klaviatūrai ir TV pultui. claude.ai rėmelis neleidžia jo perkelti, kol žmogus
+     dar nieko nepaspaudė, todėl tada jo net nebandome keisti. */
+  HK.focus = function (el, opts) {
+    if (!el || !el.focus) return;
+    var ua = navigator.userActivation;
+    if (ua && !ua.isActive && !document.hasFocus()) return;
+    try { el.focus(opts); } catch (e) { /* nesvarbu */ }
+  };
+
   /* ---------- Pranešimai ---------- */
   var toastTimer = null;
   HK.toast = function (msg) {
@@ -191,7 +200,7 @@ window.HK = window.HK || {};
       root.innerHTML = '';
       HK.modalClose = null;
       if (onClose) onClose();
-      if (prev && prev.focus && document.body.contains(prev)) prev.focus();
+      if (prev && prev.focus && document.body.contains(prev)) HK.focus(prev);
     }
     HK.modalClose = close;
     root.querySelector('.modal-bg').addEventListener('click', function (e) {
@@ -200,7 +209,7 @@ window.HK = window.HK || {};
       if (b) close();
     });
     var f = root.querySelector('[autofocus]') || root.querySelector('button, a, input');
-    if (f) f.focus();
+    if (f) HK.focus(f);
     return close;
   };
 
@@ -218,8 +227,8 @@ window.HK = window.HK || {};
     if (screen.mount) screen.mount(v);
     HK.setHeader(screen.title || '');
     var f = v.querySelector('[autofocus]');
-    if (f && !HK.isTouch) f.focus();
-    else if (!HK.isTouch) { var b = v.querySelector('button, a[href], input, select'); if (b) b.focus({preventScroll: true}); }
+    if (f && !HK.isTouch) HK.focus(f);
+    else if (!HK.isTouch) { var b = v.querySelector('button, a[href], input, select'); if (b) HK.focus(b, {preventScroll: true}); }
   };
   HK.current = function () { return current; };
   HK.rerender = function () { // perpiešti tą patį ekraną
@@ -254,7 +263,7 @@ window.HK = window.HK || {};
   function spatial(dir) {
     var list = focusables();
     var cur = document.activeElement;
-    if (!cur || list.indexOf(cur) < 0) { if (list[0]) list[0].focus(); return true; }
+    if (!cur || list.indexOf(cur) < 0) { if (list[0]) HK.focus(list[0]); return true; }
     var r0 = cur.getBoundingClientRect();
     var cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2;
     var best = null, bestScore = Infinity;
@@ -271,7 +280,7 @@ window.HK = window.HK || {};
       if (score < bestScore) { bestScore = score; best = el; }
     });
     if (best) {
-      best.focus();
+      HK.focus(best);
       if (best.scrollIntoView) best.scrollIntoView({block: 'nearest', inline: 'nearest'});
       return true;
     }
@@ -331,6 +340,6 @@ window.HK = window.HK || {};
       box.parentNode.removeChild(box);
       onGo();
     });
-    btn.focus();
+    HK.focus(btn);
   };
 })(window.HK);

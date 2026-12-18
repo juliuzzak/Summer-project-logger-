@@ -141,7 +141,7 @@ HK.SONGS = [
   {id:'geguzis', t:'Gegužis', a:'Rokas Yan, Monika Liu ir Vaidas Baumila', y:2024, g:'pop', l:'lt', d:1, e:'📅5️⃣🌸', tr:'May', mama:2024,
    f:'2024-ųjų vasaros hitas, pelnęs M.A.M.A. „Metų dainos“ apdovanojimą.'},
   {id:'tumanelaikyk', t:'Tu mane laikyk!', a:'Šeškės', y:2025, g:'pop', l:'lt', d:2, e:'🫵🤲🫂', tr:'Hold me!',
-   f:'Vienas žiūrimiausių 2025 m. lietuviškų vaizdo klipų „YouTube“.'}
+   f:'Merginų grupės daina, kurios vaizdo klipas 2025 m. pavasarį nufilmuotas per koncertus didžiosiose Lietuvos arenose.'}
 ];
 
 /* Rankomis sudaryti viktorinos klausimai: q – klausimas, a – teisingas atsakymas, o – klaidingi, f – paaiškinimas */

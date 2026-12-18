@@ -60,7 +60,7 @@ window.HK = window.HK || {};
   /* ---------- Pradžia ---------- */
   function dailyCard() {
     var d = HK.dailyState(), r = d.results[HK.today()], n = HK.dayNumber();
-    var status = r ? (r.ok ? 'Atspėta iš ' + r.marks.length + ' bandymo' : 'Šiandien neatspėta') : 'Nauja daina jau laukia';
+    var status = r ? (r.ok ? 'Atspėta per ' + r.marks.length + ' ' + HK.plural(r.marks.length, 'bandymą', 'bandymus', 'bandymų') : 'Šiandien neatspėta') : 'Nauja daina jau laukia';
     var squares = r ? r.marks.map(function (m) { return '<i class="pip ' + m + '"></i>'; }).join('') : '';
     return '<button class="daily" data-act="daily"><span class="kicker">Dienos daina #' + n + '</span>' +
       '<b>' + (r ? 'Žiūrėti rezultatą' : 'Žaisti dabar') + '</b><span class="d-status">' + status + '</span>' +
@@ -161,7 +161,7 @@ window.HK = window.HK || {};
           }).join('') + '</div></div>';
       if (M.opts.indexOf('diff') >= 0)
         h += '<div class="field"><p class="f-lab">Sunkumas</p>' + seg('diff', [1, 2, 3], HK.DIFFS.map(function (d) { return d.label; })) +
-          '<p class="f-note">' + HK.DIFFS[(cfg.diff || 2) - 1].note + ' · ' + HK.pool(cfg.diff || 2).length + ' dainų</p></div>';
+          '<p class="f-note">' + HK.DIFFS[(cfg.diff || 2) - 1].note + ' · ' + HK.pool(cfg.diff || 2).length + ' ' + HK.plural(HK.pool(cfg.diff || 2).length, 'daina', 'dainos', 'dainų') + '</p></div>';
       if (extra && extra.note) h += '<p class="f-note">' + extra.note + '</p>';
       h += '<div class="row end"><button class="btn ghost" data-act="back">Atgal</button><button class="btn pri big" data-act="go" id="go">Pradėti</button></div></section>';
       return h;
@@ -175,7 +175,7 @@ window.HK = window.HK || {};
           cfg[el.getAttribute('data-k')] = JSON.parse(el.getAttribute('data-v'));
           HK.rerender();
           var again = HK.$('[data-k="' + el.getAttribute('data-k') + '"][data-v=\'' + el.getAttribute('data-v') + '\']');
-          if (again && !HK.isTouch) again.focus();
+          if (again && !HK.isTouch) HK.focus(again);
         },
         type: function (el) {
           var t = el.getAttribute('data-t'), i = cfg.types.indexOf(t);
@@ -278,7 +278,7 @@ window.HK = window.HK || {};
           (recs.length ? '<button class="btn ghost" data-act="clear">Išvalyti rekordus</button>' : '') + '</div></section>';
       },
       acts: {
-        sel: function (el) { sel = el.getAttribute('data-m'); HK.rerender(); var b = HK.$('[data-m="' + sel + '"]'); if (b && !HK.isTouch) b.focus(); },
+        sel: function (el) { sel = el.getAttribute('data-m'); HK.rerender(); var b = HK.$('[data-m="' + sel + '"]'); if (b && !HK.isTouch) HK.focus(b); },
         home: function () { HK.go('home'); },
         clear: function () {
           HK.modal('<h3>Ištrinti visus rekordus?</h3><p>Dienos dainos serija liks.</p><div class="row"><button class="btn" data-close autofocus>Ne</button><button class="btn pri" id="clr">Ištrinti</button></div>');

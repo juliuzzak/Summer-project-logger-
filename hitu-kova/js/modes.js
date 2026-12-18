@@ -157,7 +157,7 @@ window.HK = window.HK || {};
       if (e.key === 'ArrowDown') {
         if (!list.classList.contains('on')) open(true);
         var f = list.querySelector('.ac-opt:not([disabled])');
-        if (f) { f.focus(); e.preventDefault(); }
+        if (f) { HK.focus(f); e.preventDefault(); }
       } else if (e.key === 'Enter') {
         e.preventDefault();
         var first = shown.filter(function (it) { return !(isBlocked && isBlocked(it.s)); })[0];
@@ -174,9 +174,9 @@ window.HK = window.HK || {};
       var b = e.target.closest('.ac-opt');
       if (!b) return;
       var opts = HK.$$('.ac-opt:not([disabled])', list), i = opts.indexOf(b);
-      if (e.key === 'ArrowDown' && opts[i + 1]) { opts[i + 1].focus(); e.preventDefault(); e.stopPropagation(); }
-      else if (e.key === 'ArrowUp') { (opts[i - 1] || input).focus(); e.preventDefault(); e.stopPropagation(); }
-      else if (e.key === 'Escape') { close(); input.focus(); e.stopPropagation(); }
+      if (e.key === 'ArrowDown' && opts[i + 1]) { HK.focus(opts[i + 1]); e.preventDefault(); e.stopPropagation(); }
+      else if (e.key === 'ArrowUp') { HK.focus((opts[i - 1] || input)); e.preventDefault(); e.stopPropagation(); }
+      else if (e.key === 'Escape') { close(); HK.focus(input); e.stopPropagation(); }
     });
     return {open: open, close: close};
   };
@@ -306,10 +306,10 @@ window.HK = window.HK || {};
       if (!st.over) {
         var input = HK.$('#guess-in', root), list = HK.$('.ac-list', root);
         ac = HK.autocomplete(input, list, candidates, guess, function (c) { return !!st.wrong[c.id]; });
-        if (!HK.isTouch) input.focus();
+        if (!HK.isTouch) HK.focus(input);
       } else {
         var nb = HK.$('[data-act="next"]', root);
-        if (nb) nb.focus();
+        if (nb) HK.focus(nb);
       }
     }
     function step(mark, label) {
@@ -369,7 +369,7 @@ window.HK = window.HK || {};
       acts: {
         skip: function () { if (!st.over) { HK.sfx('reveal'); step('skip'); } },
         next: next,
-        all: function () { if (ac) { ac.open(true); var f = HK.$('.ac-opt', root); if (f) f.focus(); } },
+        all: function () { if (ac) { ac.open(true); var f = HK.$('.ac-opt', root); if (f) HK.focus(f); } },
         share: function () { HK.copy(HK.shareText(HK.dayNumber(), st.marks, st.ok)); }
       },
       back: function () { HK.confirmQuit(); }
@@ -431,7 +431,7 @@ window.HK = window.HK || {};
         (q.f ? '<p class="fact">' + esc(q.f) + '</p>' : '') +
         (q.s ? '<p class="links"><a href="' + HK.ytUrl(q.s) + '" target="_blank" rel="noopener">Klausyti „YouTube“</a></p>' : '') +
         '<button class="btn pri big" data-act="next">' + (i + 1 >= total ? 'Rezultatai' : 'Toliau') + '</button>';
-      var nb = HK.$('[data-act="next"]', root); if (nb) nb.focus({preventScroll: true});
+      var nb = HK.$('[data-act="next"]', root); if (nb) HK.focus(nb, {preventScroll: true});
     }
     function next() {
       i++;
@@ -499,7 +499,7 @@ window.HK = window.HK || {};
       }
       root.innerHTML = head + '<div class="tl-wrap">' + cur + '<div class="tl" id="tl">' + items.join('') + '</div></div>';
       var f = HK.$('[data-act="next"]', root) || HK.$('.slot', root);
-      if (f && !HK.isTouch) f.focus({preventScroll: true});
+      if (f && !HK.isTouch) HK.focus(f, {preventScroll: true});
     }
     function rightPos() {
       for (var k = 0; k < line.length; k++) if (card.y < line[k].y) return k;
@@ -661,7 +661,7 @@ window.HK = window.HK || {};
         '<p class="pnote">Telefoną paima vienas komandos narys – kiti spėja. ' + secs + ' s, kiekviena atspėta daina – 1 taškas. Iki ' + target + ' tšk.</p>' +
         HK.scoreboard(match, match.turn % match.players.length) +
         '<button class="btn pri big" data-act="go" autofocus>Pradėti laikmatį</button></div>';
-      var b = HK.$('[data-act="go"]', root); if (b) b.focus();
+      var b = HK.$('[data-act="go"]', root); if (b) HK.focus(b);
     }
     function play() {
       var ty = HK.PARTY_TYPES[types[turnNo % types.length]];
@@ -673,7 +673,7 @@ window.HK = window.HK || {};
         '<button class="btn pri" data-act="pgot">Atspėjo!</button></div>' +
         (HK.isTouch ? '' : '<p class="hint" style="text-align:center"><kbd>←</kbd> praleisti · <kbd>→</kbd> arba <kbd>Enter</kbd> – atspėjo</p>') + '</div>';
       showCard();
-      var gb = HK.$('[data-act="pgot"]', root); if (gb && !HK.isTouch) gb.focus({preventScroll: true});
+      var gb = HK.$('[data-act="pgot"]', root); if (gb && !HK.isTouch) HK.focus(gb, {preventScroll: true});
       var last = secs;
       timer = setInterval(function () {
         var left = Math.ceil(secs - (Date.now() - st.t0) / 1000);
@@ -704,7 +704,7 @@ window.HK = window.HK || {};
         HK.scoreboard(match, -1) +
         '<button class="btn pri big" data-act="pnext" autofocus>' + (end ? 'Rezultatai' : 'Kita komanda') + '</button></div>';
       st.end = end;
-      var b = HK.$('[data-act="pnext"]', root); if (b) b.focus();
+      var b = HK.$('[data-act="pnext"]', root); if (b) HK.focus(b);
     }
     return {
       title: 'Vakarėlis',
