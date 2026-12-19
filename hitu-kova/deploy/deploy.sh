@@ -23,9 +23,36 @@ WEB="${WEB:-/var/www/muzikinis-zaidimas}"   # the folder Nginx serves (its "root
 need() {
   command -v "$1" >/dev/null 2>&1 || { echo "Missing program '$1'. Install it with: sudo apt install -y $2   (Oracle Linux: sudo dnf install -y $2)" >&2; exit 1; }
 }
+# "Kova telefonais" needs the small rooms server (server/rooms.py) running as a systemd service.
+rooms() {
+  if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
+    echo "    No systemd here: start the rooms server yourself (deploy/README.md). The rest of the game works without it."
+    return
+  fi
+  local unit=/etc/systemd/system/hitu-kova-rooms.service new sum state=/var/lib/hitu-kova
+  # the service file with this install's source folder filled in
+  new="$(sed "s#/opt/hitu-kova-src#$SRC#g" "$SRC/hitu-kova/deploy/hitu-kova-rooms.service")"
+  if [ ! -f "$unit" ] || [ "$new" != "$(cat "$unit")" ]; then
+    echo "==> Installing the rooms server service"
+    printf '%s\n' "$new" > "$unit"
+    systemctl daemon-reload            # systemd re-reads its service files
+  fi
+  systemctl enable --quiet hitu-kova-rooms.service   # start at every boot
+  # Restart only when the server program changed: a restart ends the games being played.
+  sum="$(sha256sum "$SRC/hitu-kova/server/rooms.py" | cut -d' ' -f1)"
+  mkdir -p "$state"
+  if [ "$sum" != "$(cat "$state/rooms.sha256" 2>/dev/null)" ] || ! systemctl is-active --quiet hitu-kova-rooms.service; then
+    echo "==> (Re)starting the rooms server"
+    systemctl restart hitu-kova-rooms.service
+    echo "$sum" > "$state/rooms.sha256"
+  fi
+  systemctl is-active --quiet hitu-kova-rooms.service && echo "    Rooms server is running (port 8787, only this machine)." \
+    || echo "    WARNING: the rooms server did not start. See: journalctl -u hitu-kova-rooms -n 30" >&2
+}
 main() {
   need git git
   need rsync rsync
+  need python3 python3
 
   if [ ! -d "$SRC/.git" ]; then
     echo "==> First install: downloading branch '$BRANCH' into $SRC"
@@ -50,7 +77,8 @@ main() {
   mkdir -p "$WEB"
   # -a keeps permissions and times, --delete removes files that no longer exist in the game.
   # index.html is left out here and written last (below), so it never points to files not yet copied.
-  rsync -a --delete --exclude '/deploy/' --exclude '/README.md' --exclude '/index.html' "$SRC/hitu-kova/" "$WEB/"
+  # server/ is a program, not a web page, so it is not copied either (systemd runs it from $SRC).
+  rsync -a --delete --exclude '/deploy/' --exclude '/server/' --exclude '/README.md' --exclude '/index.html' "$SRC/hitu-kova/" "$WEB/"
 
   # Cache busting: css/style.css -> css/style.css?v=<version>, js/app.js -> js/app.js?v=<version> ...
   # The stamped page is written to a temporary file and then renamed: a rename is instant,
@@ -62,6 +90,8 @@ main() {
   # Folders 755 and files 644: everyone (including the web server user) may read, only root may change.
   find "$WEB" -type d -exec chmod 755 {} +
   find "$WEB" -type f -exec chmod 644 {} +
+
+  rooms
 
   echo "==> Done. Version $VER is live in $WEB"
   echo "    Check: curl -sI http://localhost/ -H 'Host: muzikinis-zaidimas.getlumos.com' | head -n 1"

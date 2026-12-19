@@ -1,0 +1,35 @@
+# Hitų kova – rooms server for "Kova telefonais" (phones join the big screen by QR code).
+#
+# deploy.sh installs this file as /etc/systemd/system/hitu-kova-rooms.service and starts it.
+# systemd keeps the program running: it starts it at boot and restarts it if it ever stops.
+#
+#   systemctl status hitu-kova-rooms        # is it running?
+#   journalctl -u hitu-kova-rooms -n 50     # its last 50 log lines
+#   sudo systemctl restart hitu-kova-rooms  # restart (games in progress are lost)
+
+[Unit]
+Description=Hitu kova rooms server (phone battles)
+After=network.target
+
+[Service]
+# -I: Python ignores environment variables and the current folder (nothing unexpected gets imported)
+ExecStart=/usr/bin/python3 -I /opt/hitu-kova-src/hitu-kova/server/rooms.py --host 127.0.0.1 --port 8787
+Restart=always
+RestartSec=2
+
+# Sandbox: a throw-away user with no rights, read-only system, no access to /home,
+# own /tmp, no new privileges. The program only needs to read its own file and use the network.
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target
