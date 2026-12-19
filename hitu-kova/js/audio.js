@@ -159,7 +159,7 @@ window.HK = window.HK || {};
       s.track = tr.id; return s;
     }
     return {id: 'u-' + tr.id, t: tr.title || 'Be pavadinimo', a: tr.artist || 'Nežinomas atlikėjas', y: tr.year || null, ya: true,
-      dec: '', g: '', l: '', d: 2, e: '🎵', tr: '', f: 'Daina iš tavo bibliotekos.', track: tr.id, custom: true};
+      dec: '', g: '', l: '', d: 2, e: '🎵', f: '', track: tr.id, custom: true};
   }
   function refreshCustom() {
     HK.customSongs = lib.tracks.filter(function (t) { return !t.match; }).map(songOf);
@@ -378,7 +378,7 @@ window.HK = window.HK || {};
     var yt = kind.charAt(0) === 'y';
     var steps = yt ? SHORT_YT : SHORT;
     var match = new HK.Match(opts.players || ['Tu']);
-    var deck = HK.shuffle(yt ? HK.yt.songs(opts.diff || 2) : lib.songs());
+    var deck = yt ? HK.freshSongs(HK.yt.songs(opts.packs)) : HK.shuffle(lib.songs());
     var total = Math.min(deck.length, (opts.rounds || 5) * match.players.length);
     var spare = deck.slice(total); // atsarginės dainos, jei kurios nors įrašas negroja
     var done = 0, st = null, root = null, ac = null, raf = null;
@@ -446,7 +446,7 @@ window.HK = window.HK || {};
       } else {
         side = '<div class="reveal ' + (st.ok ? 'ok' : 'bad') + '"><p class="kicker">' + (st.ok ? 'Atspėta! +' + HK.pts(7 - st.marks.length) : st.void ? 'Daina neįskaityta' : 'Neatspėta') + '</p>' +
           '<h3>' + esc(s.t) + '</h3><p class="by">' + esc(s.a) + (s.y ? ' · ' + esc(HK.yearLabel(s)) : '') + '</p>' +
-          (st.void ? '<p class="fact">' + esc(st.void) + '</p>' : s.custom ? '' : '<p class="fact">' + esc(s.f) + '</p>') +
+          (st.void ? '<p class="fact">' + esc(st.void) + '</p>' : (st.fact == null ? (st.fact = HK.fact(s)) : st.fact) ? '<p class="fact">' + esc(st.fact) + '</p>' : '') +
           '<div class="row">' + (st.void ? '' : '<button class="btn" data-act="full">' + (yt ? '▶ Žiūrėti ir klausyti' : 'Klausyti 30 s') + '</button>') +
           '<button class="btn pri big" data-act="next" autofocus>' + (done + 1 >= total ? 'Rezultatai' : 'Kita daina') + '</button></div></div>';
       }
@@ -537,7 +537,7 @@ window.HK = window.HK || {};
   function quickGame(kind, opts) {
     var yt = kind.charAt(0) === 'y';
     var match = new HK.Match(opts.players || ['Tu']);
-    var songs = HK.shuffle(yt ? HK.yt.songs(opts.diff || 2) : lib.songs());
+    var songs = yt ? HK.freshSongs(HK.yt.songs(opts.packs)) : HK.shuffle(lib.songs());
     var total = Math.min(songs.length, (opts.rounds || 10) * match.players.length);
     var spare = songs.slice(total);
     var limit = opts.time || 15;

@@ -134,12 +134,13 @@ window.HK = window.HK || {};
     (s.yt || []).forEach(function (v) { if (out.indexOf(v) < 0 && !bad[v]) out.push(v); });
     return out;
   };
-  Y.songs = function (diff) { return HK.pool(diff || 3).filter(function (s) { return Y.ids(s).length > 0; }); };
-  /* Nuo kur groti klipą: žmogaus nurodytas laikas, dainos „ys“ arba vidurys tarp 40 ir 60 s (ten jau skamba daina, ne įžanga) */
+  Y.songs = function (packs) { return HK.pool(packs).filter(function (s) { return Y.ids(s).length > 0; }); };
+  /* Nuo kur groti klipą: žmogaus nurodytas laikas ar dainos „ys“ (tiksliai ten), o kitaip – atsitiktinė vieta tarp 35 ir 75 s
+     (ten jau skamba daina, ne įžanga). Vis kita vieta – kad ta pati daina nebūtų atpažįstama iš to paties gabalėlio. */
   Y.clipStart = function (s, kind) {
     var o = override(s), base = o && o.s != null ? o.s : s.ys;
-    if (kind === 'quick') return base != null ? base + Math.floor(Math.random() * 10) : 35 + Math.floor(Math.random() * 40);
-    return base != null ? base : 40 + HK.hash(s.id) % 21;
+    if (base != null) return kind === 'quick' ? base + Math.floor(Math.random() * 10) : base;
+    return 35 + Math.floor(Math.random() * 40);
   };
   Y.parse = function (txt) {
     txt = String(txt || '').trim();
@@ -323,10 +324,10 @@ window.HK = window.HK || {};
   /* „YouTube“ žaidimai (patys žaidimai – audio.js ir modes.js, nes jie bendri su „Mano muzika“) */
   HK.YT_MODES = {
     'y-short': {name: 'Trumpiausias klipas', short: 'Skamba tikra daina: 1 → 2 → 4 → 7 → 11 → 16 s. Kuo trumpesnio klipo prireikė, tuo daugiau taškų.',
-      team: 'players', opts: ['rounds', 'diff'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, diff: 2}},
+      team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}},
     'y-quick': {name: 'Greitas raundas', short: 'Skamba daina – rink vieną iš 4 variantų. Kuo greičiau atsakai, tuo daugiau taškų.',
-      team: 'players', opts: ['rounds', 'time', 'diff'], rounds: [5, 10, 15], roundsLabel: 'Dainų kiekvienam', times: [10, 15, 20], def: {rounds: 10, time: 15, diff: 2}},
+      team: 'players', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų kiekvienam', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}},
     'y-duel': {name: 'Muzikinė dvikova', short: 'Du žaidėjai prie vieno ekrano. Skamba daina – kas pirmas paspaus teisingą pavadinimą.',
-      team: 'duel', opts: ['rounds', 'time', 'diff'], rounds: [5, 10, 15], roundsLabel: 'Dainų', times: [10, 15, 20], def: {rounds: 10, time: 15, diff: 2}}
+      team: 'duel', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}}
   };
 })(window.HK);

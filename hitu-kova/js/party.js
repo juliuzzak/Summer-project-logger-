@@ -166,7 +166,7 @@ window.HK = window.HK || {};
    * ====================================================================== */
   HK.games.phones = function (opts) {
     var src = opts.src !== 'trivia' && HK.yt && HK.yt.possible() ? 'songs' : 'trivia';
-    var rounds = opts.rounds || 10, limit = opts.time || 15, diff = opts.diff || 2;
+    var rounds = opts.rounds || 10, limit = opts.time || 15, packs = opts.packs || [];
     var AUTO = 12; // po kiek sekundžių pats rodomas kitas klausimas
     var saved = ss.get('host');
     var room = null, key = null, es = null, alive = true, keep = false, recovering = false, started = false;
@@ -304,10 +304,10 @@ window.HK = window.HK || {};
       if (src === 'songs' && !(HK.yt && HK.yt.possible())) { src = 'trivia'; HK.toast('„YouTube“ neveikia – žaisime viktoriną'); }
       roster.forEach(function (p) { score[p.id] = {score: 0, right: 0, wrong: 0}; });
       if (src === 'songs') {
-        var pool = HK.shuffle(HK.yt.songs(diff));
+        var pool = HK.freshSongs(HK.yt.songs(packs));
         qs = pool.slice(0, rounds).map(HK.songQ);
         spare = pool.slice(qs.length); // atsarginės dainos, jei kurios nors įrašas negroja
-      } else { qs = HK.makeQuestions(rounds, diff, null, true); spare = []; }
+      } else { qs = HK.makeQuestions(rounds, packs); spare = []; }
       qi = -1;
       HK.sfx('tap');
       next();
@@ -316,7 +316,7 @@ window.HK = window.HK || {};
       stopRound();
       if (src === 'songs' && !HK.yt.possible()) { // „YouTube“ dingo žaidimo viduryje – likusieji klausimai viktorinos
         src = 'trivia';
-        qs = qs.slice(0, qi + 1).concat(HK.makeQuestions(Math.max(0, qs.length - qi - 1), diff, null, true));
+        qs = qs.slice(0, qi + 1).concat(HK.makeQuestions(Math.max(0, qs.length - qi - 1), packs));
         HK.toast('„YouTube“ neveikia – toliau viktorina');
       }
       qi++;
@@ -347,7 +347,7 @@ window.HK = window.HK || {};
     }
     function sendQ() {
       var left = Math.max(0, limit - (Date.now() - t0) / 1000);
-      cur = {t: 'q', id: qid, n: qi + 1, of: qs.length, src: src, q: q.q, o: q.o, dur: limit, left: Math.round(left * 10) / 10,
+      cur = {t: 'q', id: qid, n: qi + 1, of: qs.length, src: src, q: q.q, x: q.x || '', o: q.o, dur: limit, left: Math.round(left * 10) / 10,
         done: Object.keys(answers), players: players()};
       send(cur);
     }
@@ -421,7 +421,7 @@ window.HK = window.HK || {};
       var rank = players(true);
       cur = {t: 'end', players: rank};
       send(cur);
-      if (rank.length && HK.saveRecords) HK.saveRecords('phones', rank, {rounds: qs.length, time: limit, diff: diff});
+      if (rank.length && HK.saveRecords) HK.saveRecords('phones', rank, {rounds: qs.length, time: limit, packs: packs});
       HK.sfx('win');
       draw();
     }
@@ -438,7 +438,7 @@ window.HK = window.HK || {};
       return src === 'songs' ? n + ' ' + HK.plural(n, 'daina', 'dainos', 'dainų') : n + ' ' + HK.plural(n, 'klausimas', 'klausimai', 'klausimų');
     }
     function summary() {
-      return (src === 'songs' ? 'Dainos iš klausos' : 'Viktorina') + ' · ' + unit(rounds) + ' · ' + limit + ' s · ' + HK.DIFFS[diff - 1].label.toLowerCase();
+      return (src === 'songs' ? 'Dainos iš klausos' : 'Viktorina') + ' · ' + unit(rounds) + ' · ' + limit + ' s · ' + HK.packLabel(packs);
     }
     function draw() {
       if (!root) return;
@@ -498,9 +498,9 @@ window.HK = window.HK || {};
       }, function () { box.innerHTML = '<p class="f-note">QR kodo įkelti nepavyko – naudokite kambario kodą.</p>'; });
     }
     function head(res) {
-      var t = q.q.split('\n'), left = phase === 'q' ? Math.max(0, Math.ceil(limit - (Date.now() - t0) / 1000)) : limit;
+      var left = phase === 'q' ? Math.max(0, Math.ceil(limit - (Date.now() - t0) / 1000)) : limit;
       return '<div class="g-top"><div><p class="kicker">' + (src === 'songs' ? 'Daina ' : 'Klausimas ') + (qi + 1) + ' / ' + qs.length + '</p>' +
-        '<h2 class="ph-q">' + esc(t[0]) + (t[1] ? '<span class="q-emoji">' + esc(t[1]) + '</span>' : '') + '</h2></div>' +
+        '<h2 class="ph-q">' + HK.qHtml(q) + '</h2></div>' +
         (res ? '' : '<div class="g-score"><b id="ph-sec">' + left + '</b><span>sek.</span></div>') + '</div>' +
         (res ? '' : '<div class="timer"><i id="ph-bar"></i></div>');
     }
@@ -536,7 +536,7 @@ window.HK = window.HK || {};
     }
     function resHtml() {
       var s = q.s, info;
-      if (src === 'songs') info = '<p class="kicker">Skambėjo</p><h3>„' + esc(s.t) + '“</h3><p class="by">' + esc(s.a) + '</p><p class="fact">' + esc(s.f) + '</p>';
+      if (src === 'songs') info = '<p class="kicker">Skambėjo</p><h3>„' + esc(s.t) + '“</h3><p class="by">' + esc(s.a) + '</p>' + (q.fact ? '<p class="fact">' + esc(q.fact) + '</p>' : '');
       else info = '<p class="kicker">Teisingas atsakymas</p><h3>' + esc(q.o[q.a]) + '</h3>' + (q.f ? '<p class="fact">' + esc(q.f) + '</p>' : '');
       if (s) info += HK.listenHtml(s);
       var board = '<ol class="ph-board">' + cur.players.map(function (p) {
@@ -769,7 +769,8 @@ window.HK = window.HK || {};
       var left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       return '<div class="pj-top"><span class="kicker">' + (st.src === 'songs' ? 'Daina ' : 'Klausimas ') + st.n + ' / ' + st.of + '</span><b id="pj-sec">' + left + '</b></div>' +
         '<div class="timer"><i id="pj-bar"></i></div>' +
-        '<p class="pj-qt">' + esc(t[0]) + (t[1] ? '<span class="q-emoji">' + esc(t[1]) + '</span>' : '') + '</p>' +
+        '<p class="pj-qt">' + esc(t[0]) + (t[1] ? '<span class="q-emoji">' + esc(t[1]) + '</span>' : '') +
+        (st.x ? '<span class="q-x">' + esc(st.x) + '</span>' : '') + '</p>' +
         '<div class="pj-opts">' + (st.o || []).map(function (o, k) {
           return '<button type="button" class="pj-o oc' + k + (done ? (k === picked ? ' picked' : ' dim') : '') + '" data-act="ans" data-i="' + k + '"' + (done ? ' disabled' : '') + '>' +
             '<span class="ph-l">' + LETTERS[k] + '</span><span>' + esc(o) + '</span></button>';

@@ -12,10 +12,18 @@ window.HK = window.HK || {};
     var x = HK.norm(a), y = HK.norm(b);
     return x.indexOf(y) >= 0 || y.indexOf(x) >= 0;
   }
-  function distinctArtists(except, n, rnd) {
+  function pick(rnd, list) { return list[Math.floor(rnd() * list.length)]; }
+  function label(s) { return '„' + s.t + '“ – ' + s.a; }
+  /* ar tekste minimas kuris nors dainos atlikėjas (kad faktas nerodytų į neteisingą atsakymą) */
+  function mentions(text, s) {
+    var t = HK.norm(text);
+    return s.a.split(/,| ir | & /).some(function (p) { p = HK.norm(p); return p.length >= 4 && t.indexOf(p) >= 0; });
+  }
+  function distinctArtists(except, n, rnd, filter) {
     var seen = {}, out = [];
     HK.shuffle(HK.SONGS, rnd).forEach(function (s) {
       if (out.length >= n || seen[s.a] || overlap(s.a, except)) return;
+      if (filter && !filter(s)) return;
       if (out.some(function (o) { return overlap(o, s.a); })) return;
       seen[s.a] = 1; out.push(s.a);
     });
@@ -35,95 +43,183 @@ window.HK = window.HK || {};
     var opts = HK.shuffle([right].concat(wrong), rnd);
     return {q: q, o: opts, a: opts.indexOf(right), f: f || '', s: song || null};
   }
+  function placed(s) { return !!s.ev && typeof s.ev[1] === 'number'; }
+  /* Eurovizijos miestų šaknys (faktuose minimi kaip „Kopenhagos“, „Malmės“ ir pan.) */
+  var EV_CITY = {1994: 'Dublin', 1999: 'Jeruzal', 2001: 'Kopenhag', 2002: 'Talin', 2004: 'Stambul', 2005: 'Kijev', 2006: 'Atėn',
+    2007: 'Helsink', 2008: 'Belgrad', 2009: 'Maskv', 2010: 'Osl', 2011: 'Diuseldorf', 2012: 'Baku', 2013: 'Malm', 2014: 'Kopenhag',
+    2015: 'Vien', 2016: 'Stokholm', 2017: 'Kijev', 2018: 'Lisabon', 2019: 'Tel Aviv', 2020: 'Roterdam', 2021: 'Roterdam',
+    2022: 'Turin', 2023: 'Liverpul', 2024: 'Malm', 2025: 'Bazel', 2026: 'Vien'};
+  /* Klausimų rūšys. Kiekviena turi kelias formuluotes – kad tas pats klausimas neatrodytų kaip ką tik matytas.
+     Atlikėjų vardai rašomi vardininku, todėl jų linksniuoti nereikia. */
   var GEN = {
     artist: function (s, rnd) {
       var w = distinctArtists(s.a, 3, rnd);
       if (w.length < 3) return null;
-      return makeQ('Kas atlieka dainą „' + s.t + '“?', s.a, w, rnd, s.f, s);
+      return makeQ(pick(rnd, ['Kas atlieka dainą „' + s.t + '“?', 'Kieno daina „' + s.t + '“?', 'Kas dainuoja „' + s.t + '“?']),
+        s.a, w, rnd, HK.fact(s, rnd), s);
     },
     song: function (s, rnd) {
       var w = otherSongs(s, 3, rnd, function (o) { return !overlap(o.a, s.a); }).map(function (o) { return o.t; });
       if (w.length < 3) return null;
-      return makeQ('Kurią iš šių dainų atlieka ' + s.a + '?', s.t, w, rnd, s.f, s);
+      return makeQ(pick(rnd, ['Kurią iš šių dainų atlieka ' + s.a + '?', 'Kurią dainą dainuoja ' + s.a + '?', 'Kurią dainą išgarsino ' + s.a + '?']),
+        s.t, w, rnd, HK.fact(s, rnd), s);
     },
     year: function (s, rnd) {
       if (!HK.exactYear(s)) return null;
       var offs = HK.shuffle([-7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7], rnd), w = [];
       offs.forEach(function (d) { var y = s.y + d; if (w.length < 3 && y <= 2026 && y >= 1970) w.push(y + ' m.'); });
-      var q = s.ev ? 'Kuriais metais Lietuvai Eurovizijoje atstovavo „' + s.t + '“ (' + s.a + ')?' :
-        'Kuriais metais pasirodė daina „' + s.t + '“ (' + s.a + ')?';
-      return makeQ(q, s.y + ' m.', w, rnd, s.f, s);
+      var n = '„' + s.t + '“ (' + s.a + ')';
+      var q = s.ev ? pick(rnd, ['Kuriais metais Lietuvai Eurovizijoje atstovavo ' + n + '?', 'Kurių metų Eurovizijoje skambėjo ' + n + '?']) :
+        pick(rnd, ['Kuriais metais pasirodė daina ' + n + '?', 'Kada išleista daina ' + n + '?', 'Kurių metų daina ' + n + '?']);
+      return makeQ(q, s.y + ' m.', w, rnd, HK.fact(s, rnd), s);
+    },
+    yearRev: function (s, rnd) {
+      if (!HK.exactYear(s) || s.ev) return null;
+      var w = otherSongs(s, 3, rnd, function (o) { return HK.exactYear(o) && Math.abs(o.y - s.y) >= 2; }).map(label);
+      if (w.length < 3) return null;
+      return makeQ(pick(rnd, ['Kuri iš šių dainų pasirodė ' + s.y + ' m.?', 'Kuri daina – ' + s.y + '-ųjų?']), label(s), w, rnd,
+        s.y + ' m. – ' + HK.fact(s, rnd), s);
+    },
+    oldest: function (s, rnd) {
+      if (!HK.exactYear(s)) return null;
+      var newest = rnd() < 0.5, set = [s];
+      HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+        if (set.length >= 4 || o === s || !HK.exactYear(o)) return;
+        if (newest ? o.y > s.y - 2 : o.y < s.y + 2) return; // atsakymas turi būti aiškiai seniausias / naujausias
+        if (set.some(function (x) { return x.t === o.t; })) return;
+        set.push(o);
+      });
+      if (set.length < 4) return null;
+      var f = set.slice().sort(function (a, b) { return a.y - b.y; }).map(function (o) { return '„' + o.t + '“ – ' + o.y; }).join(', ');
+      return makeQ(newest ? pick(rnd, ['Kuri iš šių dainų naujausia?', 'Kuri iš šių dainų pasirodė vėliausiai?']) :
+        pick(rnd, ['Kuri iš šių dainų seniausia?', 'Kuri iš šių dainų pasirodė anksčiausiai?']), label(s), set.slice(1).map(label), rnd, f, s);
     },
     ev: function (s, rnd) {
       if (!s.ev) return null;
       var w = otherSongs(s, 3, rnd, function (o) { return !!o.ev; }).map(function (o) { return o.t; });
       if (w.length < 3) return null;
-      return makeQ('Kuri daina atstovavo Lietuvai Eurovizijoje ' + s.ev[0] + ' m.?', s.t, w, rnd,
-        s.a + ' – ' + s.f, s);
+      var y = s.ev[0];
+      var q = s.ev[1] === 'X' ? 'Kuri daina turėjo atstovauti Lietuvai atšauktoje ' + y + ' m. Eurovizijoje?' :
+        pick(rnd, ['Kuri daina atstovavo Lietuvai Eurovizijoje ' + y + ' m.?', 'Su kuria daina Lietuva dalyvavo ' + y + ' m. Eurovizijoje?']);
+      return makeQ(q, s.t, w, rnd, s.a + ' – ' + HK.fact(s, rnd), s);
+    },
+    evArtist: function (s, rnd) {
+      if (!s.ev) return null;
+      var w = distinctArtists(s.a, 3, rnd, function (o) { return !!o.ev; });
+      if (w.length < 3) return null;
+      var y = s.ev[0];
+      var q = s.ev[1] === 'X' ? 'Kas turėjo atstovauti Lietuvai atšauktoje ' + y + ' m. Eurovizijoje?' :
+        pick(rnd, ['Kas atstovavo Lietuvai Eurovizijoje ' + y + ' m.?', 'Kas ' + y + ' m. Eurovizijoje dainavo už Lietuvą?']);
+      return makeQ(q, s.a, w, rnd, '„' + s.t + '“ – ' + HK.fact(s, rnd), s);
+    },
+    evOdd: function (s, rnd) {
+      if (s.ev) return null; // atsakymas – daina, kuri Eurovizijoje neskambėjo
+      var w = otherSongs(s, 3, rnd, function (o) { return placed(o) || (!!o.ev && o.ev[1] === 'SF'); }).map(function (o) { return o.t; });
+      if (w.length < 3) return null;
+      return makeQ(pick(rnd, ['Kuri iš šių dainų NEATSTOVAVO Lietuvai Eurovizijoje?', 'Kuri iš šių dainų NESKAMBĖJO Eurovizijoje?']),
+        s.t, w, rnd, '„' + s.t + '“ (' + s.a + ') – ' + HK.fact(s, rnd), s);
     },
     place: function (s, rnd) {
-      if (!s.ev || typeof s.ev[1] !== 'number') return null;
+      if (!placed(s)) return null;
       var p = s.ev[1], w = [];
       HK.shuffle([-9, -6, -4, -3, -2, 2, 3, 4, 6, 9], rnd).forEach(function (d) {
         var x = p + d; if (w.length < 3 && x >= 1 && x <= 26) w.push(x + ' vieta');
       });
-      return makeQ('Kurią vietą Eurovizijos finale užėmė „' + s.t + '“ (' + s.ev[0] + ' m.)?', p + ' vieta', w, rnd, s.f, s);
+      return makeQ(pick(rnd, ['Kurią vietą Eurovizijos finale užėmė „' + s.t + '“ (' + s.ev[0] + ' m.)?',
+        'Kelinta Eurovizijos finale liko „' + s.t + '“ (' + s.ev[0] + ' m.)?']), p + ' vieta', w, rnd, HK.fact(s, rnd), s);
+    },
+    evBest: function (s, rnd) {
+      if (!placed(s)) return null;
+      var set = [s], used = {};
+      used[s.ev[1]] = 1;
+      HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+        if (set.length >= 4 || o === s || !placed(o) || used[o.ev[1]]) return;
+        set.push(o); used[o.ev[1]] = 1;
+      });
+      if (set.length < 4) return null;
+      var sorted = set.slice().sort(function (a, b) { return a.ev[1] - b.ev[1]; });
+      var worst = rnd() < 0.35, ans = worst ? sorted[3] : sorted[0];
+      var f = sorted.map(function (o) { return '„' + o.t + '“ – ' + o.ev[1] + ' vieta (' + o.ev[0] + ')'; }).join(', ');
+      return makeQ(worst ? 'Kuri iš šių dainų Eurovizijos finale liko žemiausiai?' : 'Kuri iš šių dainų Eurovizijos finale užėmė aukščiausią vietą?',
+        ans.t, set.filter(function (o) { return o !== ans; }).map(function (o) { return o.t; }), rnd, f, ans);
     },
     mama: function (s, rnd) {
       if (!s.mama) return null;
       var w = otherSongs(s, 3, rnd, function (o) { return o.mama !== s.mama; }).map(function (o) { return o.t; });
-      return makeQ('Kuri daina laimėjo M.A.M.A. ' + s.mama + ' „Metų dainos“ apdovanojimą?', s.t, w, rnd,
-        s.a + ' – ' + s.f, s);
+      return makeQ(pick(rnd, ['Kuri daina laimėjo M.A.M.A. ' + s.mama + ' „Metų dainos“ apdovanojimą?', 'Kuri daina išrinkta M.A.M.A. ' + s.mama + ' metų daina?']),
+        s.t, w, rnd, s.a + ' – ' + HK.fact(s, rnd), s);
     },
     emoji: function (s, rnd) {
+      if (!s.e) return null;
       var w = otherSongs(s, 3, rnd).map(function (o) { return o.t; });
-      return makeQ('Kurią dainą slepia šie emodži?\n' + s.e, s.t, w, rnd, s.a + ' – ' + s.f, s);
+      return makeQ(pick(rnd, ['Kurią dainą slepia šie emodži?', 'Kokia daina užšifruota emodži?', 'Atspėk dainą iš emodži']) + '\n' + s.e,
+        s.t, w, rnd, s.a + ' – ' + HK.fact(s, rnd), s);
     },
-    tr: function (s, rnd) {
-      var w = otherSongs(s, 3, rnd).map(function (o) { return o.t; });
-      return makeQ('Kurios dainos pavadinimas reiškia „' + s.tr + '“?', s.t, w, rnd, s.a + ' – ' + s.f, s);
+    /* „Apie kurią dainą šis faktas?“ – faktas rodomas kaip citata (q.x) */
+    fact: function (s, rnd) {
+      var x = HK.fact(s, rnd);
+      if (!x) return null;
+      var w = [], arts = [s.a], nx = HK.norm(x);
+      var yrs = (x.match(/(19|20)\d\d/g) || []).map(Number);
+      HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+        if (w.length >= 3 || o === s || !!o.ev !== !!s.ev) return; // eurovizinis faktas – tarp eurovizinių dainų
+        if (arts.some(function (a) { return overlap(a, o.a); }) || mentions(x, o)) return;
+        // kad faktas netiktų ir kitam variantui: tie patys metai ar tas pats Eurovizijos miestas
+        if (yrs.some(function (y) { return o.y === y || o.mama === y || (o.ev && o.ev[0] === y); })) return;
+        if (o.ev && EV_CITY[o.ev[0]] && nx.indexOf(HK.norm(EV_CITY[o.ev[0]])) >= 0) return;
+        arts.push(o.a); w.push(o);
+      });
+      if (w.length < 3) return null;
+      var q = makeQ(pick(rnd, ['Apie kurią dainą šis faktas?', 'Kuriai dainai tinka šis faktas?', 'Apie kurią dainą kalbama?']),
+        label(s), w.map(label), rnd, HK.fact(s, rnd, [x]), s);
+      q.x = x;
+      return q;
     }
   };
-  var KINDS = ['artist', 'artist', 'song', 'year', 'year', 'ev', 'place', 'mama', 'emoji', 'emoji', 'tr', 'tr', 'trivia', 'trivia', 'older'];
+  var KINDS = ['artist', 'artist', 'song', 'year', 'year', 'yearRev', 'oldest', 'ev', 'evArtist', 'place', 'evBest', 'evOdd',
+    'mama', 'emoji', 'emoji', 'fact', 'fact', 'fact', 'trivia', 'trivia', 'trivia'];
+  function triviaKey(t) { return 't' + HK.hash(t.q); }
 
-  HK.makeQuestions = function (n, diff, rnd, noTwo) {
+  /* n klausimų iš pasirinktų paketų dainų. Pirmiau imamos dainos ir klausimai, kurių seniausiai nematei. */
+  HK.makeQuestions = function (n, packs, rnd) {
     rnd = rnd || Math.random;
-    var pool = HK.shuffle(HK.pool(diff), rnd);
-    var trivia = HK.shuffle(HK.TRIVIA, rnd);
+    var pool = HK.freshSongs(HK.pool(packs), rnd), inPool = {};
+    pool.forEach(function (s) { inPool[s.id] = 1; });
+    var trivia = HK.fresh(HK.TRIVIA.filter(function (t) { return !t.id || inPool[t.id]; }), triviaKey, rnd);
     var used = {}, out = [], guard = 0, k = 0;
     var kinds = HK.shuffle(KINDS, rnd);
-    while (out.length < n && guard++ < 600) {
+    while (out.length < n && guard++ < 800) {
       var kind = kinds[k++ % kinds.length];
       if (k % kinds.length === 0) kinds = HK.shuffle(KINDS, rnd);
       var q = null;
       if (kind === 'trivia') {
         var t = trivia.shift();
-        if (t) q = makeQ(t.q, t.a, t.o, rnd, t.f, null);
-      } else if (kind === 'older') {
-        if (noTwo) continue;
-        var ex = pool.filter(function (s) { return HK.exactYear(s) && !used['o' + s.id]; });
-        if (ex.length > 1) {
-          var a = ex[0], b = null;
-          for (var i = 1; i < ex.length; i++) { if (Math.abs(ex[i].y - a.y) >= 2) { b = ex[i]; break; } }
-          if (b) {
-            used['o' + a.id] = used['o' + b.id] = 1;
-            var older = a.y < b.y ? a : b;
-            var la = '„' + a.t + '“ – ' + a.a, lb = '„' + b.t + '“ – ' + b.a;
-            q = makeQ('Kuri daina pasirodė anksčiau?', older === a ? la : lb, [older === a ? lb : la], rnd,
-              '„' + a.t + '“ – ' + a.y + ' m., „' + b.t + '“ – ' + b.y + ' m.', older);
-          }
-        }
+        if (t) { q = makeQ(t.q, t.a, t.o, rnd, t.f, t.id ? HK.byId[t.id] : null); HK.saw(triviaKey(t)); }
       } else {
         for (var j = 0; j < pool.length && !q; j++) {
           var s = pool[j];
           if (used[kind + s.id] || used['any' + s.id] > 1) continue;
           q = GEN[kind](s, rnd);
-          if (q) { used[kind + s.id] = 1; used['any' + s.id] = (used['any' + s.id] || 0) + 1; pool.push(pool.splice(j, 1)[0]); }
+          if (q) {
+            var who = q.s || s;
+            used[kind + s.id] = 1; used['any' + who.id] = (used['any' + who.id] || 0) + 1;
+            if (who !== s) used['any' + s.id] = (used['any' + s.id] || 0) + 1;
+            pool.push(pool.splice(j, 1)[0]);
+          }
         }
       }
-      if (q) { q.kind = kind; out.push(q); }
+      if (q) {
+        q.kind = kind; out.push(q);
+        if (q.s) HK.sawSong(q.s);
+      }
     }
     return out;
+  };
+  /* klausimo tekstas HTML: pirmoji eilutė – klausimas, antroji – emodži, q.x – citata (faktas) */
+  HK.qHtml = function (q) {
+    var t = q.q.split('\n');
+    return esc(t[0]) + (t[1] ? '<span class="q-emoji">' + esc(t[1]) + '</span>' : '') +
+      (q.x ? '<span class="q-x">' + esc(q.x) + '</span>' : '');
   };
 
   /* ======================================================================
@@ -188,7 +284,7 @@ window.HK = window.HK || {};
     {k: 'e', label: 'Emodži'},
     {k: 'y', label: 'Metai ir žanras'},
     {k: 'f', label: 'Faktas'},
-    {k: 'tr', label: 'Pavadinimo vertimas'},
+    {k: 'f2', label: 'Dar vienas faktas'},
     {k: 'a', label: 'Atlikėjas'},
     {k: 'm', label: 'Raidės'}
   ];
@@ -204,11 +300,16 @@ window.HK = window.HK || {};
       }).join('') + '</span>';
     }).join('');
   };
-  HK.layerValue = function (s, k) {
+  function wordsNote(t) {
+    var n = t.split(/\s+/).filter(Boolean).length;
+    return 'Pavadinimą sudaro ' + n + ' ' + HK.plural(n, 'žodis', 'žodžiai', 'žodžių');
+  }
+  HK.layerValue = function (s, k, facts) {
+    facts = facts || HK.facts(s);
     if (k === 'e') return '<span class="emoji">' + esc(s.e) + '</span>';
     if (k === 'y') return esc([HK.yearLabel(s) || HK.decade(s), HK.GENRES[s.g] || '', HK.LANGS[s.l] || ''].filter(Boolean).join(' · '));
-    if (k === 'f') return esc(s.f);
-    if (k === 'tr') return '„' + esc(s.tr) + '“';
+    if (k === 'f') return esc(facts[0] || wordsNote(s.t));
+    if (k === 'f2') return esc(facts[1] || (s.alb && HK.norm(s.alb) !== HK.norm(s.t) ? 'Iš albumo „' + s.alb + '“' : wordsNote(s.t)));
     if (k === 'a') return '<b>' + esc(s.a) + '</b>';
     if (k === 'm') return '<span class="mask">' + HK.maskTitle(s.t) + '</span>';
     return '';
@@ -247,14 +348,17 @@ window.HK = window.HK || {};
   HK.games.clue = function (opts) {
     var match = new HK.Match(opts.players || ['Tu']);
     var daily = !!opts.daily;
-    var deck = daily ? [HK.dailySong()] : HK.shuffle(HK.pool(opts.diff || 2));
+    // užuominų žaidimui reikia emodži ir bent vieno fakto – dainos be jų čia nežaidžiamos
+    var deck = daily ? [HK.dailySong()] : HK.freshSongs(HK.pool(opts.packs).filter(function (s) { return s.e && HK.facts(s).length; }));
     var total = daily ? 1 : Math.min(deck.length, (opts.rounds || 5) * match.players.length);
     var done = 0, st = null, root = null, ac = null;
     var candidates = HK.allSongs();
 
     function newRound() {
       var song = deck[done % deck.length];
-      st = {song: song, att: 1, marks: [], wrong: {}, over: false, ok: false};
+      var rnd = daily ? HK.rng(HK.hash('hk-daily-f-' + HK.dayNumber())) : Math.random;
+      st = {song: song, att: 1, marks: [], wrong: {}, over: false, ok: false, facts: HK.shuffle(HK.facts(song), rnd)};
+      if (!daily) HK.sawSong(song);
       draw();
     }
     function pts() { return 7 - st.marks.length; }
@@ -266,7 +370,7 @@ window.HK = window.HK || {};
         return '<li class="layer' + (on ? ' on' : '') + (i === shown - 1 && !st.over ? ' now' : '') + '">' +
           '<span class="l-n">' + (i + 1) + '</span><div class="l-body"><p class="l-lab">' + L.label +
           (on ? '' : ' · ' + (6 - i) + ' tšk.') + '</p>' +
-          (on ? '<div class="l-val">' + HK.layerValue(s, L.k) + '</div>' : '<div class="l-val lock">' + (i === shown ? 'Atsidarys po kito spėjimo' : 'Užrakinta') + '</div>') +
+          (on ? '<div class="l-val">' + HK.layerValue(s, L.k, st.facts) + '</div>' : '<div class="l-val lock">' + (i === shown ? 'Atsidarys po kito spėjimo' : 'Užrakinta') + '</div>') +
           '</div></li>';
       }).join('');
       var pips = [0, 1, 2, 3, 4, 5].map(function (i) {
@@ -289,7 +393,7 @@ window.HK = window.HK || {};
         side = '<div class="reveal ' + (st.ok ? 'ok' : 'bad') + '">' +
           '<p class="kicker">' + (st.ok ? 'Atspėta! +' + HK.pts(pts()) : 'Neatspėta') + '</p>' +
           '<h3>' + esc(s.t) + '</h3><p class="by">' + esc(s.a) + ' · ' + esc(HK.yearLabel(s) || HK.decade(s)) + '</p>' +
-          '<p class="fact">' + esc(s.f) + '</p>' + HK.listenHtml(s) +
+          (st.facts[2] || st.facts[0] ? '<p class="fact">' + esc(st.facts[2] || st.facts[0]) + '</p>' : '') + HK.listenHtml(s) +
           (daily ? '<div class="share"><pre>' + esc(HK.shareText(HK.dayNumber(), st.marks, st.ok)) + '</pre>' +
             '<button class="btn" data-act="share">Kopijuoti rezultatą</button></div>' : '') +
           '<button class="btn pri big" data-act="next" autofocus>' + (daily ? 'Į pradžią' : done + 1 >= total ? 'Rezultatai' : 'Kita daina') + '</button></div>';
@@ -356,7 +460,9 @@ window.HK = window.HK || {};
         if (daily) {
           var res = HK.dailyState().results[HK.today()];
           if (res) {
-            st = {song: HK.byId[res.id] || deck[0], att: res.marks.length, marks: res.marks, wrong: {}, over: true, ok: res.ok,
+            var ds = HK.byId[res.id] || deck[0];
+            st = {song: ds, att: res.marks.length, marks: res.marks, wrong: {}, over: true, ok: res.ok,
+              facts: HK.shuffle(HK.facts(ds), HK.rng(HK.hash('hk-daily-f-' + HK.dayNumber()))),
               guessLabels: res.labels && res.labels.length ? res.labels : res.marks.map(function (m) { return m === 'bad' ? 'Neteisingas spėjimas' : ''; })};
             if (res.ok) match.players[0].score = 7 - res.marks.length;
             draw();
@@ -381,7 +487,7 @@ window.HK = window.HK || {};
   HK.games.trivia = function (opts) {
     var match = new HK.Match(opts.players || ['Tu']);
     var total = (opts.rounds || 10) * match.players.length;
-    var qs = HK.makeQuestions(total, opts.diff || 2);
+    var qs = HK.makeQuestions(total, opts.packs);
     total = qs.length;
     var limit = opts.time || 0; // sekundės, 0 – be laiko
     var i = 0, st = null, root = null, timer = null;
@@ -389,13 +495,12 @@ window.HK = window.HK || {};
     function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
     function draw() {
       var q = qs[i], p = match.cur();
-      var lines = q.q.split('\n');
       root.innerHTML = '<div class="g-top"><div><p class="kicker">Klausimas ' + (Math.floor(i / match.players.length) + 1) + ' iš ' +
         Math.ceil(total / match.players.length) + '</p>' + (match.solo() ? '' : HK.chip(p)) + '</div>' +
         '<div class="g-score"><b>' + p.score + '</b><span>tšk.</span></div></div>' +
         HK.scoreboard(match, match.turn % match.players.length) +
         (limit ? '<div class="timer"><i id="tbar"></i></div>' : '') +
-        '<h2 class="q">' + esc(lines[0]) + (lines[1] ? '<span class="q-emoji">' + esc(lines[1]) + '</span>' : '') + '</h2>' +
+        '<h2 class="q">' + HK.qHtml(q) + '</h2>' +
         '<div class="opts">' + q.o.map(function (o, k) {
           return '<button class="opt" data-act="ans" data-i="' + k + '"><kbd>' + (k + 1) + '</kbd><span>' + esc(o) + '</span></button>';
         }).join('') + '</div><div class="after" id="after"></div>';
@@ -468,7 +573,7 @@ window.HK = window.HK || {};
   HK.games.timeline = function (opts) {
     var match = new HK.Match(opts.players || ['Tu']);
     var solo = match.solo();
-    var deck = HK.shuffle(HK.pool(opts.diff || 2).filter(HK.exactYear));
+    var deck = HK.freshSongs(HK.pool(opts.packs).filter(HK.exactYear)).reverse(); // kortos imamos nuo galo
     var line = [deck.pop()];
     var goal = opts.goal || 10, lives = 3;
     var turns = solo ? Infinity : (opts.rounds || 5) * match.players.length;
@@ -524,7 +629,7 @@ window.HK = window.HK || {};
       start();
     }
     function start() {
-      card = deck.pop(); st = {done: false};
+      card = deck.pop(); HK.sawSong(card); st = {done: false};
       if (solo) draw();
       else { root.innerHTML = ''; HK.turnSplash(root, match, 'Laiko juostą pildo', draw); }
     }
@@ -543,10 +648,19 @@ window.HK = window.HK || {};
   /* ======================================================================
    * DVIKOVA – du žaidėjai viename ekrane, kas greičiau
    * ====================================================================== */
-  /* „Kokia tai daina?“ – klausimas muzikinei dvikovai (atsakymai – tik pavadinimai, kad tilptų) */
-  HK.songQ = function (s) {
-    var q = makeQ('Kokia tai daina?', s.t, otherSongs(s, 3, Math.random).map(function (o) { return o.t; }), Math.random, s.a + ' – ' + s.f, s);
+  /* Klausimas skambant dainai: dažniausiai „Kokia tai daina?“, kartais – „Kas atlieka šią dainą?“
+     (atsakymai trumpi – tik pavadinimai arba atlikėjai, kad tilptų telefone ir dvikovos pultuose) */
+  HK.songQ = function (s, rnd) {
+    rnd = typeof rnd === 'function' ? rnd : Math.random; // gali būti iškviesta per .map() – tada antras argumentas yra indeksas
+    var q = null, fact = HK.fact(s, rnd);
+    if (rnd() < 0.3) {
+      var w = distinctArtists(s.a, 3, rnd);
+      if (w.length === 3) q = makeQ('Kas atlieka šią dainą?', s.a, w, rnd, '„' + s.t + '“ – ' + fact, s);
+    }
+    if (!q) q = makeQ('Kokia tai daina?', s.t, otherSongs(s, 3, rnd).map(function (o) { return o.t; }), rnd, s.a + ' – ' + fact, s);
     q.kind = 'yt';
+    q.fact = fact;
+    HK.sawSong(s);
     return q;
   };
   HK.games.duel = function (opts) {
@@ -555,10 +669,10 @@ window.HK = window.HK || {};
     var match = new HK.Match(names);
     var spare = [], qs;
     if (yt) {
-      var pool = HK.shuffle(HK.yt.songs(opts.diff || 2));
+      var pool = HK.freshSongs(HK.yt.songs(opts.packs));
       qs = pool.slice(0, opts.rounds || 10).map(HK.songQ);
       spare = pool.slice(qs.length); // atsarginės dainos, jei kurios nors įrašas negroja
-    } else qs = HK.makeQuestions(opts.rounds || 10, opts.diff || 2, null, true);
+    } else qs = HK.makeQuestions(opts.rounds || 10, opts.packs);
     var limit = opts.time || 15;
     var i = 0, st = null, root = null, timer = null, auto = null;
     var KEYS = [['1', '2', '3', '4'], ['7', '8', '9', '0']];
@@ -569,7 +683,7 @@ window.HK = window.HK || {};
       var p = match.players[pi], q = qs[i];
       return '<div class="pad p' + (pi + 1) + '" style="--pc:' + p.color + '">' +
         '<div class="pad-head"><b>' + esc(p.name) + '</b><span class="pad-score">' + p.score + '</span></div>' +
-        '<p class="pad-q">' + esc(q.q.split('\n')[0]) + (q.q.split('\n')[1] ? ' <span class="q-emoji">' + esc(q.q.split('\n')[1]) + '</span>' : '') + '</p>' +
+        '<p class="pad-q">' + HK.qHtml(q) + '</p>' +
         '<div class="pad-opts">' + q.o.map(function (o, k) {
           return '<button class="opt" data-act="duel" data-p="' + pi + '" data-i="' + k + '">' +
             (HK.isTouch ? '' : '<kbd>' + KEYS[pi][k] + '</kbd>') + '<span>' + esc(o) + '</span></button>';
@@ -694,8 +808,10 @@ window.HK = window.HK || {};
     var deck = [], root = null, timer = null, st = null, turnNo = 0;
 
     function card() {
-      if (!deck.length) deck = HK.shuffle(HK.pool(opts.diff || 2));
-      return deck.pop();
+      if (!deck.length) deck = HK.freshSongs(HK.pool(opts.packs)).reverse();
+      var c = deck.pop();
+      HK.sawSong(c);
+      return c;
     }
     function clear() { if (timer) { clearInterval(timer); timer = null; } }
     function splash() {

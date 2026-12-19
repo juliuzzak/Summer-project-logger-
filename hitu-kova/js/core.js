@@ -97,16 +97,86 @@ window.HK = window.HK || {};
     var d = Math.floor(s.y / 10) * 10;
     return d + '-ieji';
   };
-  HK.DIFFS = [
-    {k: 1, label: 'Lengvas', note: 'tik visiems žinomi hitai'},
-    {k: 2, label: 'Vidutinis', note: 'hitai ir žinomos dainos'},
-    {k: 3, label: 'Žinovas', note: 'visos dainos, net retos'}
-  ];
-  HK.pool = function (diff, extra) {
-    var list = HK.SONGS.filter(function (s) { return s.d <= (diff || 3); });
+  /* metai paketams „Iki 2000“ / „Po 2000“ (kai tikslių metų nėra – pagal dešimtmečio etiketę) */
+  HK.era = function (s) {
+    if (s.y != null) return s.y;
+    return {'Klasika': 1980, '2000-ieji': 2005, '2010-ieji': 2015}[s.dec] || 2000;
+  };
+
+  /* ---------- Dainų paketai (vietoj sunkumo lygių) ---------- */
+  HK.packOf = function (k) {
+    for (var i = 0; i < (HK.PACKS || []).length; i++) if (HK.PACKS[i].k === k) return HK.PACKS[i];
+    return null;
+  };
+  function inPack(s, k) { var P = HK.packOf(k); return !!(P && P.test(s)); }
+  function onlySolo(s) { // daina priklauso tik „solo“ paketams (pvz. sezoninėms dainoms)
+    var mine = (HK.PACKS || []).filter(function (P) { return P.test(s); });
+    return mine.length > 0 && mine.every(function (P) { return P.solo; });
+  }
+  /* tik egzistuojantys paketai; nežinomi raktai (pvz. iš senų nustatymų) praleidžiami */
+  HK.packKeys = function (packs) {
+    return (Array.isArray(packs) ? packs : []).filter(function (k, i, a) { return HK.packOf(k) && a.indexOf(k) === i; });
+  };
+  /* dainos iš pasirinktų paketų (sąjunga); tuščias sąrašas – visos dainos */
+  HK.pool = function (packs, extra) {
+    var ks = HK.packKeys(packs);
+    var list = HK.SONGS.filter(function (s) {
+      return ks.length ? ks.some(function (k) { return inPack(s, k); }) : !onlySolo(s);
+    });
     if (extra) list = list.concat(extra);
     return list;
   };
+  HK.packLabel = function (packs) {
+    var ks = HK.packKeys(packs);
+    return ks.length ? ks.map(function (k) { return HK.packOf(k).name; }).join(' + ') : 'Visos dainos';
+  };
+
+  /* ---------- Faktai ---------- */
+  /* pagrindinis faktas, papildomi ir bendri atlikėjo faktai; daina be faktų – tuščias sąrašas */
+  HK.facts = function (s) {
+    if (!s || s.custom) return [];
+    var out = [];
+    if (s.f) out.push(s.f);
+    (s.fx || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+    ((HK.AFX || {})[s.a] || []).forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+    return out;
+  };
+  /* vienas faktas: pirmiau tas, kurio seniausiai nematei; except – jau parodyti */
+  HK.fact = function (s, rnd, except) {
+    var list = HK.facts(s).filter(function (x) { return !except || except.indexOf(x) < 0; });
+    if (!list.length) return '';
+    var x = HK.fresh(list, factKey, rnd)[0];
+    HK.saw(factKey(x));
+    return x;
+  };
+  function factKey(x) { return 'f' + HK.hash(x); }
+
+  /* ---------- Kas neseniai rodyta (kad dainos ir klausimai nesikartotų iš eilės) ---------- */
+  var seen = HK.store.get('seen', {}), seenT = null;
+  if (!seen || typeof seen !== 'object') seen = {};
+  HK.saw = function (key) {
+    seen[key] = Date.now();
+    if (seenT) return;
+    seenT = setTimeout(function () {
+      seenT = null;
+      var ks = Object.keys(seen);
+      if (ks.length > 600) { // saugoma tik 500 naujausių įrašų
+        ks.sort(function (a, b) { return seen[a] - seen[b]; });
+        ks.slice(0, ks.length - 500).forEach(function (k) { delete seen[k]; });
+      }
+      HK.store.set('seen', seen);
+    }, 400);
+  };
+  /* sąrašas tvarka „nematyti – pirmi, tada seniausiai matyti“; vienodi – atsitiktine tvarka */
+  HK.fresh = function (list, keyFn, rnd) {
+    rnd = rnd || Math.random;
+    return list.map(function (x) { return {x: x, t: seen[keyFn(x)] || 0, r: rnd()}; })
+      .sort(function (a, b) { return a.t - b.t || a.r - b.r; })
+      .map(function (o) { return o.x; });
+  };
+  function songKey(s) { return 's' + s.id; }
+  HK.freshSongs = function (list, rnd) { return HK.fresh(list, songKey, rnd); };
+  HK.sawSong = function (s) { if (s && s.id) HK.saw(songKey(s)); };
   HK.allSongs = function () { return HK.SONGS.concat(HK.customSongs || []); };
   HK.ytUrl = function (s) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.a + ' ' + s.t); };
   HK.spUrl = function (s) { return 'https://open.spotify.com/search/' + encodeURIComponent(s.a + ' ' + s.t); };
