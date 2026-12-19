@@ -31,7 +31,7 @@ window.HK = window.HK || {};
   }
   function otherSongs(s, n, rnd, filter) {
     var out = [];
-    HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+    HK.decoys(s, rnd).forEach(function (o) {
       if (out.length >= n || o.id === s.id || o.t === s.t) return;
       if (filter && !filter(o)) return;
       if (out.some(function (x) { return x.t === o.t; })) return;
@@ -39,6 +39,8 @@ window.HK = window.HK || {};
     });
     return out;
   }
+  /* paaiškinimas po atsakymo: „pradžia – faktas“; dainai be faktų – tik pradžia (be kabančio brūkšnio) */
+  function why(head, s, rnd) { var x = HK.fact(s, rnd); return x ? head + ' – ' + x : head; }
   function makeQ(q, right, wrong, rnd, f, song) {
     var opts = HK.shuffle([right].concat(wrong), rnd);
     return {q: q, o: opts, a: opts.indexOf(right), f: f || '', s: song || null};
@@ -78,12 +80,12 @@ window.HK = window.HK || {};
       var w = otherSongs(s, 3, rnd, function (o) { return HK.exactYear(o) && Math.abs(o.y - s.y) >= 2; }).map(label);
       if (w.length < 3) return null;
       return makeQ(pick(rnd, ['Kuri iš šių dainų pasirodė ' + s.y + ' m.?', 'Kuri daina – ' + s.y + '-ųjų?']), label(s), w, rnd,
-        s.y + ' m. – ' + HK.fact(s, rnd), s);
+        why(s.y + ' m.', s, rnd), s);
     },
     oldest: function (s, rnd) {
       if (!HK.exactYear(s)) return null;
       var newest = rnd() < 0.5, set = [s];
-      HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+      HK.decoys(s, rnd).forEach(function (o) {
         if (set.length >= 4 || o === s || !HK.exactYear(o)) return;
         if (newest ? o.y > s.y - 2 : o.y < s.y + 2) return; // atsakymas turi būti aiškiai seniausias / naujausias
         if (set.some(function (x) { return x.t === o.t; })) return;
@@ -101,7 +103,7 @@ window.HK = window.HK || {};
       var y = s.ev[0];
       var q = s.ev[1] === 'X' ? 'Kuri daina turėjo atstovauti Lietuvai atšauktoje ' + y + ' m. Eurovizijoje?' :
         pick(rnd, ['Kuri daina atstovavo Lietuvai Eurovizijoje ' + y + ' m.?', 'Su kuria daina Lietuva dalyvavo ' + y + ' m. Eurovizijoje?']);
-      return makeQ(q, s.t, w, rnd, s.a + ' – ' + HK.fact(s, rnd), s);
+      return makeQ(q, s.t, w, rnd, why(s.a, s, rnd), s);
     },
     evArtist: function (s, rnd) {
       if (!s.ev) return null;
@@ -110,14 +112,14 @@ window.HK = window.HK || {};
       var y = s.ev[0];
       var q = s.ev[1] === 'X' ? 'Kas turėjo atstovauti Lietuvai atšauktoje ' + y + ' m. Eurovizijoje?' :
         pick(rnd, ['Kas atstovavo Lietuvai Eurovizijoje ' + y + ' m.?', 'Kas ' + y + ' m. Eurovizijoje dainavo už Lietuvą?']);
-      return makeQ(q, s.a, w, rnd, '„' + s.t + '“ – ' + HK.fact(s, rnd), s);
+      return makeQ(q, s.a, w, rnd, why('„' + s.t + '“', s, rnd), s);
     },
     evOdd: function (s, rnd) {
       if (s.ev) return null; // atsakymas – daina, kuri Eurovizijoje neskambėjo
       var w = otherSongs(s, 3, rnd, function (o) { return placed(o) || (!!o.ev && o.ev[1] === 'SF'); }).map(function (o) { return o.t; });
       if (w.length < 3) return null;
       return makeQ(pick(rnd, ['Kuri iš šių dainų NEATSTOVAVO Lietuvai Eurovizijoje?', 'Kuri iš šių dainų NESKAMBĖJO Eurovizijoje?']),
-        s.t, w, rnd, '„' + s.t + '“ (' + s.a + ') – ' + HK.fact(s, rnd), s);
+        s.t, w, rnd, why('„' + s.t + '“ (' + s.a + ')', s, rnd), s);
     },
     place: function (s, rnd) {
       if (!placed(s)) return null;
@@ -132,7 +134,7 @@ window.HK = window.HK || {};
       if (!placed(s)) return null;
       var set = [s], used = {};
       used[s.ev[1]] = 1;
-      HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+      HK.decoys(s, rnd).forEach(function (o) {
         if (set.length >= 4 || o === s || !placed(o) || used[o.ev[1]]) return;
         set.push(o); used[o.ev[1]] = 1;
       });
@@ -147,13 +149,13 @@ window.HK = window.HK || {};
       if (!s.mama) return null;
       var w = otherSongs(s, 3, rnd, function (o) { return o.mama !== s.mama; }).map(function (o) { return o.t; });
       return makeQ(pick(rnd, ['Kuri daina laimėjo M.A.M.A. ' + s.mama + ' „Metų dainos“ apdovanojimą?', 'Kuri daina išrinkta M.A.M.A. ' + s.mama + ' metų daina?']),
-        s.t, w, rnd, s.a + ' – ' + HK.fact(s, rnd), s);
+        s.t, w, rnd, why(s.a, s, rnd), s);
     },
     emoji: function (s, rnd) {
       if (!s.e) return null;
       var w = otherSongs(s, 3, rnd).map(function (o) { return o.t; });
       return makeQ(pick(rnd, ['Kurią dainą slepia šie emodži?', 'Kokia daina užšifruota emodži?', 'Atspėk dainą iš emodži']) + '\n' + s.e,
-        s.t, w, rnd, s.a + ' – ' + HK.fact(s, rnd), s);
+        s.t, w, rnd, why(s.a, s, rnd), s);
     },
     /* „Apie kurią dainą šis faktas?“ – faktas rodomas kaip citata (q.x) */
     fact: function (s, rnd) {
@@ -161,7 +163,7 @@ window.HK = window.HK || {};
       if (!x) return null;
       var w = [], arts = [s.a], nx = HK.norm(x);
       var yrs = (x.match(/(19|20)\d\d/g) || []).map(Number);
-      HK.shuffle(HK.SONGS, rnd).forEach(function (o) {
+      HK.decoys(s, rnd).forEach(function (o) {
         if (w.length >= 3 || o === s || !!o.ev !== !!s.ev) return; // eurovizinis faktas – tarp eurovizinių dainų
         if (arts.some(function (a) { return overlap(a, o.a); }) || mentions(x, o)) return;
         // kad faktas netiktų ir kitam variantui: tie patys metai ar tas pats Eurovizijos miestas
@@ -393,7 +395,7 @@ window.HK = window.HK || {};
       } else {
         side = '<div class="reveal ' + (st.ok ? 'ok' : 'bad') + '">' +
           '<p class="kicker">' + (st.ok ? 'Atspėta! +' + HK.pts(pts()) : 'Neatspėta') + '</p>' +
-          '<h3>' + esc(s.t) + '</h3><p class="by">' + esc(s.a) + ' · ' + esc(HK.yearLabel(s) || HK.decade(s)) + '</p>' +
+          '<h3>' + esc(s.t) + '</h3><p class="by">' + esc([s.a, HK.yearLabel(s) || HK.decade(s)].filter(Boolean).join(' · ')) + '</p>' +
           (st.facts[2] || st.facts[0] ? '<p class="fact">' + esc(st.facts[2] || st.facts[0]) + '</p>' : '') + HK.listenHtml(s) +
           (daily ? '<div class="share"><pre>' + esc(HK.shareText(HK.dayNumber(), st.marks, st.ok)) + '</pre>' +
             '<button class="btn" data-act="share">Kopijuoti rezultatą</button></div>' : '') +
@@ -654,11 +656,12 @@ window.HK = window.HK || {};
   HK.songQ = function (s, rnd) {
     rnd = typeof rnd === 'function' ? rnd : Math.random; // gali būti iškviesta per .map() – tada antras argumentas yra indeksas
     var q = null, fact = HK.fact(s, rnd);
+    var tail = function (head) { return fact ? head + ' – ' + fact : head; };
     if (rnd() < 0.3) {
       var w = distinctArtists(s.a, 3, rnd);
-      if (w.length === 3) q = makeQ('Kas atlieka šią dainą?', s.a, w, rnd, '„' + s.t + '“ – ' + fact, s);
+      if (w.length === 3) q = makeQ('Kas atlieka šią dainą?', s.a, w, rnd, tail('„' + s.t + '“'), s);
     }
-    if (!q) q = makeQ('Kokia tai daina?', s.t, otherSongs(s, 3, rnd).map(function (o) { return o.t; }), rnd, s.a + ' – ' + fact, s);
+    if (!q) q = makeQ('Kokia tai daina?', s.t, otherSongs(s, 3, rnd).map(function (o) { return o.t; }), rnd, tail(s.a), s);
     q.kind = 'yt';
     q.fact = fact;
     HK.sawSong(s);

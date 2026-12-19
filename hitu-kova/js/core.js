@@ -97,10 +97,12 @@ window.HK = window.HK || {};
     var d = Math.floor(s.y / 10) * 10;
     return d + '-ieji';
   };
-  /* metai paketams „Iki 2000“ / „Po 2000“ (kai tikslių metų nėra – pagal dešimtmečio etiketę) */
+  /* metai paketams „Iki 2000“ / „Po 2000“ ir rikiavimui: kai tikslių metų nėra – pagal laikotarpio etiketę;
+     null – laikotarpis nežinomas (daina nepatenka nė į vieną iš šių dviejų paketų) */
+  var ERA = {'Klasika': 1980, '1990-ieji': 1995, '2000-ieji': 2005, '2010-ieji': 2015, '2020-ieji': 2025, 'XXI a.': 2010};
   HK.era = function (s) {
     if (s.y != null) return s.y;
-    return {'Klasika': 1980, '2000-ieji': 2005, '2010-ieji': 2015}[s.dec] || 2000;
+    return ERA[s.dec] || null;
   };
 
   /* ---------- Dainų paketai (vietoj sunkumo lygių) ---------- */
@@ -108,10 +110,14 @@ window.HK = window.HK || {};
     for (var i = 0; i < (HK.PACKS || []).length; i++) if (HK.PACKS[i].k === k) return HK.PACKS[i];
     return null;
   };
-  function inPack(s, k) { var P = HK.packOf(k); return !!(P && P.test(s)); }
-  function onlySolo(s) { // daina priklauso tik „solo“ paketams (pvz. sezoninėms dainoms)
-    var mine = (HK.PACKS || []).filter(function (P) { return P.test(s); });
-    return mine.length > 0 && mine.every(function (P) { return P.solo; });
+  /* daina pažymėta „solo“ paketu (pvz. kalėdinė): skamba tik tame pakete – ne „Visose dainose“, ne „Po 2000“ ir pan. */
+  function onlySolo(s) {
+    return (s.p || []).some(function (k) { var P = HK.packOf(k); return !!(P && P.solo); });
+  }
+  function inPack(s, k) {
+    var P = HK.packOf(k);
+    if (!P || (!P.solo && onlySolo(s))) return false;
+    return !!P.test(s);
   }
   /* tik egzistuojantys paketai; nežinomi raktai (pvz. iš senų nustatymų) praleidžiami */
   HK.packKeys = function (packs) {
@@ -125,6 +131,14 @@ window.HK = window.HK || {};
     });
     if (extra) list = list.concat(extra);
     return list;
+  };
+  /* iš kur imti klaidingus variantus: visos dainos sumaišytos. Kalėdinei (solo) dainai pirmiau siūlomos tos pačios rūšies dainos,
+     kad teisingas atsakymas neišsiskirtų; įprastame žaidime solo paketų dainos tarp variantų nerodomos. */
+  HK.decoys = function (s, rnd) {
+    var list = HK.shuffle(HK.SONGS, rnd), tags = s.p || [];
+    if (!onlySolo(s)) return list.filter(function (o) { return !onlySolo(o); });
+    var same = function (o) { return (o.p || []).some(function (k) { return tags.indexOf(k) >= 0; }); };
+    return list.filter(same).concat(list.filter(function (o) { return !same(o); }));
   };
   HK.packLabel = function (packs) {
     var ks = HK.packKeys(packs);

@@ -544,9 +544,8 @@ window.HK = window.HK || {};
     var i = 0, st = null, root = null, timer = null;
     function clear() { if (timer) { clearInterval(timer); timer = null; } if (yt) HK.yt.stop(); else player.stop(); }
     function options(s) {
-      var others = HK.SONGS.filter(function (o) { return o.id !== s.id; });
-      if (!yt) others = lib.songs().filter(function (o) { return o.track !== s.track; }).concat(others);
-      var pool = HK.shuffle(others);
+      var pool = HK.decoys(s).filter(function (o) { return o.id !== s.id; }); // jau sumaišyta (kalėdinei – pirmiau kalėdinės)
+      if (!yt) pool = HK.shuffle(lib.songs().filter(function (o) { return o.track !== s.track; }).concat(pool));
       var labels = [s.t + ' – ' + s.a], seen = {};
       seen[HK.norm(s.t)] = 1;
       pool.forEach(function (o) { if (labels.length < 4 && !seen[HK.norm(o.t)]) { seen[HK.norm(o.t)] = 1; labels.push(o.t + ' – ' + o.a); } });
