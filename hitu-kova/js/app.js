@@ -11,6 +11,7 @@ window.HK = window.HK || {};
     duel: '<path d="M4 4l7 7M4 4h4M4 4v4"/><path d="M20 4l-7 7M20 4h-4M20 4v4"/><path d="M8 16l-3 3M16 16l3 3"/><path d="M9 13l2 2M15 13l-2 2"/>',
     party: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
     listen: '<circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6-3.7z"/>',
+    phones: '<rect x="7.5" y="2.5" width="9" height="19" rx="2.2"/><path d="M11 18.5h2"/><path d="M4.2 8.6a5.5 5.5 0 0 0 0 6.8M19.8 8.6a5.5 5.5 0 0 1 0 6.8"/>',
     music: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>'
   };
   function icon(k) {
@@ -19,6 +20,8 @@ window.HK = window.HK || {};
 
   HK.MODES = {
     listen: {name: 'Klausyk ir spėk', short: 'Tikros dainos skamba čia pat: atspėk iš kelių sekundžių, rink iš variantų arba kovok dvikovoje.', team: 'none'},
+    phones: {name: 'Kova telefonais', short: 'Iki 4 draugų prisijungia savo telefonais per QR kodą. Dainos ir klausimai – didžiajame ekrane, atsakymai – telefonuose.',
+      team: 'phones', opts: ['src', 'rounds', 'time', 'diff'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], def: {src: 'songs', rounds: 10, time: 15, diff: 2}},
     clue: {name: 'Atspėk dainą', short: 'Šeši užuominų sluoksniai: emodži, metai, faktas, vertimas, atlikėjas, raidės. Kuo anksčiau atspėji, tuo daugiau taškų.',
       team: 'players', opts: ['rounds', 'diff'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, diff: 2}},
     trivia: {name: 'Viktorina', short: 'Klausimai apie atlikėjus, metus, Euroviziją ir M.A.M.A. Atsakai greičiau – gauni daugiau taškų.',
@@ -43,6 +46,7 @@ window.HK = window.HK || {};
   /* į kurį meniu grįžti po žaidimo */
   HK.hub = function (m) { return /^a-/.test(m) ? 'music' : /^y-/.test(m) ? 'listen' : 'home'; };
   function ytOn() { return !!(HK.yt && HK.yt.possible()); }
+  function partyOn() { return !!(HK.party && HK.party.on() && HK.games.phones); }
 
   /* ---------- Navigacija ---------- */
   var route = {name: 'home'};
@@ -56,6 +60,7 @@ window.HK = window.HK || {};
     else if (name === 'rules') HK.show(rules());
     else if (name === 'music') HK.show(HK.musicScreen ? HK.musicScreen() : home());
     else if (name === 'listen') HK.show(listen());
+    else if (name === 'join' && HK.partyJoin) HK.show(arg && typeof arg === 'object' ? HK.partyJoin(arg.code, arg.auto) : HK.partyJoin(arg));
     else HK.show(home());
   };
   HK.start = function (mode, cfg) {
@@ -96,9 +101,10 @@ window.HK = window.HK || {};
 
   function home() {
     function cards() {
-      return Object.keys(HK.MODES).filter(function (k) { return k !== 'listen' || ytOn(); }).map(function (k) {
+      return Object.keys(HK.MODES).filter(function (k) { return (k !== 'listen' || ytOn()) && (k !== 'phones' || partyOn()); }).map(function (k) {
         var m = HK.MODES[k];
-        var tag = k === 'duel' ? '2 žaidėjai' : k === 'party' ? '2–4 komandos' : k === 'music' ? 'Su tavo MP3' : k === 'listen' ? 'Tikra muzika' : 'Vienas arba kova';
+        var tag = k === 'duel' ? '2 žaidėjai' : k === 'party' ? '2–4 komandos' : k === 'music' ? 'Su tavo MP3' : k === 'listen' ? 'Tikra muzika' :
+          k === 'phones' ? 'Iki 4 telefonų' : 'Vienas arba kova';
         return '<button class="mode m-' + k + '" data-act="mode" data-m="' + k + '">' + icon(k) +
           '<b>' + m.name + '</b><span>' + m.short + '</span><em>' + tag + '</em></button>';
       }).join('');
@@ -112,12 +118,14 @@ window.HK = window.HK || {};
     return {
       title: '',
       ytDep: true,
+      partyDep: true,
       render: function () {
         return '<section class="home"><div class="hero"><div class="hero-txt"><h1>Atspėk lietuvišką hitą</h1>' +
           '<p>' + intro() + '</p>' +
           dailyCard() + '</div>' + VINYL + '</div>' +
           '<h2 class="sec">Žaidimai</h2><div class="modes">' + cards() + '</div>' +
-          '<div class="home-links"><button class="btn ghost" data-act="songs">Dainų sąrašas</button>' +
+          '<div class="home-links">' + (partyOn() ? '<button class="btn ghost" data-act="join">Prisijungti prie kambario</button>' : '') +
+          '<button class="btn ghost" data-act="songs">Dainų sąrašas</button>' +
           '<button class="btn ghost" data-act="records">Rekordai</button>' +
           '<button class="btn ghost" data-act="rules">Kaip žaisti</button></div></section>';
       },
@@ -127,6 +135,7 @@ window.HK = window.HK || {};
           var m = el.getAttribute('data-m');
           if (m === 'music' || m === 'listen') HK.go(m); else HK.go('setup', m);
         },
+        join: function () { HK.go('join', ''); },
         songs: function () { HK.go('songs'); },
         records: function () { HK.go('records'); },
         rules: function () { HK.go('rules'); }
@@ -172,8 +181,11 @@ window.HK = window.HK || {};
       var h = '<section class="setup"><div class="setup-head">' + (ICONS[mode] ? icon(mode) : '') + '<div><h1>' + M.name + '</h1><p>' + M.short + '</p></div></div>';
       if (M.team === 'players') h += '<div class="field"><p class="f-lab">Kaip žaisite?</p>' + seg('multi', [false, true], ['Vienas', 'Kova su draugais']) + '</div>';
       h += playersBlock();
+      var songsSrc = mode === 'phones' && cfg.src !== 'trivia' && ytOn();
+      if (M.opts.indexOf('src') >= 0 && ytOn())
+        h += '<div class="field"><p class="f-lab">Ką spėsite?</p>' + seg('src', ['songs', 'trivia'], ['Dainas iš klausos', 'Viktorinos klausimus']) + '</div>';
       if (M.opts.indexOf('rounds') >= 0 && !(mode === 'timeline' && !cfg.multi))
-        h += '<div class="field"><p class="f-lab">' + M.roundsLabel + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
+        h += '<div class="field"><p class="f-lab">' + (songsSrc ? 'Dainų' : M.roundsLabel) + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
       if (M.opts.indexOf('time') >= 0)
         h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Laikas komandai' : 'Laikas atsakyti') + '</p>' +
           seg('time', M.times, M.times.map(function (t) { return t ? t + ' s' : 'Be laiko'; })) + '</div>';
@@ -188,6 +200,10 @@ window.HK = window.HK || {};
       if (M.opts.indexOf('diff') >= 0)
         h += '<div class="field"><p class="f-lab">Sunkumas</p>' + seg('diff', [1, 2, 3], HK.DIFFS.map(function (d) { return d.label; })) +
           '<p class="f-note">' + HK.DIFFS[(cfg.diff || 2) - 1].note + ' · ' + HK.pool(cfg.diff || 2).length + ' ' + HK.plural(HK.pool(cfg.diff || 2).length, 'daina', 'dainos', 'dainų') + '</p></div>';
+      if (mode === 'phones') {
+        h += '<p class="f-note">Šis ekranas bus didysis: jame matysis klausimai' + (ytOn() ? ' ir skambės dainos' : '') +
+          '. Kiekvienas žaidėjas atsakinės savo telefone – užteks nuskenuoti QR kodą. Daugiausia 4 telefonai.</p>';
+      }
       if (extra && extra.note) h += '<p class="f-note">' + extra.note + '</p>';
       h += '<div class="row end"><button class="btn ghost" data-act="back">Atgal</button><button class="btn pri big" data-act="go" id="go">Pradėti</button></div></section>';
       return h;
@@ -211,7 +227,7 @@ window.HK = window.HK || {};
         },
         add: function () { readNames(); names.push((M.team === 'teams' ? 'Komanda ' : 'Žaidėjas ') + (names.length + 1)); HK.rerender(); var l = HK.$$('.plist input'); if (l.length) l[l.length - 1].select(); },
         rm: function (el) { readNames(); names.splice(+el.getAttribute('data-i'), 1); HK.rerender(); },
-        back: function () { HK.go(backTo); },
+        back: function () { leaveSetup(); },
         go: function () {
           readNames();
           HK.store.set('cfg.' + mode, cfg);
@@ -224,23 +240,34 @@ window.HK = window.HK || {};
           HK.start(mode, run);
         }
       },
-      back: function () { HK.go(backTo); }
+      back: function () { leaveSetup(); }
     };
+    function leaveSetup() {
+      if (mode === 'phones' && HK.party) HK.party.endHosting(); // grįžta neprasidėjus naujam žaidimui – kambarys užsidaro
+      HK.go(backTo);
+    }
     return scr;
   }
 
   /* ---------- Rezultatai ---------- */
-  HK.finish = function (res) {
-    var m = res.match, rank = m.ranking(), solo = m.solo();
+  function saveRecords(mode, rank, detail, solo) {
     var recs = HK.store.get('records', []), now = HK.today();
-    var detail = describe(res);
-    var best = recs.filter(function (r) { return r.m === res.mode && r.solo === solo; })
-      .reduce(function (a, r) { return Math.max(a, r.s); }, -1);
-    rank.forEach(function (p) { recs.push({m: res.mode, n: p.name, s: p.score, d: now, o: detail, solo: solo}); });
+    rank.forEach(function (p) { recs.push({m: mode, n: p.name, s: p.score, d: now, o: detail, solo: solo}); });
     recs.sort(function (a, b) { return b.s - a.s; });
     var per = {};
     recs = recs.filter(function (r) { var k = r.m; per[k] = (per[k] || 0) + 1; return per[k] <= 40; });
     HK.store.set('records', recs);
+  }
+  /* rekordai iš žaidimų, kurie rezultatus rodo patys (Kova telefonais) */
+  HK.saveRecords = function (mode, rank, opts) {
+    saveRecords(mode, rank, describe({mode: mode, opts: opts, match: {solo: function () { return false; }}}), false);
+  };
+  HK.finish = function (res) {
+    var m = res.match, rank = m.ranking(), solo = m.solo();
+    var detail = describe(res);
+    var best = HK.store.get('records', []).filter(function (r) { return r.m === res.mode && r.solo === solo; })
+      .reduce(function (a, r) { return Math.max(a, r.s); }, -1);
+    saveRecords(res.mode, rank, detail, solo);
     var newBest = solo && rank[0].score > best && best >= 0;
     HK.sfx('win');
     var unit = 'tšk.';
@@ -284,8 +311,8 @@ window.HK = window.HK || {};
   /* ---------- Rekordai ---------- */
   function records(sel) {
     var recs = HK.store.get('records', []);
-    var modes = (HK.YT_MODES && ytOn() ? Object.keys(HK.YT_MODES) : []).concat(['clue', 'trivia', 'timeline', 'duel', 'party'])
-      .concat(HK.AUDIO_MODES ? Object.keys(HK.AUDIO_MODES) : []);
+    var modes = (HK.YT_MODES && ytOn() ? Object.keys(HK.YT_MODES) : []).concat(partyOn() || recs.some(function (r) { return r.m === 'phones'; }) ? ['phones'] : [])
+      .concat(['clue', 'trivia', 'timeline', 'duel', 'party']).concat(HK.AUDIO_MODES ? Object.keys(HK.AUDIO_MODES) : []);
     sel = sel && modes.indexOf(sel) >= 0 ? sel : (ytOn() ? 'y-short' : 'trivia');
     var d = HK.dailyState();
     return {
@@ -319,7 +346,8 @@ window.HK = window.HK || {};
   /* ---------- Taisyklės ---------- */
   function rules() {
     var R = [
-      ['Klausyk ir spėk', 'Dainos skamba iš „YouTube“ čia pat žaidime, o vaizdas lieka paslėptas, kol spėji. „Trumpiausias klipas“: klipas ilgėja 1 → 2 → 4 → 7 → 11 → 16 s, atspėjus iš pirmo – 6 taškai. „Greitas raundas“: 4 variantai, kuo greičiau – tuo daugiau taškų. „Muzikinė dvikova“: du žaidėjai prie vieno ekrano, laimi greitesnis. Po kiekvienos dainos gali pažiūrėti jos vaizdo klipą.'],
+      ['Klausyk ir spėk', ytOn, 'Dainos skamba iš „YouTube“ čia pat žaidime, o vaizdas lieka paslėptas, kol spėji. „Trumpiausias klipas“: klipas ilgėja 1 → 2 → 4 → 7 → 11 → 16 s, atspėjus iš pirmo – 6 taškai. „Greitas raundas“: 4 variantai, kuo greičiau – tuo daugiau taškų. „Muzikinė dvikova“: du žaidėjai prie vieno ekrano, laimi greitesnis. Po kiekvienos dainos gali pažiūrėti jos vaizdo klipą.'],
+      ['Kova telefonais', partyOn, 'Didysis ekranas (televizorius ar kompiuteris) sukuria kambarį ir parodo QR kodą. Iki 4 draugų jį nuskenuoja telefonais ir įrašo savo vardus. Dainos skamba ir klausimai rodomi didžiajame ekrane, o atsakymą kiekvienas spaudžia savo telefone. Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klausimas baigiasi, kai visi atsako arba baigiasi laikas. Jei telefono ryšys dingsta ar puslapis persikrauna, jis grįžta į žaidimą pats.'],
       ['Dienos daina', 'Kasdien viena paslaptinga daina, ta pati visiems. Turi 6 bandymus; kiekvienas klaidingas spėjimas ar „Praleisti“ atidaro naują užuominą. Rezultatą gali nukopijuoti ir pasigirti draugams. Nauja daina – po vidurnakčio.'],
       ['Atspėk dainą', 'Užuominos atsiveria po vieną: emodži → metai ir žanras → faktas → pavadinimo vertimas → atlikėjas → raidės. Atspėjus po pirmos užuominos – 6 taškai, po paskutinės – 1. Spėjimą rink iš sąrašo (rašyk kelias raides arba spausk „Visos“). Kovoje žaidėjai spėja paeiliui, kiekvienas savo dainą.'],
       ['Viktorina', 'Keturi atsakymai, vienas teisingas. Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klaviatūroje gali spausti 1–4. Kovoje žaidėjai atsako paeiliui.'],
@@ -331,8 +359,12 @@ window.HK = window.HK || {};
     ];
     return {
       title: 'Kaip žaisti',
+      partyDep: true,
       render: function () {
-        return '<section class="rules"><h1>Kaip žaisti</h1>' + R.filter(function (r, i) { return i > 0 || ytOn(); }).map(function (r) { return '<div class="rule"><h3>' + r[0] + '</h3><p>' + r[1] + '</p></div>'; }).join('') +
+        // [pavadinimas, (kada rodyti,) tekstas]
+        return '<section class="rules"><h1>Kaip žaisti</h1>' + R.filter(function (r) { return r.length < 3 || r[1](); }).map(function (r) {
+          return '<div class="rule"><h3>' + r[0] + '</h3><p>' + r[r.length - 1] + '</p></div>';
+        }).join('') +
           '<div class="rule about"><h3>Apie dainas ir garsą</h3><p>Dainų sąrašą sudaro žinomiausi lietuviški hitai: visos Lietuvos Eurovizijos dainos (1994–2026), M.A.M.A. ir „Radiocentro“ metų dainos, „YouTube“ ir „Spotify“ rekordininkės bei klasika. Faktai patikrinti pagal viešus šaltinius (2026 m. gruodis).</p>' +
           (ytOn() ?
             '<p>Dainos groja iš „YouTube“ įrašų (dažniausiai oficialių atlikėjų ar leidėjų) – nieko nesiunčiama į šį serverį. Jei kuri nors daina negroja (įrašo savininkas neleidžia jo įterpti) arba groja ne ta, atsidaryk ją „Dainų sąraše“, spausk „Klausyti“, tada „Kitas įrašas“ ir įklijuok tinkamo vaizdo įrašo nuorodą.</p></div>' :
@@ -462,8 +494,17 @@ window.HK = window.HK || {};
       // jei „YouTube“ nepavyko įkelti, perpiešiam ekraną be jo mygtukų
       HK.yt.onChange(function (state) { var c = HK.current(); if (state === 'blocked' && c && c.ytDep) HK.rerender(); });
     }
+    var pb = null;
+    if (HK.party) {
+      HK.party.check();
+      // jei kambarių serverio nėra, paslepiam „Kova telefonais“
+      HK.party.onChange(function (state) { var c = HK.current(); if (state === 'no' && c && c.partyDep) HK.rerender(); });
+      pb = HK.party.boot();
+    }
     var r = data && data.route;
-    if (r && (r.name === 'setup' || r.name === 'songs' || r.name === 'records' || r.name === 'rules' || r.name === 'music' || r.name === 'listen')) HK.go(r.name, r.arg);
+    if (pb && pb.join != null) HK.go('join', {code: pb.join, auto: !!pb.auto}); // telefonas: nuskenuotas QR kodas arba grįžimas į kambarį
+    else if (pb && pb.host) HK.start('phones', pb.host);                     // didysis ekranas perkrautas žaidžiant
+    else if (r && (r.name === 'setup' || r.name === 'songs' || r.name === 'records' || r.name === 'rules' || r.name === 'music' || r.name === 'listen')) HK.go(r.name, r.arg);
     else HK.go('home');
     try {
       if (window.claude && window.claude.hot && window.claude.hot.snapshot) {
