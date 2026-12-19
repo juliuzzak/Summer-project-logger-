@@ -191,13 +191,18 @@ window.HK = window.HK || {};
         return '<button type="button" role="checkbox" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="pack" data-p="' + k + '">' +
           esc(name) + (count != null ? ' <small>' + count + '</small>' : '') + '</button>';
       };
-      return '<div class="field"><p class="f-lab">Dainų paketai</p><div class="seg multi packs">' +
-        chip('', 'Visos dainos', !ks.length, null) +
-        HK.PACKS.map(function (P) {
+      var chips = function (grp) { // grp: '' – pagrindiniai paketai, 'zanras' – žanrai (atskira eilutė)
+        var min = grp ? 5 : 1; // žanras, kuriame šiam žaidimui mažiau nei 5 dainos, nerodomas (kad eilutė būtų trumpa)
+        return HK.PACKS.filter(function (P) { return (P.grp || '') === grp; }).map(function (P) {
           var on = ks.indexOf(P.k) >= 0, c = playable([P.k], songsSrc);
-          return c || on ? chip(P.k, P.name, on, c) : ''; // paketas be tinkamų dainų šiam žaidimui (pvz. kalėdinės užuominų žaidime) nerodomas
-        }).join('') +
-        '</div><p class="f-note">' + (ks.length ? ks.map(function (k) { return HK.packOf(k).note; }).join(' + ') :
+          return c >= min || on ? chip(P.k, P.name, on, c) : ''; // paketas be tinkamų dainų šiam žaidimui (pvz. kalėdinės užuominų žaidime) nerodomas
+        }).join('');
+      };
+      var genres = chips('zanras');
+      return '<div class="field"><p class="f-lab">Dainų paketai</p><div class="seg multi packs">' +
+        chip('', 'Visos dainos', !ks.length, null) + chips('') + '</div>' +
+        (genres ? '<p class="f-lab f-sub">Žanrai</p><div class="seg multi packs">' + genres + '</div>' : '') +
+        '<p class="f-note">' + (ks.length ? ks.map(function (k) { return HK.packOf(k).note; }).join(' + ') :
           'visos dainos' + HK.PACKS.filter(function (P) { return P.solo; }).map(function (P) { return ', be „' + P.name + '“'; }).join('')) +
         ' · ' + n + ' ' + HK.plural(n, 'daina', 'dainos', 'dainų') +
         (n < 5 ? ' – <b>per mažai šiam žaidimui, pridėk dar vieną paketą</b>' : '') + '</p></div>';
@@ -387,7 +392,7 @@ window.HK = window.HK || {};
     var R = [
       ['Klausyk ir spėk', ytOn, 'Dainos skamba iš „YouTube“ čia pat žaidime, o vaizdas lieka paslėptas, kol spėji. „Trumpiausias klipas“: klipas ilgėja 1 → 2 → 4 → 7 → 11 → 16 s, atspėjus iš pirmo – 6 taškai. „Greitas raundas“: 4 variantai, kuo greičiau – tuo daugiau taškų. „Muzikinė dvikova“: du žaidėjai prie vieno ekrano, laimi greitesnis. Po kiekvienos dainos gali pažiūrėti jos vaizdo klipą.'],
       ['Kova telefonais', partyOn, 'Didysis ekranas (televizorius ar kompiuteris) sukuria kambarį ir parodo QR kodą. Iki 4 draugų jį nuskenuoja telefonais ir įrašo savo vardus. Dainos skamba ir klausimai rodomi didžiajame ekrane, o atsakymą kiekvienas spaudžia savo telefone. Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klausimas baigiasi, kai visi atsako arba baigiasi laikas. Jei telefono ryšys dingsta ar puslapis persikrauna, jis grįžta į žaidimą pats.'],
-      ['Dainų paketai', 'Nustatymuose pasirink, iš kokių dainų žaisti: Eurovizija, Lietuviški hitai, Iki 2000, Po 2000 – arba visos dainos. Galima pažymėti kelis paketus – jų dainos sudedamos kartu. Žaidimas atsimena, ką neseniai matei: pirmiau rodomos dainos, klausimai ir faktai, kurių seniausiai nebuvo.'],
+      ['Dainų paketai', 'Nustatymuose pasirink, iš kokių dainų žaisti: Eurovizija, Lietuviški hitai, Iki 2000, Po 2000, Kalėdinės – arba visos dainos. Eilutėje „Žanrai“ – Pop, Rokas, Hiphopas, Elektronika, Folk, Estrada. Galima pažymėti kelis paketus – jų dainos sudedamos kartu (kalėdinės skamba tik pasirinkus jų paketą). Žaidimas atsimena, ką neseniai matei: pirmiau rodomos dainos, klausimai ir faktai, kurių seniausiai nebuvo.'],
       ['Dienos daina', 'Kasdien viena paslaptinga daina, ta pati visiems. Turi 6 bandymus; kiekvienas klaidingas spėjimas ar „Praleisti“ atidaro naują užuominą. Rezultatą gali nukopijuoti ir pasigirti draugams. Nauja daina – po vidurnakčio.'],
       ['Atspėk dainą', 'Užuominos atsiveria po vieną: emodži → metai ir žanras → faktas → dar vienas faktas → atlikėjas → raidės. Faktai kaskart parenkami kiti. Atspėjus po pirmos užuominos – 6 taškai, po paskutinės – 1. Spėjimą rink iš sąrašo (rašyk kelias raides arba spausk „Visos“). Kovoje žaidėjai spėja paeiliui, kiekvienas savo dainą.'],
       ['Viktorina', 'Keturi atsakymai, vienas teisingas. Klausimai vis kitokie: kas atlieka, kurių metų daina, kuri seniausia ar naujausia, apie kurią dainą faktas, kuri daina Eurovizijoje buvo aukščiausiai, kuri joje visai neskambėjo… Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klaviatūroje gali spausti 1–4. Kovoje žaidėjai atsako paeiliui.'],

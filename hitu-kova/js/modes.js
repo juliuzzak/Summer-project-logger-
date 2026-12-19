@@ -19,6 +19,8 @@ window.HK = window.HK || {};
     var t = HK.norm(text);
     return s.a.split(/,| ir | & /).some(function (p) { p = HK.norm(p); return p.length >= 4 && t.indexOf(p) >= 0; });
   }
+  /* ar faktas mini dainos pavadinimą (pvz. žodis „kartu“ ir daina „Kartu“) – tada ta daina netinka klaidingu variantu */
+  function namesTitle(nx, s) { return s.t.length > 3 && nx.indexOf(HK.norm(s.t)) >= 0; }
   function distinctArtists(except, n, rnd, filter) {
     var seen = {}, out = [];
     HK.shuffle(HK.SONGS, rnd).forEach(function (s) {
@@ -165,7 +167,7 @@ window.HK = window.HK || {};
       var yrs = (x.match(/(19|20)\d\d/g) || []).map(Number);
       HK.decoys(s, rnd).forEach(function (o) {
         if (w.length >= 3 || o === s || !!o.ev !== !!s.ev) return; // eurovizinis faktas – tarp eurovizinių dainų
-        if (arts.some(function (a) { return overlap(a, o.a); }) || mentions(x, o)) return;
+        if (arts.some(function (a) { return overlap(a, o.a); }) || mentions(x, o) || namesTitle(nx, o)) return;
         // kad faktas netiktų ir kitam variantui: tie patys metai ar tas pats Eurovizijos miestas
         if (yrs.some(function (y) { return o.y === y || o.mama === y || (o.ev && o.ev[0] === y); })) return;
         if (o.ev && EV_CITY[o.ev[0]] && nx.indexOf(HK.norm(EV_CITY[o.ev[0]])) >= 0) return;

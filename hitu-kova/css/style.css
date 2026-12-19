@@ -121,6 +121,7 @@ main#view { max-width: 1240px; margin: 0 auto; padding: 1.1rem 1rem 3rem; }
 .setup-head .ico { width: 3.2rem; height: 3.2rem; flex: none; padding: .55rem; border-radius: 16px; border: 2px solid var(--ink); background: var(--card); }
 .field { margin: 1.1rem 0; }
 .f-lab { display: block; font-weight: 800; margin: 0 0 .45rem; }
+.f-lab.f-sub { font-size: .9rem; color: var(--mute); margin-top: .7rem; }
 .f-note { color: var(--mute); font-size: .9rem; margin-top: .45rem; }
 .seg { display: flex; flex-wrap: wrap; gap: .45rem; }
 .seg button { min-height: 2.9rem; padding: .45rem 1rem; border-radius: 999px; border: 2px solid var(--ink); background: var(--card); font-weight: 800; cursor: pointer; }

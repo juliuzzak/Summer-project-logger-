@@ -99,7 +99,7 @@ window.HK = window.HK || {};
   };
   /* metai paketams „Iki 2000“ / „Po 2000“ ir rikiavimui: kai tikslių metų nėra – pagal laikotarpio etiketę;
      null – laikotarpis nežinomas (daina nepatenka nė į vieną iš šių dviejų paketų) */
-  var ERA = {'Klasika': 1980, '1990-ieji': 1995, '2000-ieji': 2005, '2010-ieji': 2015, '2020-ieji': 2025, 'XXI a.': 2010};
+  var ERA = {'Klasika': 1980, 'XX a.': 1990, '1990-ieji': 1995, '2000-ieji': 2005, '2010-ieji': 2015, '2020-ieji': 2025, 'XXI a.': 2010};
   HK.era = function (s) {
     if (s.y != null) return s.y;
     return ERA[s.dec] || null;

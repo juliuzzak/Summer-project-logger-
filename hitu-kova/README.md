@@ -35,25 +35,38 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **298 songs**. The packs and how many songs each one has:
+The database has **679 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
-| **Visos dainos** | 290 | everything except the Christmas songs |
+| **Visos dainos** | 667 | everything except the Christmas songs |
 | **Eurovizija** | 27 | Lithuania's Eurovision songs |
-| **Lietuviški hitai** | 263 | songs that were not at Eurovision |
-| **Iki 2000** | 35 | classics and the 90s |
-| **Po 2000** | 240 | 2000–2026 |
-| **Kalėdinės** | 8 | Christmas songs, played only when this pack is chosen |
+| **Lietuviški hitai** | 640 | songs that were not at Eurovision |
+| **Iki 2000** | 52 | classics, the 90s and songs known only to be from before 2000 (`XX a.`) |
+| **Po 2000** | 559 | 2000–2026 |
+| **Kalėdinės** | 12 | Christmas songs, played only when this pack is chosen |
+
+Below them, in a second row called **Žanrai**, are the genre packs:
+
+| Genre pack | Songs | What is inside |
+|---|---|---|
+| **Pop** | 286 | pop |
+| **Rokas** | 181 | rock, punk and metal |
+| **Hiphopas** | 47 | hip-hop and rap |
+| **Elektronika** | 37 | electronic music |
+| **Folk** | 60 | folk, folklore and traditional songs |
+| **Estrada** | 39 | estrada |
+
+Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (205 songs). Funk (9 songs), jazz (6) and the 2 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
 
 - **The count on each button is for the chosen game.** Each game can use only some songs:
   - **Atspėk dainą** needs songs with clues;
   - **Laiko juosta** needs songs with an exact year;
   - the YouTube modes need songs with a video.
   
-  A pack with no suitable songs for that game is not shown. For example, **Kalėdinės** is hidden in **Atspėk dainą**. With fewer than 5 songs the game does not start and says to add a pack.
+  A pack with no suitable songs for that game is not shown. For example, **Kalėdinės** is hidden in **Atspėk dainą**. A genre button is shown only if that game has at least 5 of its songs, so the row stays short. With fewer than 5 songs the game does not start and says to add a pack.
 - The hand-written trivia questions belong to songs too, so with **Eurovizija** chosen every question is about a Eurovision song.
-- **15 songs are in neither Iki 2000 nor Po 2000.** Their release year is not known and could fall on either side of 2000. These are some songs by Mango, G&G Sindikatas, Inga Valinskienė, Egidijus Sipavičius and a few others. They play in **Visos dainos** and **Lietuviški hitai**.
+- **57 songs are in neither Iki 2000 nor Po 2000.** Their release year is not known and could fall on either side of 2000. Examples are some songs by Mango, G&G Sindikatas and Egidijus Sipavičius, and by bands that played both before and after 2000, such as Turboreanimacija, Kūlgrinda and Katedra. They play in **Visos dainos**, **Lietuviški hitai** and their genre pack.
 - **Wrong options in a Christmas-only game are Christmas songs too**, so the right answer does not stand out. In every other game, Christmas songs never appear as options.
 
 **Kalėdinės** is a *solo* pack. It is defined in `js/data.js` in two places:
@@ -66,7 +79,8 @@ The database has **298 songs**. The packs and how many songs each one has:
 {id:'kaleduatvirukas', yt:['cS9fYAByIHc'], t:'Kalėdų atvirukas', a:'The Roop', y:2022, g:'pop', l:'lt', d:3, p:['kaledos']},
 ```
 
-- `test` decides which songs belong to a pack. `HK.tagged('kaledos')` means "songs whose `p` list contains `kaledos`". It can also be a rule, for example `test:function (s) { return s.g === 'rokas'; }` for every rock song.
+- `test` decides which songs belong to a pack. `HK.tagged('kaledos')` means "songs whose `p` list contains `kaledos`". It can also be a rule. The genre packs use `HK.genre('rokas', 'metalas')`, which means "songs whose `g` is one of these".
+- `grp:'zanras'` puts a pack in the **Žanrai** row.
 - `solo:true` keeps the pack's songs out of every other pack, **Visos dainos** included: they play only when this pack is chosen, so there are no Christmas songs in July unless you want them.
 - A new pack works the same way. It needs at least 5 songs to be playable.
 
@@ -139,7 +153,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 298 songs: 55 with emoji and facts, 243 more without, 8 of them Christmas songs), song packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 679 songs: 55 with emoji and facts, 624 more without, 12 of them Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips, ads / tap / dead-video handling, "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -170,12 +184,14 @@ Open `js/data.js` and add one line to `HK.SONGS`:
   - `y:null` plus a period label `dec`:
     - `'Klasika'`: before 1990;
     - `'1990-ieji'`, `'2000-ieji'`, `'2010-ieji'`, `'2020-ieji'`: the decade;
+    - `'XX a.'`: before 2000, decade unknown;
     - `'XXI a.'`: after 2000, decade unknown.
   - `y:null` and no `dec` if even that is unknown. The song then stays out of **Iki 2000** and **Po 2000**, and it comes last in the song list.
-- `g` genre: pop, rokas, estrada, hiphopas, elektronika, folk, funk. `l` language: lt, en, zem, fr, es, multi.
+- `g` genre: pop, rokas, estrada, hiphopas, elektronika, folk, funk, metalas, dziazas. `l` language: lt, en, zem, fr, es, multi, inst (instrumental).
+  Leave `g` or `l` out if it is not known. The clue line then skips it, and a song without `g` is in no genre pack.
 - `e` emoji rebus and `f` / `fx` facts: optional, but without an emoji and a fact the song is left out of Atspėk dainą and Dienos daina. A fact must not contain the title or the artist's name (years and places are fine).
 - `d` how well known: 1 everyone knows it, 2 well known, 3 for experts. Used only to choose the daily song (from songs with `d` ≤ 2).
-- `p` (optional) extra packs, e.g. `p:['kaledos']` for a Christmas song. Eurovizija, hits and the two era packs are worked out by themselves from `ev`, `y` and `dec`.
+- `p` (optional) extra packs, e.g. `p:['kaledos']` for a Christmas song. Eurovizija, hits, the two era packs and the genre packs are worked out by themselves from `ev`, `y`, `dec` and `g`.
 - `ev` only for Eurovision entries: `[year, place]`, `'SF'` (did not reach the final) or `'X'` (contest cancelled).
 - `mama` only if the song won M.A.M.A. "Metų daina" (song of the year).
 - `yt` YouTube video IDs: the 11 characters after `v=` in a YouTube link. The first is played; the others are back-ups if it is deleted or blocks embedding. Prefer the artist's official upload.
@@ -189,7 +205,7 @@ Facts about an artist (used for every song of theirs) go to `HK.AFX`, under the 
 
 `id` links the question to a song, so it appears only when that song's pack is being played.
 
-The daily song is chosen in a fixed shuffled order from the songs with `d` ≤ 2, an emoji and a fact. Adding a song with all three changes future daily songs, which is fine. Adding songs without them (like the 243 added in December 2026) does not change the order: the same song stays on the same day.
+The daily song is chosen in a fixed shuffled order from the songs with `d` ≤ 2, an emoji and a fact. Adding a song with all three changes future daily songs, which is fine. Adding songs without them (like the 624 added in December 2026) does not change the order: the same song stays on the same day.
 
 ## Running it locally
 
@@ -258,22 +274,39 @@ A separate test of the Christmas pack checked:
 
 The daily song pool is the same 43 songs as before, so every day keeps its song (800 days checked). The claude.ai version (no YouTube) starts with all packs and 0 errors.
 
+After the database grew to 679 songs and the genre packs were added (December 2026), everything was run again:
+
+| Check | Result |
+|---|---|
+| Play-through of every mode at phone, desktop and TV size | 42 checks, 0 JavaScript errors |
+| YouTube modes against the fake API | 36 checks, 0 errors |
+| Kova telefonais with a big screen and 4 phones | 0 errors |
+| Question generator: 5,250 questions in 14 pack combinations, 5 of them with genre packs | 0 problems |
+| Christmas pack and song list (679 rows, 12 Christmas songs found by "kalėd") | all passed |
+| Daily song pool | the same 43 songs, so every day keeps its song |
+| claude.ai version (no YouTube) at phone and TV size | 0 errors, no horizontal overflow |
+
+The generator check found one problem, which is now fixed: a fact containing the word "kartu" (together) could get the song "Kartu" as a wrong option. Fact questions now skip any song whose title appears in the fact.
+
 ## Ideas for later
 
-- **Emoji and facts for the 243 new songs**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
-- **Exact years** for the 144 songs marked `XXI a.` and the 15 with an unknown period. The years would make Laiko juosta and the year questions richer.
+- **Emoji and facts for the 624 songs without them**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
+- **Exact years** for the 368 songs marked `XXI a.`, the 6 marked `XX a.` and the 57 with an unknown period. The years would make Laiko juosta and the year questions richer.
+- **The rest of the artist list.** The December 2026 artist batch stopped at the web search limit: 86 artists still need searching. About 45 others were not found on YouTube under the names given, or had only live or TV videos.
 - **Checking the new YouTube IDs** before a party. Either play each song once in **Dainų sąrašas**, or check them with the YouTube Data API (`videos?part=status` shows whether a video exists and may be embedded). The API needs a free Google API key.
-- **More Christmas songs** (Kalėdinės has 8). There are also more songs by artists who are in the game already, and 90s pop.
+- **More Christmas songs** (Kalėdinės has 12). There are also more songs by artists who are in the game already, and 90s pop.
 - "Finish the lyric" round in the YouTube modes: the song stops, players pick the next line (needs short self-written paraphrases, not real lyrics, because lyrics are copyrighted).
 - Shared leaderboard between friends, kept on the server.
 
 ## Sources
 
-**The song list.** The 243 songs added in December 2026 were collected with web searches limited to youtube.com.
+**The song list.** The songs without facts were added in two batches in December 2026: 243 songs, then 381 songs by about 200 artists from a list of Lithuanian artists (Kamanių šilelis, Solo Ansamblis, ba., Abudu and Gruodis first). Both were collected with web searches limited to youtube.com.
 
 - **Title, artist and ID.** These come from each video's title and address.
 - **Years.** A year is written only when the search showed one for that video or song: an upload or release date, or the album's year. The 5 approximate years carry `ya:true`. Two years were confirmed by news sources: "Didžiojo piršto teorija" (LRT, March 2025) and "Tyliai tyliai" (2024).
-- **What was left out:** covers, remixes, TV-show performances and same-named bands from other countries. A live recording is used only where no studio video was found.
+- **"Most popular" songs.** LATGA, the authors' rights society, publishes no public list of the most played songs. It has only yearly transparency reports (for example the [2021 report](https://www.latga.lt/wp-content/uploads/Files/Ataskaita_2021.pdf)) and a "most popular author" award. AGATA, the performers' society, names the most played songs on radio ([LRT](https://www.lrt.lt/naujienos/muzika/680/1088134/agata-atlikejams-paskirste-4-44-mln-euru-tarp-populiariausiu-dynoro-baumila-prusaitis), [TV3](https://www.tv3.lt/gaires/agata)); for example, in 2021 The Roop "Discoteque" came first and Sisters on Wire "Mėlyna mėlyna" second. So for each artist the songs were chosen by the order of YouTube search results, official videos and view counts where the search showed them.
+- **What was left out:** covers, remixes, TV-show and radio performances, whole-album videos and same-named bands from other countries. A live recording is used only where no studio video was found (a few folk groups).
+- **Genres.** Taken from the artist's own description where the search showed one (for example "folk metal from Vilnius" or "dark jazz"). Where it was unclear, the genre or language was left out rather than guessed.
 - **Not checked:** whether each video still plays. See [Ideas for later](#ideas-for-later).
 
 **The song facts.** LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava, G&G Sindikatas), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.
