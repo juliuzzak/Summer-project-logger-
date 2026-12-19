@@ -1,0 +1,528 @@
+# Putting Hitų kova on muzikinis-zaidimas.getlumos.com
+
+On your own website the game plays the songs from YouTube **inside the game**. Nobody has to open YouTube.
+(On claude.ai that is impossible: the claude.ai page sandbox blocks other sites' players.)
+
+You need:
+
+- SSH access to the server, with `sudo`.
+- Access to the DNS settings of getlumos.com: the place where `kainuseklys` is set up.
+- About 20–30 minutes.
+
+Every command below is followed by what it does and what to look for in its output.
+Commands that start with `sudo` run as the administrator (root); everything else runs as your normal user.
+
+---
+
+## 0. The big picture (read this once)
+
+```
+ phone / laptop / TV browser
+   │
+   │ 1. "Where is muzikinis-zaidimas.getlumos.com?"  ──►  DNS answers: "at <your server's IP>"
+   │
+   │ 2. Request to that IP, with the header  Host: muzikinis-zaidimas.getlumos.com
+   │    ──►  Nginx on your server reads the Host name, picks this site's "server block"
+   │         and sends the game: ~200 KB of files, ~60 KB after compression
+   │
+   │ 3. The game runs inside the browser. The songs stream straight from YouTube
+   ▼    (Google's servers) to the player's device. They never pass through your server.
+```
+
+Three things follow from this picture:
+
+- **Your existing free VM is enough.**
+  - The game is only static files: no database, no Node/Python process, nothing running in the background.
+  - Nginx needs a few MB of memory to serve them.
+  - A party of 50 people downloads about 3 MB from your server in total. After that, their browsers keep the files.
+- **One server can host many sites.** This is called *virtual hosting*: Nginx tells the sites apart by the `Host` name in each request.
+  - kainuseklys.getlumos.com keeps working untouched, because you only **add** a new file and never edit its config.
+- **The address must be a real website (http/https).** YouTube's player refuses to work without knowing which site embeds it. Step 4 makes sure the browser tells it.
+
+---
+
+## 1. Look at the server first (these commands only read, they change nothing)
+
+```bash
+cat /etc/os-release
+sudo ss -ltnp
+free -h
+df -h /
+ls /etc/nginx/sites-enabled/ /etc/nginx/conf.d/ 2>/dev/null
+```
+
+- **`cat /etc/os-release`** prints which Linux this is.
+  - `ID=ubuntu` (or `debian`): follow this guide exactly as written.
+  - `ID="ol"` (Oracle Linux): use the right-hand column of the table below.
+- **`sudo ss -ltnp`**: `ss` is "socket statistics". `-l` shows only listening sockets, `-t` only TCP, `-n` prints numbers (`:80` instead of `http`), and `-p` names the program (that part needs sudo).
+  Look at the lines ending in `:80` and `:443`. The name inside `users:(("…"))` is **the program that answers web requests**, and it decides your path:
+
+  | You see on :80 / :443 | Meaning | Follow |
+  |---|---|---|
+  | `nginx` | Nginx serves the websites | steps 2–6 |
+  | `apache2` or `httpd` | Apache serves them | steps 2–3, then [Appendix A](#appendix-a-the-server-runs-apache), then 5–6 |
+  | `docker-proxy` | the websites run in Docker containers; see which with `sudo docker ps` | steps 2–3, then [Appendix B](#appendix-b-the-websites-run-in-docker) |
+  | `caddy` | Caddy serves them | steps 2–3, then [Appendix C](#appendix-c-caddy-or-any-other-web-server) |
+  | nothing | no web server yet | `sudo apt install -y nginx`, then steps 2–6 |
+
+- **`free -h`** shows memory (`-h` = human-readable sizes). Look at the `available` column: even 100 MB is plenty for this site.
+- **`df -h /`** shows free disk space on the main disk. The game takes less than 1 MB.
+- **`ls …`** lists the site configs Nginx loads. The kainuseklys config is probably there. `2>/dev/null` hides the "no such directory" error for whichever of the two folders does not exist.
+  To see which domain each file answers for: `grep -R server_name /etc/nginx/sites-enabled/ /etc/nginx/conf.d/`
+
+| | Ubuntu / Debian | Oracle Linux (commands not tested by me) |
+|---|---|---|
+| Install programs | `sudo apt install -y …` | `sudo dnf install -y …` |
+| Where an Nginx site file goes | `/etc/nginx/sites-available/` + a link in `sites-enabled/` | `/etc/nginx/conf.d/<name>.conf` |
+| Firewall inside the VM | iptables (Oracle's Ubuntu images) | firewalld |
+| certbot | `sudo apt install -y certbot python3-certbot-nginx` | `sudo dnf install -y oracle-epel-release-el9` (`-el8` on version 8), then `sudo dnf install -y certbot python3-certbot-nginx` |
+
+---
+
+## 2. DNS: point the new name at the server
+
+DNS is the internet's phone book.
+- An **A record** maps a name to an IPv4 address.
+- A **CNAME record** says "this name is an alias of that other name".
+
+First find out where kainuseklys points. Run this on your own computer or on the server:
+
+```bash
+dig +short kainuseklys.getlumos.com
+```
+
+- `dig` asks DNS. `+short` prints only the answer, without the technical details around it.
+- On Windows use `nslookup kainuseklys.getlumos.com`.
+- If Ubuntu says `dig: command not found`, install it with `sudo apt install -y dnsutils`.
+- The printed address is your server's public IP. The exception is when the site sits behind Cloudflare (see below).
+
+To double-check the IP on the server itself:
+
+```bash
+curl -4 -s https://ifconfig.me; echo
+```
+
+- This asks an outside service "which address did my request come from?". `-4` means use IPv4 and `-s` means silent (no progress bar).
+- `; echo` prints a line break so your prompt starts on a new line.
+- Why not `ip addr`? On Oracle Cloud the VM's network card only has a private address (10.0.0.x). The public IP lives on Oracle's network edge, which forwards traffic to the VM (this is called 1:1 NAT). The Oracle console shows the public IP on the instance page too.
+
+Now, in the DNS panel of getlumos.com (wherever the `kainuseklys` record is), add:
+
+| Type | Name | Value | TTL |
+|---|---|---|---|
+| A | `muzikinis-zaidimas` | the same IP as kainuseklys | Auto (or 300) |
+
+- Most panels want only `muzikinis-zaidimas` in the Name field and add `.getlumos.com` themselves. If you type the full name, some panels create `muzikinis-zaidimas.getlumos.com.getlumos.com`.
+- Alternative: a **CNAME** `muzikinis-zaidimas` → `kainuseklys.getlumos.com`. If the IP ever changes, you then update only one record.
+- **Cloudflare**: if the kainuseklys record has an orange cloud ("Proxied"), `dig` shows Cloudflare's addresses (104.x / 172.x), not yours.
+  - Take the IP from the kainuseklys record's edit dialog instead.
+  - Set the new record to **DNS only** (grey cloud), at least until HTTPS (step 5) works.
+
+Check (usually works within minutes, sometimes up to an hour):
+
+```bash
+dig +short muzikinis-zaidimas.getlumos.com
+```
+
+The same IP printed back means the record is live. Empty output means it hasn't spread yet, or there is a typo in the name.
+You do not have to wait: steps 3 and 4 work without DNS. Only step 5 needs it.
+
+---
+
+## 3. Download the game onto the server
+
+```bash
+sudo apt update
+sudo apt install -y git rsync
+cd ~
+curl -fsSLO https://raw.githubusercontent.com/juliuzzak/Summer-project-logger-/refs/heads/claude/wonderful-heisenberg-52a404/hitu-kova/deploy/deploy.sh
+less deploy.sh
+sudo bash deploy.sh
+```
+
+- **`sudo apt update`** refreshes the list of available packages. It installs nothing.
+- **`sudo apt install -y git rsync`** installs two tools:
+  - `git` downloads the code from GitHub.
+  - `rsync` copies folders efficiently: it copies only what changed and removes files that no longer exist.
+  - `-y` answers "yes" to the confirmation question. If they are already installed, apt just says so.
+- **`cd ~`** goes to your home folder (`~` is short for it).
+- **`curl -fsSLO <url>`** downloads the install script:
+  - `-f` fails on an HTTP error, instead of saving the error page as if it were the script.
+  - `-s` is silent and `-S` still shows real errors.
+  - `-L` follows redirects.
+  - `-O` saves the file under its own name, `deploy.sh`.
+- **`less deploy.sh`** shows the script so you can read it (arrow keys scroll, `q` quits).
+  Make this a habit: never run a downloaded script with `sudo` without looking at it first. It will run with full power over the machine.
+- **`sudo bash deploy.sh`** runs it.
+  At the end you should see `==> Done. Version abc1234 is live in /var/www/muzikinis-zaidimas`.
+
+What the script did:
+
+1. Downloaded **only the `hitu-kova/` folder** of the repository into `/opt/hitu-kova-src`.
+   - It used a *sparse checkout* (only chosen folders appear on disk) together with a *partial clone* (file contents are downloaded only for those folders).
+   - The rest of the repository, including the 11.9 MB `.exe` in its root, never touches the server.
+2. Copied the game into **`/var/www/muzikinis-zaidimas`**. This is the folder visitors get. The `deploy/` folder and the READMEs are left out.
+3. **Stamped a version on the CSS/JS links** in `index.html`. For example, `js/app.js` becomes `js/app.js?v=abc1234`, where `abc1234` is the git commit.
+   Browsers keep CSS/JS for a week (fast repeat visits). A new stamp is a new address, so after an update they fetch the new files at once.
+4. Set **permissions**: folders `755`, files `644`.
+   - The digits are owner / group / everyone else.
+   - Each digit is a sum: 4 = read, 2 = write, 1 = enter a folder (or execute a file). So 7 = all three, 5 = read + enter, 4 = read only.
+   - The web server (user `www-data`) can read everything; only root can change anything.
+
+From now on the copy in `/opt` is the one to use, so you can delete the downloaded one: `rm ~/deploy.sh`.
+
+---
+
+## 4. Tell Nginx about the new site
+
+```bash
+sudo cp /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com
+sudo ln -s /etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+On Oracle Linux, the first two lines are replaced by a single one:
+`sudo cp /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/conf.d/muzikinis-zaidimas.getlumos.com.conf`
+
+- **`cp`** puts the site's config into `sites-available`. That folder only *stores* configs.
+- **`ln -s`** creates a *symbolic link* (a shortcut) in `sites-enabled`. Nginx loads only what is in `sites-enabled`.
+  To switch a site off later, delete the link; the real file stays.
+- **`nginx -t`** checks every config file **without** applying anything. You want to see two lines: `syntax is ok` and `test is successful`.
+  If there is a mistake, the message names the file and line number, and nothing has changed yet.
+- **`systemctl reload nginx`** applies the new config gracefully:
+  - Nginx starts new worker processes with the new config, while the old ones finish the requests they are serving. Nobody gets disconnected.
+  - If the new config were broken, Nginx keeps running the old one. kainuseklys cannot go down from this step.
+  - This is why you use `reload` and not `restart`.
+
+Test it right away. This works even before DNS is ready:
+
+```bash
+curl -sI -H 'Host: muzikinis-zaidimas.getlumos.com' http://127.0.0.1/
+```
+
+- `-I` asks only for the headers (the response without the page). `127.0.0.1` means "this same machine".
+- `-H 'Host: …'` pretends to be a browser that asked for the new name. That's exactly how Nginx tells the sites apart, which is why this test works before DNS does.
+- Expected lines: `HTTP/1.1 200 OK`, `Cache-Control: no-cache`, `Referrer-Policy: strict-origin-when-cross-origin`.
+  If you get a 404 or kainuseklys-looking headers, see [Troubleshooting](#troubleshooting).
+
+What the config file does (it is short and commented, so reading it is worthwhile):
+
+| Setting | Why |
+|---|---|
+| `root /var/www/muzikinis-zaidimas` | the folder to serve |
+| `Referrer-Policy: strict-origin-when-cross-origin` | The browser tells YouTube which site embeds the player (only the address `https://muzikinis-zaidimas.getlumos.com/`, never the full page path). Without it YouTube refuses with **error 153**. |
+| `gzip on` | Compresses text files. Measured: the whole game goes from 197 KB to 61 KB, and `modes.js` from 39.6 KB to 10.9 KB. This matters most on phones. |
+| `index.html`: `no-cache` | The browser asks "is the page still the same?" on every visit. If it is, the answer is a tiny "304 Not Modified" (about 300 bytes). |
+| CSS/JS: 7 days, images: 30 days | Repeat visits load these from the browser cache: 0 bytes over the network (measured). |
+| hidden files (`.git` …) denied, `/.well-known/acme-challenge/` allowed | safety; the allowed folder is for Let's Encrypt in step 5 |
+
+---
+
+## 5. HTTPS (the padlock)
+
+Without HTTPS, browsers mark the page "Not secure", and "Add to Home Screen" works less well. kainuseklys probably already has a certificate, so certbot is likely installed:
+
+```bash
+sudo certbot certificates
+```
+
+- If this lists the kainuseklys certificate, certbot is installed and set up. Go on.
+- If it says `command not found`: `sudo apt install -y certbot python3-certbot-nginx`
+
+```bash
+sudo certbot --nginx -d muzikinis-zaidimas.getlumos.com
+```
+
+How it works:
+- Let's Encrypt (a free certificate authority) says: "prove you control this name".
+- certbot puts a temporary secret answer at `http://muzikinis-zaidimas.getlumos.com/.well-known/acme-challenge/…`.
+- Let's Encrypt's servers fetch it **over the internet**. That's why DNS (step 2) must work and port 80 must be open. It already is, if kainuseklys opens over plain `http://`.
+- certbot then adds `listen 443 ssl` and the certificate paths to our config file, plus a redirect from `http://` to `https://`.
+- If it asks whether to redirect, choose redirect.
+
+Before this step, `https://muzikinis-zaidimas…` may show a certificate warning (the server answered with kainuseklys's certificate). That's expected and goes away now.
+
+Certificates last 90 days, and certbot installed a timer that renews them automatically. To check:
+
+```bash
+sudo certbot renew --dry-run
+systemctl list-timers | grep -i certbot
+```
+
+- `--dry-run` simulates a renewal of every certificate and changes nothing. The goal is `Congratulations, all simulated renewals succeeded`.
+- The second command shows when the automatic renewal runs next. With a snap-installed certbot, the timer is named `snap.certbot.renew.timer`.
+
+> After certbot has edited `/etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com`, **do not copy the repository's version over it again**: that would delete the HTTPS lines.
+> `deploy.sh` never touches Nginx config, so updates are safe.
+
+Optional (HTTP/2: on the first visit the files arrive over one connection instead of several):
+- `nginx -v` shows the version.
+- Below 1.25.1, change certbot's `listen 443 ssl;` line to `listen 443 ssl http2;`.
+- From 1.25.1, add a line `http2 on;` inside the server block instead.
+- Then `sudo nginx -t && sudo systemctl reload nginx`.
+- HTTP/2 is switched on per port, so kainuseklys gets it too. That's normally harmless.
+- The gain is small, because repeat visits come from the cache anyway. Skipping it is fine.
+
+---
+
+## 6. Check it
+
+On your phone, open **https://muzikinis-zaidimas.getlumos.com**:
+
+- The first card on the home screen should be **Klausyk ir spėk** (listen and guess). It appears only when YouTube's player has loaded, so seeing it is already a good sign.
+- Open it, choose **Trumpiausias klipas**: the first clip should start within a second or two.
+- On iPhone, the first video may need one tap. The game shows the video (blurred, so it does not give the answer away) and asks you to press ▶ on it. After that, it works for the whole session.
+- **Add to Home Screen** makes it open full-screen like an app, with its own icon (from `manifest.webmanifest` and `img/`).
+  - iPhone: Share → Add to Home Screen.
+  - Android Chrome: ⋮ → Add to Home screen / Install.
+- TV: open the address in the TV's browser, or cast a Chrome tab. The remote's arrow keys move between buttons and OK presses.
+
+From any computer:
+
+```bash
+curl -sI https://muzikinis-zaidimas.getlumos.com/ | grep -iE '^(HTTP|cache-control|referrer-policy)'
+curl -s -H 'Accept-Encoding: gzip' -o /dev/null -w 'compressed: %{size_download} bytes\n' https://muzikinis-zaidimas.getlumos.com/js/modes.js
+```
+
+- `grep -iE '^(…)'` keeps only lines that start with one of those words. `-i` ignores upper/lower case and `-E` allows the `( | )` "or" syntax.
+- `-H 'Accept-Encoding: gzip'` says "I understand compressed answers", as every browser does. `-o /dev/null` throws the file away and `-w` prints how many bytes arrived.
+- Expected: `200`, `no-cache`, `strict-origin-when-cross-origin`, and about 11 000 bytes. Without compression the same file is about 40 000.
+
+---
+
+## Updating the game later
+
+```bash
+sudo bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh
+```
+
+- It downloads the newest commit of the branch, copies the game and stamps the new version.
+- **No Nginx reload is needed**: Nginx reads the files from disk on every request. Only *config* changes need `reload`.
+- Players get the new version the next time they open or refresh the page.
+- The update replaces `deploy.sh` itself while it runs. That's safe: the script is wrapped in a function, and bash reads a whole function before running it.
+
+Other versions:
+
+```bash
+sudo BRANCH=main bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh      # after this branch is merged into main
+sudo BRANCH=1a2b3c4d5e6f... bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh   # go back to an older commit (full hash from GitHub's commit list)
+```
+
+- `NAME=value command` sets a variable for that one command only. The script reads `BRANCH` and falls back to its default branch when it is not set.
+- `sudo` passes such variables on to the command.
+
+---
+
+## Appendix A: the server runs Apache
+
+Do steps 2–3 as written, then:
+
+```bash
+sudo a2enmod headers expires deflate
+sudo cp /opt/hitu-kova-src/hitu-kova/deploy/apache-muzikinis-zaidimas.conf /etc/apache2/sites-available/muzikinis-zaidimas.getlumos.com.conf
+sudo a2ensite muzikinis-zaidimas.getlumos.com
+sudo apache2ctl configtest
+sudo systemctl reload apache2
+sudo apt install -y python3-certbot-apache      # if certbot has no Apache plugin yet
+sudo certbot --apache -d muzikinis-zaidimas.getlumos.com
+```
+
+- `a2enmod` switches on three Apache modules:
+  - `headers` sets the Referrer-Policy.
+  - `expires` sets the caching times.
+  - `deflate` does the compression.
+- `a2ensite` creates the `sites-enabled` link for you. It's the same idea as `ln -s` in step 4.
+- `configtest` is Apache's version of `nginx -t`. You want `Syntax OK`.
+
+Same checks as step 4 (`curl -sI -H 'Host: …' http://127.0.0.1/`).
+
+Tested with Apache 2.4.58: headers, compression, caching, `304` revisits, hidden files and the Let's Encrypt path all behave like the Nginx version.
+
+One trap I hit while testing, so you don't have to:
+- Ubuntu's Apache has a global `Alias /icons/ /usr/share/apache2/icons/`. It catches every `/icons/…` address on every site.
+- That's why the game's pictures live in `img/` and not `icons/`.
+
+---
+
+## Appendix B: the websites run in Docker
+
+If `docker-proxy` owns ports 80/443, a proxy container receives the web traffic. Common ones are Nginx Proxy Manager, Traefik and nginx-proxy.
+Run the game as one more small container, then tell the proxy about the new name. Do steps 2–3 first, so the files exist in `/var/www/muzikinis-zaidimas`.
+
+```bash
+sed '/listen \[::\]/d' /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf | sudo tee /opt/muzikinis-nginx.conf >/dev/null
+sudo docker run -d --name muzikinis-zaidimas --restart unless-stopped \
+  -p 127.0.0.1:8081:80 \
+  -v /var/www/muzikinis-zaidimas:/var/www/muzikinis-zaidimas:ro \
+  -v /opt/muzikinis-nginx.conf:/etc/nginx/conf.d/default.conf:ro \
+  nginx:alpine
+curl -sI http://127.0.0.1:8081/ | head -n 1
+```
+
+- **`sed '/listen \[::\]/d'`** prints the config without the IPv6 `listen` line, because containers often have no IPv6.
+  `| sudo tee file` writes the result as root. A plain `sudo sed … > file` would not work: the `>` redirection is done by *your* shell, as your normal user, before sudo even starts.
+- **`docker run`**:
+  - `-d` runs it in the background.
+  - `--name` gives it a name.
+  - `--restart unless-stopped` starts it again after a reboot.
+- **`-p 127.0.0.1:8081:80`** makes the container's port 80 reachable as port 8081, **on this machine only**. It's not opened to the internet.
+- **`-v host:container:ro`** shows a host folder or file inside the container, read-only.
+  - `deploy.sh` keeps updating the folder and the container serves the new files immediately.
+  - After editing `/opt/muzikinis-nginx.conf`, run `sudo docker restart muzikinis-zaidimas`.
+- `curl … | head -n 1` should print `HTTP/1.1 200 OK`.
+
+Then add the name to your proxy:
+
+- **Nginx Proxy Manager** (web UI):
+  - Add a *Proxy Host*. Domain: `muzikinis-zaidimas.getlumos.com`. Forward: hostname `muzikinis-zaidimas`, port `80`.
+  - On the SSL tab, request a Let's Encrypt certificate.
+- **Other proxies**: forward the name to `http://muzikinis-zaidimas:80`.
+
+A proxy container reaches ours by its name only when both are on the same Docker network:
+- `sudo docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' <proxy-container>` prints the proxy's network.
+- `sudo docker network connect <that-network> muzikinis-zaidimas` joins ours to it.
+- `127.0.0.1:8081` would not work from inside the proxy container, because there `127.0.0.1` is the proxy container itself.
+
+The container part was tested (official `nginx:alpine` image: page, compression, caching, icons, manifest). The proxy part depends on your setup.
+
+## Appendix C: Caddy or any other web server
+
+Whatever serves the site, the game needs only four things:
+1. Serve the folder `/var/www/muzikinis-zaidimas` for the name.
+2. Send `Referrer-Policy: strict-origin-when-cross-origin`, or at least do not send a stricter one.
+3. Compress text files.
+4. `index.html` no-cache, CSS/JS cacheable.
+
+For Caddy (not tested by me), add this to the Caddyfile and run `sudo systemctl reload caddy`. Caddy gets the HTTPS certificate by itself.
+
+```
+muzikinis-zaidimas.getlumos.com {
+	root * /var/www/muzikinis-zaidimas
+	encode gzip
+	header Referrer-Policy "strict-origin-when-cross-origin"
+	@page path / /index.html
+	header @page Cache-Control "no-cache"
+	@assets path *.css *.js
+	header @assets Cache-Control "max-age=604800"
+	file_server
+}
+```
+
+## Appendix D: only for a NEW VM, opening ports 80 and 443
+
+On the existing server these ports are already open if kainuseklys works over http and https. Check from your computer: `curl -sI http://kainuseklys.getlumos.com | head -n 1`.
+
+A fresh Oracle VM blocks web traffic **twice**, and both layers must be opened:
+
+1. **Oracle's cloud firewall** (in the web console):
+   - Go to Networking → Virtual cloud networks → your VCN → the subnet → Security Lists → Default Security List → **Add Ingress Rules**.
+   - Set Source CIDR `0.0.0.0/0` (everyone), IP protocol TCP, destination port `80`. Add the same again for `443`.
+2. **The firewall inside the VM.** Oracle's Ubuntu images block everything except SSH:
+
+   ```bash
+   sudo iptables -L INPUT -n --line-numbers
+   ```
+
+   This lists the rules in order, with numbers. iptables checks them **from top to bottom, and the first matching rule wins**.
+   Find the line `REJECT … reject-with icmp-host-prohibited` and remember its number, here called N. The new rules must go **above** it:
+
+   ```bash
+   sudo iptables -I INPUT N -p tcp --dport 80 -m state --state NEW -j ACCEPT
+   sudo iptables -I INPUT N -p tcp --dport 443 -m state --state NEW -j ACCEPT
+   sudo netfilter-persistent save
+   ```
+
+   - `-I INPUT N` inserts the rule at position N and pushes REJECT down. (`-A` would *append* after REJECT, where it would never be reached.)
+   - `-p tcp --dport 80` matches TCP traffic to port 80.
+   - `--state NEW` matches new connections. Replies on existing connections are already allowed by an earlier rule.
+   - `-j ACCEPT` lets it through.
+   - `netfilter-persistent save` writes the rules to `/etc/iptables/rules.v4`, so they survive a reboot.
+
+   On Oracle Linux the firewall is firewalld instead: `sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload`.
+
+---
+
+## Troubleshooting
+
+| What you see | What it tells you | Fix |
+|---|---|---|
+| `nginx -t`: `socket() [::]:80 failed (97: Address family not supported by protocol)` | This Linux has IPv6 switched off completely | Delete the `listen [::]:80;` line from the site file. This happened in my test machine. |
+| `nginx -t`: `could not build server_names_hash, you should increase server_names_hash_bucket_size` | The site name is longer than Nginx's default slot size | In `/etc/nginx/nginx.conf`, inside `http { … }`, add or uncomment `server_names_hash_bucket_size 64;` |
+| `nginx -t`: `duplicate listen options for [::]:443` (after certbot) | Two sites both say `ipv6only=on` | Remove `ipv6only=on` from the newer `listen [::]:443 …` line |
+| The new name shows kainuseklys or "Welcome to nginx!" | The request reached Nginx, but no server block claimed the name | Check the link (`ls -l /etc/nginx/sites-enabled/`) and the spelling of `server_name`, then `sudo nginx -t && sudo systemctl reload nginx`. `sudo nginx -T` prints the full config Nginx is actually using. |
+| Works on the server with `127.0.0.1`, but not from outside (`curl: (7) Failed to connect`, or the browser times out) | Something between the internet and Nginx blocks it | DNS (`dig +short …`), then the firewalls ([Appendix D](#appendix-d-only-for-a-new-vm-opening-ports-80-and-443)) |
+| certbot: `DNS problem: NXDOMAIN` | The name does not exist in DNS yet | Step 2; wait, then `dig +short …` |
+| certbot: `Timeout during connect (likely firewall problem)` | Let's Encrypt could not reach port 80 | Appendix D. With Cloudflare: make the record "DNS only". |
+| `403 Forbidden` for everything | Nginx cannot read the files | `namei -l /var/www/muzikinis-zaidimas/index.html` shows permissions of every folder on the way. Re-run deploy.sh. Oracle Linux (SELinux): `sudo restorecon -Rv /var/www/muzikinis-zaidimas` |
+| Players still see the old version after an update | Their browser kept the old page | Refresh (on a computer Ctrl+F5). Check the stamp: `grep -o 'v=[0-9a-f]*' /var/www/muzikinis-zaidimas/index.html \| sort -u` should show the new commit. |
+| No **Klausyk ir spėk** card on the home screen | YouTube's player script did not load | An ad blocker or a network that blocks youtube.com; the page was opened as a file or with `?yt=0`. The browser console (F12) tells which. |
+| The game says YouTube refused with error 153 | YouTube got no Referer | Something strips it: a privacy extension, or another proxy/CDN layer setting `Referrer-Policy: no-referrer`. `curl -sI` must show our header. |
+| Ads before a song | The video's owner shows ads; you can't switch that off in an embed | The game shows the player with "wait or skip"; the clip starts after the ad. YouTube Premium accounts see no ads. |
+| A song never plays | The video was deleted or its owner forbids embedding (YouTube errors 100/101/150) | The game tries the song's next video, then swaps in another song, and remembers the dead video. Fix it as below. |
+
+The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log`. `tail -f` keeps printing new lines as they arrive; stop it with Ctrl+C.
+
+---
+
+## YouTube inside the game: how it works
+
+- The game uses YouTube's official **IFrame Player API** and creates **one** small player, reused for the whole game.
+  - It's not recreated every round, so it's fast.
+  - Replaying the same song only jumps back in time instead of loading the video again, which could also bring another ad.
+- **While you guess, the video is kept off-screen** (the picture would give the answer away). After the round, **▶ Žiūrėti ir klausyti** shows it in the corner. On phones it's full width at the bottom.
+- The music streams from Google to each device. Your server only sends the ~60 KB game.
+- Clips start at a fixed point inside the song (around 0:40–1:00), not at the intro. In quick rounds the start is random.
+- If YouTube shows an ad, needs a tap (iPhone), or a video is dead, the game notices and tells the players what to do. The timer and the answer buttons wait until the song really plays.
+
+**Fixing a wrong or dead video:**
+
+- **In the game (this browser only):**
+  - Open **Dainų sąrašas** (song list) → **▶ Klausyti** on the song → **Kitas įrašas** in the player bar.
+  - Paste a YouTube link. Add `&t=65` (or `?t=1m5s`) to start the clips at 1:05.
+  - **Atkurti numatytą** restores the default.
+- **For everyone:** in `js/data.js`, edit the song's `yt:['ID1','ID2']`. The ID is the 11 characters after `v=` in a YouTube link; the first ID is used first and the others are back-ups. Optionally set `ys:65` as the clip start in seconds. Then commit and run `deploy.sh`.
+
+**A fair warning about YouTube's rules:**
+- YouTube's terms for embedded players expect the player to be shown, at least 200×200 px.
+- Playing it hidden, which is the whole point of a guessing game, goes against that.
+- For a private game among friends that's your call. Don't turn it into a public product in this form: a public version should show the video while it plays.
+
+---
+
+## Where everything is
+
+| What | Where |
+|---|---|
+| Files visitors get | `/var/www/muzikinis-zaidimas` |
+| Git copy (only `hitu-kova/`) | `/opt/hitu-kova-src` |
+| Nginx site config | `/etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com` (+ link in `sites-enabled/`) |
+| Certificate | `/etc/letsencrypt/live/muzikinis-zaidimas.getlumos.com/` |
+| Logs | `/var/log/nginx/access.log`, `/var/log/nginx/error.log` |
+
+Removing the site completely:
+
+```bash
+sudo rm /etc/nginx/sites-enabled/muzikinis-zaidimas.getlumos.com
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot delete --cert-name muzikinis-zaidimas.getlumos.com
+sudo rm -rf /var/www/muzikinis-zaidimas /opt/hitu-kova-src
+```
+
+`rm -rf` deletes folders with everything inside: `-r` means recursive (folders too) and `-f` means force (no questions). There is no undo, so read the paths twice before pressing Enter.
+
+---
+
+## What was tested, and what was not
+
+| Part | How |
+|---|---|
+| **Tested** | Nginx 1.24 (Ubuntu 24.04) with this exact config. |
+| | Headers, compression sizes, caching, and repeat visits (304 for the page, 0 bytes for CSS/JS). |
+| | Hidden files blocked, the Let's Encrypt path open, and 404s. |
+| | The game played in a browser through Nginx under the real name: all YouTube modes, on phone and desktop sizes. |
+| | `deploy.sh`: first install, update (new, removed and changed files), and that only `hitu-kova/` is downloaded from GitHub. |
+| | Apache 2.4.58 and the Docker `nginx:alpine` variant: the same checks. |
+| **Not tested** | Real DNS and certbot (they need your domain). |
+| | The Oracle Linux commands and Caddy. |
+| | **Real YouTube playback.** YouTube is not reachable from the machine I built this on. The player was tested against a fake YouTube API that behaves like the real one: playing, buffering, errors, ads, the iPhone tap. The first real check happens on your server, in step 6. |

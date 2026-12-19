@@ -218,6 +218,7 @@ window.HK = window.HK || {};
   HK.view = function () { return HK.$('#view'); };
   HK.show = function (screen) {
     if (HK.modalClose) HK.modalClose();
+    if (HK.yt && HK.yt.close) HK.yt.close(); // naujas ekranas – muzika sustoja
     if (current && current.unmount) { try { current.unmount(); } catch (e) { console.error(e); } }
     current = screen;
     var v = HK.view();
