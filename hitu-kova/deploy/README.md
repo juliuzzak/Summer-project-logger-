@@ -27,14 +27,22 @@ Commands that start with `sudo` run as the administrator (root); everything else
    │
    │ 3. The game runs inside the browser. The songs stream straight from YouTube
    ▼    (Google's servers) to the player's device. They never pass through your server.
+
+ Kova telefonais (the big screen + up to 4 phones):
+   │ 4. Every screen keeps one connection open to  /api/…  ──►  Nginx hands it to the small
+   ▼    "rooms server" on the same machine (127.0.0.1:8787), which passes answers and scores between them
 ```
 
-Three things follow from this picture:
+Four things follow from this picture:
 
 - **Your existing free VM is enough.**
-  - The game is only static files: no database, no Node/Python process, nothing running in the background.
-  - Nginx needs a few MB of memory to serve them.
+  - The game is static files plus one small program, the rooms server for **Kova telefonais** (Python, about 21 MB of memory, measured). No database.
+  - Nginx needs a few MB of memory to serve the files.
   - A party of 50 people downloads about 3 MB from your server in total. After that, their browsers keep the files.
+- **Why the phone battle needs a program on the server.** Browsers cannot reach each other directly, so the TV and the phones all talk to one meeting point:
+  - Each screen keeps **one** connection open, and the server pushes every change down it the moment it happens. This is called *Server-Sent Events* (SSE).
+  - A phone sends its answer as an ordinary short request.
+  - Rooms live only in memory. Nothing is written to disk, and restarting the program ends the games being played.
 - **One server can host many sites.** This is called *virtual hosting*: Nginx tells the sites apart by the `Host` name in each request.
   - kainuseklys.getlumos.com keeps working untouched, because you only **add** a new file and never edit its config.
 - **The address must be a real website (http/https).** YouTube's player refuses to work without knowing which site embeds it. Step 4 makes sure the browser tells it.
@@ -133,7 +141,7 @@ You do not have to wait: steps 3 and 4 work without DNS. Only step 5 needs it.
 
 ```bash
 sudo apt update
-sudo apt install -y git rsync
+sudo apt install -y git rsync python3
 cd ~
 curl -fsSLO https://raw.githubusercontent.com/juliuzzak/Summer-project-logger-/refs/heads/claude/wonderful-heisenberg-52a404/hitu-kova/deploy/deploy.sh
 less deploy.sh
@@ -141,9 +149,10 @@ sudo bash deploy.sh
 ```
 
 - **`sudo apt update`** refreshes the list of available packages. It installs nothing.
-- **`sudo apt install -y git rsync`** installs two tools:
+- **`sudo apt install -y git rsync python3`** installs three tools:
   - `git` downloads the code from GitHub.
   - `rsync` copies folders efficiently: it copies only what changed and removes files that no longer exist.
+  - `python3` runs the rooms server. Ubuntu comes with it, so apt will most likely say "already the newest version".
   - `-y` answers "yes" to the confirmation question. If they are already installed, apt just says so.
 - **`cd ~`** goes to your home folder (`~` is short for it).
 - **`curl -fsSLO <url>`** downloads the install script:
@@ -154,20 +163,21 @@ sudo bash deploy.sh
 - **`less deploy.sh`** shows the script so you can read it (arrow keys scroll, `q` quits).
   Make this a habit: never run a downloaded script with `sudo` without looking at it first. It will run with full power over the machine.
 - **`sudo bash deploy.sh`** runs it.
-  At the end you should see `==> Done. Version abc1234 is live in /var/www/muzikinis-zaidimas`.
+  At the end you should see `Rooms server is running (port 8787, only this machine).` and `==> Done. Version abc1234 is live in /var/www/muzikinis-zaidimas`.
 
 What the script did:
 
 1. Downloaded **only the `hitu-kova/` folder** of the repository into `/opt/hitu-kova-src`.
    - It used a *sparse checkout* (only chosen folders appear on disk) together with a *partial clone* (file contents are downloaded only for those folders).
    - The rest of the repository, including the 11.9 MB `.exe` in its root, never touches the server.
-2. Copied the game into **`/var/www/muzikinis-zaidimas`**. This is the folder visitors get. The `deploy/` folder and the READMEs are left out.
+2. Copied the game into **`/var/www/muzikinis-zaidimas`**. This is the folder visitors get. The `deploy/` and `server/` folders and the READMEs are left out, so nobody can download the server program or your setup files from the website.
 3. **Stamped a version on the CSS/JS links** in `index.html`. For example, `js/app.js` becomes `js/app.js?v=abc1234`, where `abc1234` is the git commit.
    Browsers keep CSS/JS for a week (fast repeat visits). A new stamp is a new address, so after an update they fetch the new files at once.
 4. Set **permissions**: folders `755`, files `644`.
    - The digits are owner / group / everyone else.
    - Each digit is a sum: 4 = read, 2 = write, 1 = enter a folder (or execute a file). So 7 = all three, 5 = read + enter, 4 = read only.
    - The web server (user `www-data`) can read everything; only root can change anything.
+5. Installed the **rooms server** as a *systemd service* and started it. [Step 4b](#4b-the-rooms-server-for-kova-telefonais) explains it.
 
 From now on the copy in `/opt` is the one to use, so you can delete the downloaded one: `rm ~/deploy.sh`.
 
@@ -206,6 +216,14 @@ curl -sI -H 'Host: muzikinis-zaidimas.getlumos.com' http://127.0.0.1/
 - Expected lines: `HTTP/1.1 200 OK`, `Cache-Control: no-cache`, `Referrer-Policy: strict-origin-when-cross-origin`.
   If you get a 404 or kainuseklys-looking headers, see [Troubleshooting](#troubleshooting).
 
+The same trick checks the road to the rooms server, through Nginx:
+
+```bash
+curl -s -H 'Host: muzikinis-zaidimas.getlumos.com' http://127.0.0.1/api/ping; echo
+```
+
+`{"ok": true, "max": 4}` means Nginx passed the request on and the program answered. `max` is the most phones in one room.
+
 What the config file does (it is short and commented, so reading it is worthwhile):
 
 | Setting | Why |
@@ -216,6 +234,55 @@ What the config file does (it is short and commented, so reading it is worthwhil
 | `index.html`: `no-cache` | The browser asks "is the page still the same?" on every visit. If it is, the answer is a tiny "304 Not Modified" (about 300 bytes). |
 | CSS/JS: 7 days, images: 30 days | Repeat visits load these from the browser cache: 0 bytes over the network (measured). |
 | hidden files (`.git` …) denied, `/.well-known/acme-challenge/` allowed | safety; the allowed folder is for Let's Encrypt in step 5 |
+| `location /api/` → `proxy_pass http://127.0.0.1:8787` | Hands the phone-battle addresses to the rooms server. This is a *reverse proxy*: browsers talk only to Nginx, and Nginx talks to the program on their behalf. |
+| `proxy_buffering off` | By default Nginx collects a program's answer in a buffer and sends it on in chunks. For a live stream, updates would then arrive late, in bursts. Off: each update goes through at once. |
+| `proxy_read_timeout 1h` | By default Nginx cuts a connection that stays silent for 60 s. The server sends a small keep-alive line every 15 s anyway; the long limit is a second safety net. |
+| `client_max_body_size 8k` | The game's messages are tiny. Anything bigger is refused before it reaches the program. |
+
+---
+
+## 4b. The rooms server for Kova telefonais
+
+`deploy.sh` has already installed and started it. This step explains what that means and how to look after it.
+
+A **systemd service** is a program the system itself looks after:
+- systemd starts it at boot, restarts it if it crashes, and collects everything it prints into a log;
+- the service is described in one text file, `/etc/systemd/system/hitu-kova-rooms.service`. It is a copy of `deploy/hitu-kova-rooms.service` and is commented, so it is worth reading.
+
+```bash
+systemctl status hitu-kova-rooms
+curl -s http://127.0.0.1:8787/api/ping; echo
+journalctl -u hitu-kova-rooms -n 30
+```
+
+- **`systemctl status hitu-kova-rooms`** shows whether it runs.
+  - Look for `Active: active (running)`, and for `enabled` on the `Loaded:` line, which means it starts at every boot.
+  - The newest log lines are shown below. If the output opens in a pager, `q` closes it.
+- **`curl … :8787/api/ping`** asks the program directly, skipping Nginx. The same `{"ok": true, "max": 4}` as above means it answers.
+  - If the program answers here but not through Nginx, the problem is in Nginx's config, not in the program.
+- **`journalctl -u hitu-kova-rooms -n 30`** prints the last 30 lines of its log. `-u` means "only this unit". Add `-f` to keep watching new lines (Ctrl+C stops).
+
+| Other commands | What they do |
+|---|---|
+| `sudo systemctl restart hitu-kova-rooms` | Stops and starts it. Games being played end, because rooms live in memory. |
+| `sudo systemctl stop hitu-kova-rooms`, `… start …` | Stop or start it by hand. A stop lasts until the next boot or the next deploy.sh run. |
+| `sudo systemctl disable --now hitu-kova-rooms` | Stops it and keeps it from starting at boot. The **Kova telefonais** card then disappears from the game; the rest keeps working. deploy.sh switches it on again at the next update. |
+| `sudo systemctl daemon-reload` | Makes systemd re-read service files after one was edited. deploy.sh does this for you when the file changed. |
+
+How it is locked in (the `[Service]` lines of the file):
+- `DynamicUser=yes`: systemd invents a throw-away user just for this program. It has no home, no password and no rights to your files.
+- `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp=yes`: the whole disk is read-only for it, home folders are invisible, and it gets its own empty `/tmp`.
+- `CapabilityBoundingSet=` (empty): none of root's special powers, even by accident. Port 8787 is above 1024, so opening it needs none.
+- `--host 127.0.0.1`: it listens on this machine only. From the internet it can be reached only through Nginx's `/api/`, so **no firewall port needs to be opened** for it.
+- `MemoryMax=128M`: even a bug can't eat the VM's memory.
+- `systemd-analyze security hitu-kova-rooms` grades all of this from 0 (locked) to 10 (open). Measured: **3.0 OK**. A service with no such lines gets 9.4 UNSAFE.
+
+How deploy.sh handles updates:
+- It restarts the server **only when `rooms.py` changed**. A restart ends the games being played, so it should not happen on every update.
+- To notice a change, it keeps a **SHA-256 fingerprint** of the file in `/var/lib/hitu-kova/rooms.sha256`.
+  - `sha256sum file` reads the whole file and prints a 64-character code. Change even one letter of the file and the code is completely different.
+  - Try it: `sha256sum /opt/hitu-kova-src/hitu-kova/server/rooms.py`, and compare with `sudo cat /var/lib/hitu-kova/rooms.sha256`.
+- So don't update in the middle of a party: if the update brings a new `rooms.py`, the game in progress ends.
 
 ---
 
@@ -277,6 +344,10 @@ On your phone, open **https://muzikinis-zaidimas.getlumos.com**:
   - iPhone: Share → Add to Home Screen.
   - Android Chrome: ⋮ → Add to Home screen / Install.
 - TV: open the address in the TV's browser, or cast a Chrome tab. The remote's arrow keys move between buttons and OK presses.
+- **Kova telefonais**: on the computer or TV choose **Kova telefonais** → **Pradėti**. A QR code and a 4-letter room code appear.
+  - Scan the QR code with the phone's camera. Or open the site on the phone, press **Prisijungti prie kambario** and type the code.
+  - The phones do not have to be on the same Wi-Fi: they reach the server through the internet, like any website.
+  - The card is shown only when `/api/ping` answers. If it is missing, see [Troubleshooting](#troubleshooting).
 
 From any computer:
 
@@ -300,6 +371,16 @@ sudo bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh
 - It downloads the newest commit of the branch, copies the game and stamps the new version.
 - **No Nginx reload is needed**: Nginx reads the files from disk on every request. Only *config* changes need `reload`.
 - Players get the new version the next time they open or refresh the page.
+- The rooms server is restarted only if its program changed ([step 4b](#4b-the-rooms-server-for-kova-telefonais)). That ends the phone battles being played, so update between parties.
+- deploy.sh never copies the Nginx config for you, because that would undo certbot's HTTPS lines. To see whether the repository's version gained something yours lacks:
+
+  ```bash
+  diff /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com
+  ```
+
+  - `diff A B` prints only the lines that differ. `<` marks lines only in A (the repository), `>` lines only in B (yours, including certbot's).
+  - If you set the site up **before** Kova telefonais existed, a whole `location /api/ { … }` block shows up with `<`.
+    Copy that block into your file, next to `location / { … }`, then `sudo nginx -t && sudo systemctl reload nginx`.
 - The update replaces `deploy.sh` itself while it runs. That's safe: the script is wrapped in a function, and bash reads a whole function before running it.
 
 Other versions:
@@ -322,7 +403,7 @@ sudo BRANCH=1a2b3c4d5e6f... bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh  
 Do steps 2–3 as written, then:
 
 ```bash
-sudo a2enmod headers expires deflate
+sudo a2enmod headers expires deflate proxy proxy_http
 sudo cp /opt/hitu-kova-src/hitu-kova/deploy/apache-muzikinis-zaidimas.conf /etc/apache2/sites-available/muzikinis-zaidimas.getlumos.com.conf
 sudo a2ensite muzikinis-zaidimas.getlumos.com
 sudo apache2ctl configtest
@@ -331,16 +412,19 @@ sudo apt install -y python3-certbot-apache      # if certbot has no Apache plugi
 sudo certbot --apache -d muzikinis-zaidimas.getlumos.com
 ```
 
-- `a2enmod` switches on three Apache modules:
+- `a2enmod` switches on five Apache modules:
   - `headers` sets the Referrer-Policy.
   - `expires` sets the caching times.
   - `deflate` does the compression.
+  - `proxy` and `proxy_http` pass `/api/` on to the rooms server (the `ProxyPass` lines in the file).
+    `flushpackets=on` there is Apache's version of Nginx's `proxy_buffering off`: send every update on at once.
 - `a2ensite` creates the `sites-enabled` link for you. It's the same idea as `ln -s` in step 4.
 - `configtest` is Apache's version of `nginx -t`. You want `Syntax OK`.
 
 Same checks as step 4 (`curl -sI -H 'Host: …' http://127.0.0.1/`).
 
-Tested with Apache 2.4.58: headers, compression, caching, `304` revisits, hidden files and the Let's Encrypt path all behave like the Nginx version.
+Tested with Apache 2.4.58: headers, compression, caching, `304` revisits, hidden files and the Let's Encrypt path all behave like the Nginx version. A whole 4-phone game through Apache's `/api/` passed too.
+[Step 4b](#4b-the-rooms-server-for-kova-telefonais) (the rooms server) is the same as for Nginx.
 
 One trap I hit while testing, so you don't have to:
 - Ubuntu's Apache has a global `Alias /icons/ /usr/share/apache2/icons/`. It catches every `/icons/…` address on every site.
@@ -389,20 +473,44 @@ A proxy container reaches ours by its name only when both are on the same Docker
 
 The container part was tested (official `nginx:alpine` image: page, compression, caching, icons, manifest). The proxy part depends on your setup.
 
+**Kova telefonais in Docker.** Inside the container, `127.0.0.1` is the container itself, so the config's `proxy_pass http://127.0.0.1:8787` can't reach the rooms server on the host. Run the rooms server as a second container that **shares the game container's network**; then `127.0.0.1` is the same place for both, and the config works unchanged:
+
+```bash
+sudo docker run -d --name muzikinis-rooms --restart unless-stopped \
+  --network container:muzikinis-zaidimas \
+  --user 65534:65534 --read-only --cap-drop ALL --security-opt no-new-privileges --memory 128m \
+  -v /opt/hitu-kova-src/hitu-kova/server:/srv:ro \
+  python:3-alpine python3 -I /srv/rooms.py --host 127.0.0.1 --port 8787
+curl -s http://127.0.0.1:8081/api/ping; echo
+```
+
+- `--network container:muzikinis-zaidimas` joins the network of the game container started above.
+- `--user 65534:65534` runs it as the user "nobody". `--read-only` makes the container's own files unchangeable, `--cap-drop ALL` removes all special powers, `no-new-privileges` keeps it that way, and `--memory 128m` caps its memory.
+- `-v …/server:/srv:ro` shows the **folder**, not the single file. When deploy.sh updates `rooms.py`, git writes a brand-new file, and a single-file mount would keep showing the old one.
+- `python3 -I` is Python's isolated mode: it ignores Python settings from the environment and the user's folders.
+- `curl` should print `{"ok": true, "max": 4}`.
+- After an update that changed `rooms.py`: `sudo docker restart muzikinis-rooms`. After `docker restart muzikinis-zaidimas`, restart `muzikinis-rooms` too: it is attached to that container's network, which a restart recreates.
+- deploy.sh still starts the systemd copy on the host as well. In this setup nothing uses it, and it is harmless (about 21 MB, reachable only from the server itself).
+- This rooms container was **not tested**: Docker was not running on my build machine this time.
+
 ## Appendix C: Caddy or any other web server
 
-Whatever serves the site, the game needs only four things:
+Whatever serves the site, the game needs only five things:
 1. Serve the folder `/var/www/muzikinis-zaidimas` for the name.
 2. Send `Referrer-Policy: strict-origin-when-cross-origin`, or at least do not send a stricter one.
 3. Compress text files.
 4. `index.html` no-cache, CSS/JS cacheable.
+5. For Kova telefonais: pass `/api/…` to `http://127.0.0.1:8787` **without buffering**, and do not compress it.
 
 For Caddy (not tested by me), add this to the Caddyfile and run `sudo systemctl reload caddy`. Caddy gets the HTTPS certificate by itself.
 
 ```
 muzikinis-zaidimas.getlumos.com {
 	root * /var/www/muzikinis-zaidimas
-	encode gzip
+	@api path /api/*
+	reverse_proxy @api 127.0.0.1:8787
+	@static not path /api/*
+	encode @static gzip
 	header Referrer-Policy "strict-origin-when-cross-origin"
 	@page path / /index.html
 	header @page Cache-Control "no-cache"
@@ -463,8 +571,13 @@ A fresh Oracle VM blocks web traffic **twice**, and both layers must be opened:
 | The game says YouTube refused with error 153 | YouTube got no Referer | Something strips it: a privacy extension, or another proxy/CDN layer setting `Referrer-Policy: no-referrer`. `curl -sI` must show our header. |
 | Ads before a song | The video's owner shows ads; you can't switch that off in an embed | The game shows the player with "wait or skip"; the clip starts after the ad. YouTube Premium accounts see no ads. |
 | A song never plays | The video was deleted or its owner forbids embedding (YouTube errors 100/101/150) | The game tries the song's next video, then swaps in another song, and remembers the dead video. Fix it as below. |
+| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumos.com/api/ping` must print `{"ok": true, "max": 4}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
+| Phones join, but answers and scores show up late or in bursts | Something between the browser and the rooms server holds the live stream in a buffer | `proxy_buffering off` missing in `location /api/`. Or a CDN in front (Cloudflare's orange cloud): try the record as DNS only. |
+| All phones dropped out at once and the big screen shows a new code | The rooms server restarted (an update with a new `rooms.py`, or a crash). Rooms live in memory | Join again with the new code. `journalctl -u hitu-kova-rooms --since '1 hour ago'` shows why it restarted. |
+| A phone says the room is full (`kambarys pilnas`) | At most 4 phones per room | By design: `MAX_PLAYERS` in `server/rooms.py`. |
+| `systemctl status`: `failed`, or `activating (auto-restart)` over and over | The program stops right after starting | `journalctl -u hitu-kova-rooms -n 30` shows its last words. `Address already in use` = another program already uses port 8787: `sudo ss -ltnp \| grep 8787` names it. |
 
-The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log`. `tail -f` keeps printing new lines as they arrive; stop it with Ctrl+C.
+The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log` for the website, `journalctl -u hitu-kova-rooms -f` for the rooms server. `tail -f` keeps printing new lines as they arrive; stop it with Ctrl+C.
 
 ---
 
@@ -475,7 +588,7 @@ The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log`. `t
   - Replaying the same song only jumps back in time instead of loading the video again, which could also bring another ad.
 - **While you guess, the video is kept off-screen** (the picture would give the answer away). After the round, **▶ Žiūrėti ir klausyti** shows it in the corner. On phones it's full width at the bottom.
 - The music streams from Google to each device. Your server only sends the ~60 KB game.
-- Clips start at a fixed point inside the song (around 0:40–1:00), not at the intro. In quick rounds the start is random.
+- Clips start inside the song, not at the intro: at the second set for that song (`ys`), otherwise somewhere between 0:35 and 1:15. In quick rounds the start moves by a few seconds each time.
 - If YouTube shows an ad, needs a tap (iPhone), or a video is dead, the game notices and tells the players what to do. The timer and the answer buttons wait until the song really plays.
 
 **Fixing a wrong or dead video:**
@@ -502,6 +615,8 @@ The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log`. `t
 | Nginx site config | `/etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com` (+ link in `sites-enabled/`) |
 | Certificate | `/etc/letsencrypt/live/muzikinis-zaidimas.getlumos.com/` |
 | Logs | `/var/log/nginx/access.log`, `/var/log/nginx/error.log` |
+| Rooms server service | `/etc/systemd/system/hitu-kova-rooms.service` (fingerprint of the running `rooms.py`: `/var/lib/hitu-kova/rooms.sha256`) |
+| Rooms server log | `journalctl -u hitu-kova-rooms` (kept by systemd's journal, not in a file of its own) |
 
 Removing the site completely:
 
@@ -509,8 +624,12 @@ Removing the site completely:
 sudo rm /etc/nginx/sites-enabled/muzikinis-zaidimas.getlumos.com
 sudo nginx -t && sudo systemctl reload nginx
 sudo certbot delete --cert-name muzikinis-zaidimas.getlumos.com
-sudo rm -rf /var/www/muzikinis-zaidimas /opt/hitu-kova-src
+sudo systemctl disable --now hitu-kova-rooms
+sudo rm /etc/systemd/system/hitu-kova-rooms.service && sudo systemctl daemon-reload
+sudo rm -rf /var/www/muzikinis-zaidimas /opt/hitu-kova-src /var/lib/hitu-kova
 ```
+
+`disable --now` stops the rooms server and removes it from the boot list. `daemon-reload` makes systemd forget the deleted file.
 
 `rm -rf` deletes folders with everything inside: `-r` means recursive (folders too) and `-f` means force (no questions). There is no undo, so read the paths twice before pressing Enter.
 
@@ -526,6 +645,10 @@ sudo rm -rf /var/www/muzikinis-zaidimas /opt/hitu-kova-src
 | | The game played in a browser through Nginx under the real name: all YouTube modes, on phone and desktop sizes. |
 | | `deploy.sh`: first install, update (new, removed and changed files), and that only `hitu-kova/` is downloaded from GitHub. |
 | | Apache 2.4.58 and the Docker `nginx:alpine` variant: the same checks. |
+| | Kova telefonais behind this Nginx config and behind the Apache one: a whole game with a big screen and 4 phones through `/api/`, with live updates, speed scoring, a phone reloading mid-game and a full room. |
+| | deploy.sh leaves the program out of the website: `/server/rooms.py` and `/deploy/deploy.sh` give 404. |
+| | The service file: `systemd-analyze verify` (no errors) and `systemd-analyze security` (3.0 OK), with systemd 255 as on Ubuntu 24.04. |
 | **Not tested** | Real DNS and certbot (they need your domain). |
-| | The Oracle Linux commands and Caddy. |
+| | The rooms service really running under systemd. My build machine has no running systemd, so there deploy.sh printed "No systemd here". On your server it prints whether the service runs, and step 4b shows how to check. |
+| | The Oracle Linux commands, Caddy, and the Docker rooms container. |
 | | **Real YouTube playback.** YouTube is not reachable from the machine I built this on. The player was tested against a fake YouTube API that behaves like the real one: playing, buffering, errors, ads, the iPhone tap. The first real check happens on your server, in step 6. |

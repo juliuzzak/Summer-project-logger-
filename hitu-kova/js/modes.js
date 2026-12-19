@@ -317,7 +317,8 @@ window.HK = window.HK || {};
 
   HK.dailySong = function (d) {
     var n = HK.dayNumber(d);
-    var pool = HK.SONGS.filter(function (s) { return s.d <= 2; }).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+    // dienos daina – užuominų žaidimas: tik dainos su emodži ir faktu; „solo“ paketų (pvz. kalėdinių) dainos nepatenka
+    var pool = HK.pool([]).filter(function (s) { return s.d <= 2 && s.e && HK.facts(s).length; }).sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     var L = pool.length, idx = ((n - 1) % L + L) % L, cycle = Math.floor((n - 1) / L);
     return HK.shuffle(pool, HK.rng(HK.hash('hk-daily-' + cycle)))[idx];
   };

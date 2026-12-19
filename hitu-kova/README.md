@@ -4,33 +4,77 @@ A party and solo game built on Lithuanian hits. It mixes ideas from four games:
 
 | Source game | What Hitų kova takes from it |
 |---|---|
-| **Muzikinis žaidimas** (LRT, 2016–17) | Teams competing in a studio-style show: the **Vakarėlis** (party) and **Kova** (competitive) modes |
+| **Muzikinis žaidimas** (LRT, 2016–17) | Teams competing in a studio-style show: **Kova telefonais** (friends answer on their phones, like Kahoot), **Vakarėlis** (party) and the competitive modes |
 | **Songless / Heardle** | A clip that grows longer after each wrong guess: **Trumpiausias klipas** (songs from YouTube on the website, or your own MP3s) |
 | **Bandle** | Layers that are revealed one by one, six tries, a shareable result grid: **Atspėk dainą** and **Dienos daina** |
-| **SongTrivia** | Timed 4-option questions where speed gives extra points: **Viktorina**, **Dvikova**, **Greitas raundas**, **Muzikinė dvikova** |
+| **SongTrivia** | Timed 4-option questions where speed gives extra points: **Viktorina**, **Dvikova**, **Greitas raundas**, **Muzikinė dvikova**, **Kova telefonais** |
 
 Where it runs:
 
-- **Own website** (planned: https://muzikinis-zaidimas.getlumos.com): everything, including the real songs playing from YouTube inside the game. Setup: [deploy/README.md](deploy/README.md).
-- **claude.ai** (private to the owner until shared): https://claude.ai/artifact/7D7JPxbmJz3CZWWcPaKNqP. Everything except YouTube, which the claude.ai sandbox blocks; the YouTube modes hide themselves there.
+- **Own website** (planned: https://muzikinis-zaidimas.getlumos.com): everything, including the real songs playing from YouTube inside the game and Kova telefonais. Setup: [deploy/README.md](deploy/README.md).
+- **claude.ai** (private to the owner until shared): https://claude.ai/artifact/7D7JPxbmJz3CZWWcPaKNqP. Everything except YouTube (the claude.ai sandbox blocks it) and Kova telefonais (it needs the rooms server). Those modes hide themselves there.
 
 ## Game modes
 
 | Mode | Players | How it works |
 |---|---|---|
+| **Kova telefonais** (phone battle, own website only) | 2–4 phones + a big screen | The TV or computer shows a QR code and a 4-letter room code. Friends scan it (or open the site and type the code) and answer on their phones. The big screen plays the song or shows the question. Choose **Dainas iš klausos** (songs from YouTube, guess the title) or **Viktorinos klausimus** (trivia). 5/10/15 rounds, 10/15/20 s. Right answer = 100 pts + up to 100 for speed. When everyone has answered, the answer is revealed at once. |
 | **Klausyk ir spėk** (listen and guess, own website only) | | Real songs from YouTube, played inside the game with the video hidden until the answer: |
-| · Trumpiausias klipas | 1 or 2–6 (turns) | The clip grows 1 → 2 → 4 → 7 → 11 → 16 s. Right on the first clip = 6 pts … last clip = 1 pt. Clips start in the middle of the song (0:40–1:00), not at the intro. |
-| · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. |
+| · Trumpiausias klipas | 1 or 2–6 (turns) | The clip grows 1 → 2 → 4 → 7 → 11 → 16 s. Right on the first clip = 6 pts … last clip = 1 pt. Clips start inside the song (somewhere between 0:35 and 1:15, or at the second set for that song), not at the intro. |
+| · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
 | · Muzikinė dvikova | 2 on one screen | The song plays, whoever first presses the right title wins the round; a wrong answer locks you out. Same keys and rotated top half as **Dvikova**. |
 | **Dienos daina** (daily song) | 1 | Same song for everyone each day. 6 clue layers. Keeps streak, best streak and a copyable 🟩⬛🟥 result. |
-| **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → fact → translated title → artist → letter boxes. Guess on layer 1 = 6 pts … layer 6 = 1 pt. |
-| **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options (some "which came first?" questions have 2). 100 pts + up to 100 for speed. Timer 10/15/20 s or none. |
+| **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → a fact → another fact → artist → letter boxes. Guess on layer 1 = 6 pts … layer 6 = 1 pt. The facts are different each time the song comes up. |
+| **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options, 100 pts + up to 100 for speed. Timer 10/15/20 s or none. Many kinds of questions, see [Variety](#facts-and-variety). |
 | **Laiko juosta** (timeline, like Hitster) | 1 or 2–6 | Put each song in the right place by release year. Solo: 3 lives, goal 10. Kova: shared line, 1 pt per correct card. |
 | **Dvikova** (duel) | 2 on one screen | Same question for both. First correct answer wins the round; a wrong answer locks you out. On a phone the top half is rotated for the opposite player. |
 | **Vakarėlis** (party) | 2–4 teams | Hum / explain / mime a song shown on the phone, the team guesses. Timer 45/60/90 s. First team to 10/15/20 after a full round wins. |
 | **Mano muzika** (your music) | 1 or 2–6 | Load your own MP3/WAV/OGG/FLAC files. Three audio modes: **Trumpiausias klipas** (0.5 → 1 → 2 → 4 → 8 → 16 s), **Sluoksniai** (bass only → no vocals → muffled → full mix, made with Web Audio filters), **Greitas raundas** (clip + 4 options). Files stay in the browser (IndexedDB) and are never uploaded. |
 
-Difficulty (**Lengvas / Vidutinis / Žinovas**) picks songs by how well known they are (field `d` in the database).
+## Song packs (instead of difficulty levels)
+
+In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
+
+| Pack | Songs | What is inside |
+|---|---|---|
+| **Visos dainos** | 55 | everything (except "solo" packs, see below) |
+| **Eurovizija** | 27 | Lithuania's Eurovision songs |
+| **Lietuviški hitai** | 28 | songs that were not at Eurovision |
+| **Iki 2000** | 12 | classics and the 90s |
+| **Po 2000** | 43 | 2000–2026 |
+
+- The number of songs is shown on each button. With fewer than 5 songs the game does not start and says to add a pack.
+- The hand-written trivia questions belong to songs too, so with **Eurovizija** chosen every question is about a Eurovision song.
+
+**Adding a pack** (for example, Christmas songs) takes two steps in `js/data.js`:
+
+```js
+// 1. a new entry in HK.PACKS
+{k:'kaledos', name:'Kalėdinės', note:'kalėdinės dainos', solo:true, test:HK.tagged('kaledos')},
+
+// 2. on every song that belongs to it
+{id:'...', t:'...', a:'...', ..., p:['kaledos']},
+```
+
+- `test` decides which songs belong to the pack. `HK.tagged('kaledos')` means "songs whose `p` list contains `kaledos`". It can also be a rule, for example `test:function (s) { return s.g === 'rokas'; }` for every rock song.
+- `solo:true` keeps these songs out of **Visos dainos**: they play only when this pack is chosen, so there are no Christmas songs in July unless you want them.
+- A pack needs at least 5 songs to be playable.
+
+## Facts and variety
+
+- **No translated titles.** An English translation of the title made the guess too easy, so it is gone from every mode.
+- **Facts.** Every song has 1–5 short facts (`f` and `fx` in `js/data.js`), and some artists have facts of their own (`HK.AFX`). A fact never names the song or the artist, so it works as a clue. Facts were checked against the sources listed at the end.
+- **Songs without facts** are used only where no fact is needed. **Atspėk dainą** and **Dienos daina** are built from clues, so they use only songs that have an emoji rebus and a fact. "Which song is this fact about?" questions use only songs with facts. Every other mode (YouTube, timeline, party, Kova telefonais, Mano muzika) plays any song.
+- **The game remembers what you saw.** The songs, facts and questions you met recently are kept in the browser (localStorage key `seen`, the newest 500–600). The game picks what you have not seen for the longest time, so a new game does not start with the same songs and the same facts.
+- **Question kinds** in Viktorina, Dvikova and Kova telefonais (trivia), each with several wordings:
+  - who sings it; which song is this artist's;
+  - which year; which song came out in a given year; which is the oldest;
+  - Eurovision: the song of a given year, who sang it, which place, which got the best place, which one was *not* at Eurovision;
+  - M.A.M.A. song of the year;
+  - emoji rebus; which song a fact is about (the fact is shown as a quote);
+  - 38 hand-written questions.
+  - Wrong options are chosen so that the fact or the question cannot give the answer away. For example, no option shares the year or the Eurovision city named in the fact.
+- **Songs by ear** (YouTube modes, Kova telefonais): 70 % "Kokia tai daina?" (pick the title), 30 % "Kas atlieka šią dainą?" (pick the artist).
 
 ## Controls
 
@@ -38,6 +82,7 @@ Difficulty (**Lengvas / Vidutinis / Žinovas**) picks songs by how well known th
 - **Computer:** mouse, or keyboard: trivia answers `1`–`4` or `A`–`D`; duel player 1 `1`–`4` / `Q W E R`, player 2 `7 8 9 0` / `U I O P`; party `→`/`Enter` = guessed, `←` = skip; `Space`/`P` plays the clip in audio modes; `Esc` = back / quit.
 - **TV (browser on a smart TV, or a laptop on HDMI):** arrow keys of the remote move focus between buttons (spatial navigation), `OK`/`Enter` presses. The **Didinti** button in the header makes all text bigger for sofa distance. **Visas ekranas** = full screen.
   On the own website any TV browser works without logging in. The claude.ai version needs the TV's browser to be logged in to claude.ai. Often easier: a laptop on HDMI or a Chrome tab cast to the TV, with the laptop's arrow keys as the remote.
+- **Kova telefonais:** the big screen is the "host" (TV, laptop or tablet), and each player's phone is their buzzer. The host can remove a player, change settings and start a new game in the same room; the phones follow.
 - **Install like an app:** on the website, "Add to Home Screen" (iPhone: Share menu; Android Chrome: ⋮ menu) opens the game full-screen with its own icon.
 
 ## Where the music comes from
@@ -49,6 +94,7 @@ The game never contains the songs themselves (that would break copyright). The s
    - One hidden player is reused for the whole game.
    - The game notices ads, the iPhone "tap to play" case and dead videos: it tells the players what to do, falls back to the next video or another song, and remembers dead videos.
    - After each answer **▶ Žiūrėti ir klausyti** shows the video. Every song in **Dainų sąrašas** has **▶ Klausyti**.
+   - In Kova telefonais the song plays on the big screen only; the phones show the options.
 2. **Mano muzika**: the player's own audio files, played locally (works everywhere, also on claude.ai).
 
 On claude.ai the sandbox blocks other sites' players. There the knowledge-clue modes are the main game, and "Klausyti" opens YouTube / Spotify searches in a new tab.
@@ -60,6 +106,21 @@ On claude.ai the sandbox blocks other sites' players. There the knowledge-clue m
 
 YouTube's rules expect embedded players to be visible. Playing them hidden is fine for a private game among friends, but a public version should show the video.
 
+## How Kova telefonais works
+
+```
+ big screen (host)  ──┐                      ┌──  phone 1
+                      ├──  /api/…  rooms server  ├──  phone 2 … 4
+                      ┘   (server/rooms.py)  └──
+```
+
+- `server/rooms.py` is a small Python program (standard library only, no packages to install). It keeps the rooms in memory (room code, who is in it, messages on their way) and passes messages between the big screen and the phones.
+- Every screen keeps one connection open (Server-Sent Events), and the server pushes each message down it at once. Answers go up as short POST requests.
+- The game itself runs on the big screen: it picks the questions, measures when each answer **arrives** and counts the points. A phone sends only its choice, so its clock does not matter and it cannot claim a faster time.
+- A phone that reloads, or loses the connection for a moment, comes back into the same room with its score. So does the big screen.
+- Limits: 4 phones per room, 100 rooms, messages up to 4 KB. A room closes when the host presses **Baigti**, when the big screen has been away for 20 minutes, when nobody has been connected for 2 hours, or after 12 hours at most.
+- QR codes are drawn in the browser by `js/vendor/qrcode.js` (qrcode-generator 2.0.4, MIT licence), so no outside QR service sees the room codes. Only the host screen loads it.
+
 ## Files
 
 ```
@@ -67,17 +128,20 @@ hitu-kova/
   index.html        page shell: header, <main id="view">, scripts in order
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
-  css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel
-  js/data.js        song database (HK.SONGS, 55 songs) and hand-written trivia (HK.TRIVIA)
-  js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams
+  css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
+  js/data.js        song database (HK.SONGS, 55 songs, with facts), song packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips, ads / tap / dead-video handling, "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
   js/audio.js       "Mano muzika": ID3/MP4 tag reader, IndexedDB library, Web Audio player with layers; growing-clip and quick-round games (for MP3s and YouTube)
-  js/app.js         home, "Klausyk ir spėk" hub, setup, results, records, rules, song list, header buttons, start-up
-  deploy/           server setup: README.md (step-by-step guide), deploy.sh (install/update), Nginx and Apache configs
+  js/party.js       Kova telefonais: host screen (QR, lobby, questions, scores) and phone screen (join, answer buttons)
+  js/vendor/qrcode.js  QR code generator (MIT), loaded only on the host screen
+  js/app.js         home, "Klausyk ir spėk" hub, setup (packs), results, records, rules, song list, header buttons, start-up
+  server/rooms.py   rooms server for Kova telefonais (Python standard library)
+  deploy/           server setup: README.md (step-by-step guide), deploy.sh (install/update), Nginx and Apache configs, systemd service for the rooms server
 ```
 
-Plain JavaScript (no build step, no `?.`/`??`, no newest CSS) so it also runs in older smart-TV browsers.
+Plain JavaScript (no build step, no `?.`/`??`, no newest CSS) so it also runs in older smart-TV browsers. Every file is checked as ECMAScript 5.
 
 ## Adding songs (the database is meant to grow)
 
@@ -85,36 +149,61 @@ Open `js/data.js` and add one line to `HK.SONGS`:
 
 ```js
 {id:'unikalus-id', t:'Pavadinimas', a:'Atlikėjas', y:2024, g:'pop', l:'lt', d:2,
- e:'🎵🌙', tr:'English translation', f:'A fact that does not name the song or the artist.',
+ e:'🎵🌙', f:'A fact that does not name the song or the artist.',
+ fx:['A second fact.', 'A third fact.'],
  ev:[2024, 14], mama:2024, alb:'Album', yt:['AbCdEfGhIjK'], ys:60},
 ```
 
-- `id` never changes later: daily results and records refer to it.
+- `id` never changes later: daily results, records and the "recently seen" memory refer to it.
 - `y: null` plus `dec:'2000-ieji'` if the exact year is not known; `ya:true` if the year is approximate.
 - `g` genre: pop, rokas, estrada, hiphopas, elektronika, folk, funk. `l` language: lt, en, zem, fr, es, multi.
-- `d` difficulty: 1 everyone knows it, 2 well known, 3 for experts.
+- `e` emoji rebus and `f` / `fx` facts: optional, but without an emoji and a fact the song is left out of Atspėk dainą and Dienos daina. A fact must not contain the title or the artist's name (years and places are fine).
+- `d` how well known: 1 everyone knows it, 2 well known, 3 for experts. Used only to choose the daily song (from songs with `d` ≤ 2).
+- `p` (optional) extra packs, e.g. `p:['kaledos']`. Eurovizija, hits and the two era packs are worked out by themselves from `ev` and `y`.
 - `ev` only for Eurovision entries: `[year, place]`, `'SF'` (did not reach the final) or `'X'` (contest cancelled).
 - `mama` only if the song won M.A.M.A. "Metų daina" (song of the year).
 - `yt` YouTube video IDs: the 11 characters after `v=` in a YouTube link. The first is played; the others are back-ups if it is deleted or blocks embedding. Prefer the artist's official upload.
-- `ys` (optional) the second where clips start, if the default (0:40–1:00) lands on a quiet part.
+- `ys` (optional) the second where clips start, if the default (a random point between 0:35 and 1:15) could land on a quiet part.
 
-Trivia questions are generated automatically from these fields (artist, year, Eurovision place and city, M.A.M.A., emoji, translation, "which came first"). Extra hand-written questions go to `HK.TRIVIA`.
+Facts about an artist (used for every song of theirs) go to `HK.AFX`, under the artist's name exactly as in `a`. Extra hand-written questions go to `HK.TRIVIA`:
 
-The daily song is chosen from songs with `d` ≤ 2 in a fixed shuffled order. Adding songs changes future daily songs, which is fine.
+```js
+{q:'Question?', a:'Right answer', o:['Wrong 1', 'Wrong 2', 'Wrong 3'], f:'Fact shown after the answer.', id:'unikalus-id'},
+```
+
+`id` links the question to a song, so it appears only when that song's pack is being played.
+
+The daily song is chosen in a fixed shuffled order. Adding songs changes future daily songs, which is fine.
 
 ## Running it locally
 
 ```bash
 cd hitu-kova
-python3 -m http.server 8765    # serves this folder at http://localhost:8765
+python3 server/rooms.py --port 8765 --static .
 ```
 
-`python3 -m http.server` starts Python's built-in static web server in the current folder. A server is needed (instead of opening the file directly) because browsers restrict some features for `file://` pages, and YouTube refuses to play inside a `file://` page. On `http://localhost` the YouTube modes work too. Add `?yt=0` to the address to test the game as it behaves without YouTube (like on claude.ai).
+- This starts the rooms server **and** serves the game files from this folder (`--static .`; the dot means "the current folder"). Open http://localhost:8765. Every mode works, Kova telefonais included.
+- A server is needed (instead of opening the file directly) because browsers restrict some features for `file://` pages, and YouTube refuses to play inside a `file://` page.
+- **Phones on the same Wi-Fi:** add `--host 0.0.0.0` (listen on every network card, not only for this computer). Find the computer's address with `hostname -I` (Linux) or `ipconfig` (Windows) and open `http://<that address>:8765` on the big screen, so that the QR code contains an address the phones can reach. Do this only on your home network: the server then answers anyone on that network.
+- `python3 -m http.server 8765` (Python's plain file server) also works, for everything except Kova telefonais.
+- Add `?yt=0` to the address to test the game as it behaves without YouTube (like on claude.ai).
 
 ## Testing that was done
 
 Automated browser play-through (Playwright + Chromium) at **phone 390×844 (touch)**, **desktop 1366×768** and **TV 1920×1080**:
-daily song (wrong guess, skip, right guess, share, stored result), Atspėk dainą solo and with 2 players, 1,800 generated trivia questions checked for broken options, Viktorina solo (including timer running out and keyboard answers) and with 2 players, Laiko juosta solo (win and lose) and with 2 players, Dvikova (touch and keyboard), Vakarėlis (full game until a winner), Mano muzika (6 test files: tag reading, matching to the database, editing, all 3 audio modes, playback progress, library kept after reload), song list search, records, rules, arrow-key navigation and Escape, dark theme, "Didinti" big mode. Result: no JavaScript errors, no horizontal overflow on the phone. The page was also checked inside the claude.ai viewer sandbox (light and dark theme): it starts, fonts load, and automatic keyboard focus waits until the player has touched the page, because the sandbox refuses focus before that.
+daily song (wrong guess, skip, right guess, share, stored result), Atspėk dainą solo and with 2 players (including the two fact layers being different and the Eurovizija pack giving only Eurovision songs), Viktorina solo (including timer running out and keyboard answers) and with 2 players, Laiko juosta solo (win and lose) and with 2 players, Dvikova (touch and keyboard), Vakarėlis (full game until a winner), Mano muzika (6 test files: tag reading, matching to the database, editing, all 3 audio modes, playback progress, library kept after reload), song packs in the setup, song list search, records, rules, arrow-key navigation and Escape, dark theme, "Didinti" big mode. Result: no JavaScript errors, no horizontal overflow on the phone. The page was also checked inside the claude.ai viewer sandbox (light and dark theme): it starts, fonts load, and automatic keyboard focus waits until the player has touched the page, because the sandbox refuses focus before that.
+
+Question generator: 2,625 generated questions in 7 pack combinations, checked one by one. No fact contains the answer's title or artist, every question has 4 different options with the right answer among them, and every song comes from the chosen packs. 0 problems.
+
+Kova telefonais: a big screen and 4 phones, each in its own browser. Checked:
+- joining by the QR code and by typing the code (also in lower case);
+- a 5th phone refused, a wrong code explained, the 5th phone joining once a place is free;
+- answers with speed points, "Atsakė 3 iš 4", someone not answering, early reveal once everyone has answered;
+- a phone reloading before and after answering (no second answer), the big screen reloading (same room, same players);
+- removing a player, changing settings in the same room, a winner on every screen, records saved;
+- closing the room, a trivia game, the QR code still readable on a phone-size host screen.
+
+Result: 0 errors. The same game ran through the Nginx and the Apache configs from `deploy/`.
 
 YouTube modes:
 
@@ -132,12 +221,11 @@ YouTube modes:
 
 ## Ideas for later
 
+- A **Christmas pack** (Kalėdinės): the pack system is ready (see [Song packs](#song-packs-instead-of-difficulty-levels)). It needs a list of songs with official YouTube videos.
 - More songs: 2010s radio hits (e.g. Radiocentras / M.A.M.A. nominees), 90s pop, more hip-hop. Each new song needs a `yt` ID for the YouTube modes.
-- "Finish the lyric" round in the YouTube modes: the song stops, players pick the next line (needs short self-written paraphrases, not real lyrics).
-- Multi-device mode: TV shows the question, phones are buzzers (the claude.ai "room" capability can do real-time presence).
-- Shared leaderboard between friends (claude.ai "db" capability).
-- Lyrics-based layer ("finish the line") – needs short, self-written paraphrases because lyrics are copyrighted.
+- "Finish the lyric" round in the YouTube modes: the song stops, players pick the next line (needs short self-written paraphrases, not real lyrics, because lyrics are copyrighted).
+- Shared leaderboard between friends, kept on the server.
 
 ## Sources used for the song facts
 
-LRT (Muzikinis žaidimas), Wikipedia (Lithuania in the Eurovision Song Contest; Radiocentro muzikos apdovanojimai), eurovisionworld.com, escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.
+LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.
