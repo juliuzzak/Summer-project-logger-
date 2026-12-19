@@ -311,6 +311,9 @@ sudo BRANCH=1a2b3c4d5e6f... bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh  
 
 - `NAME=value command` sets a variable for that one command only. The script reads `BRANCH` and falls back to its default branch when it is not set.
 - `sudo` passes such variables on to the command.
+- Going back works for any version that contains this script (from commit `b281f3f`, 19 Dec 2026, onwards).
+  An older version does not have `deploy/`, so the script disappears from `/opt` as well.
+  To come forward again, download it once more with the `curl` command from step 3 and run that copy.
 
 ---
 
