@@ -35,29 +35,29 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **956 songs**. The packs and how many songs each one has:
+The database has **1040 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
-| **Visos dainos** | 944 | everything except the Christmas songs |
+| **Visos dainos** | 1028 | everything except the Christmas songs |
 | **Eurovizija** | 27 | Lithuania's Eurovision songs |
-| **Lietuviški hitai** | 917 | songs that were not at Eurovision |
-| **Iki 2000** | 117 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
-| **Po 2000** | 785 | 2000–2026 |
+| **Lietuviški hitai** | 1001 | songs that were not at Eurovision |
+| **Iki 2000** | 154 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
+| **Po 2000** | 832 | 2000–2026 |
 | **Kalėdinės** | 12 | Christmas songs, played only when this pack is chosen |
 
 Below them, in a second row called **Žanrai**, are the genre packs:
 
 | Genre pack | Songs | What is inside |
 |---|---|---|
-| **Pop** | 436 | pop |
-| **Rokas** | 224 | rock, punk and metal |
-| **Hiphopas** | 68 | hip-hop and rap |
-| **Elektronika** | 50 | electronic music |
-| **Folk** | 65 | folk, folklore and traditional songs |
-| **Estrada** | 77 | estrada |
+| **Pop** | 488 | pop |
+| **Rokas** | 232 | rock, punk and metal |
+| **Hiphopas** | 69 | hip-hop and rap |
+| **Elektronika** | 56 | electronic music |
+| **Folk** | 69 | folk, folklore and traditional songs |
+| **Estrada** | 94 | estrada |
 
-Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (305 songs). Funk (10 songs), jazz (5) and the 9 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
+Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (345 songs). Funk (11 songs), jazz (5) and the 4 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
 
 - **The count on each button is for the chosen game.** Each game can use only some songs:
   - **Atspėk dainą** needs songs with clues;
@@ -148,12 +148,12 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
 
   Every video is checked with the YouTube Data API (`videos.list`). It must be public or unlisted, embeddable, and not blocked in Lithuania (`contentDetails.regionRestriction`). Two uploads failed that check:
   - one copy of "Ramunę baltąją" is blocked in 249 countries, so the song keeps its other copy;
-  - the official upload of "Ar mylėsi tu mane?" has an `allowed` country list without Lithuania, so another copy is being looked for.
+  - every official upload of "Ar mylėsi tu mane?" (the artist's channel and the "Topic" copies) may be watched only in a list of countries that does not include Lithuania, so the song waits for another copy.
 - **How the videos were found:** first in the upload lists of the artists' official channels (`playlistItems.list`, 1 quota unit per 50 videos), then by a web search limited to youtube.com.
 - **So far:**
   - 28 years corrected;
-  - 185 card songs added, plus "ŽGŽ" by Akli, which is not on a card;
-  - 163 cards still wait for a recording.
+  - 269 card songs added, plus "ŽGŽ" by Akli, which is not on a card;
+  - 79 cards still wait for a recording.
 
 ## How Kova telefonais works
 
@@ -179,7 +179,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 956 songs: 61 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 1040 songs: 61 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips, ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -370,7 +370,7 @@ After the duel, Laiko juosta and song changes (20 December 2026), everything was
 | Kova telefonais, Laiko juosta: big screen + 2 phones (fake YouTube) | the face-down title never reaches a phone; challenge from the second phone; token for naming the song; first to 5 cards wins; 0 errors |
 | Kova telefonais quiz with 4 phones | 0 errors |
 | Laiko juosta with only Kalėdinės (11 dated songs) | no mistakes → 10 of 10; one mistake → "Pakete baigėsi dainos su metais." |
-| Question generator: 5,250 questions (813 songs with an exact year, the oldest from 1927) | 0 problems; year options now go back to 1900, so a 1928 song also gets 4 options |
+| Question generator: 5,250 questions (897 songs with an exact year, the oldest from 1927) | 0 problems; year options now go back to 1900, so a 1928 song also gets 4 options |
 | "Klausyti" links in Dainų sąrašas without YouTube (claude.ai) | open the song's own video (`watch?v=…`), not a search |
 | Daily song pool | the same 43 songs, so every day keeps its song |
 | claude.ai version (no YouTube) | 0 errors |
@@ -379,7 +379,7 @@ After the duel, Laiko juosta and song changes (20 December 2026), everything was
 
 - **Emoji and facts for the 710 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
 - **Exact years** for the 97 songs with an approximate year, the 3 still marked `Klasika` ("Tegyvuoja", "Vakarų giedrumoj", "Išėjau") and the 43 with an unknown period. For older songs an upload date gives only the latest possible year, so they need record databases.
-- **Recordings for the 163 Muzikinis žaidimas cards** that are not in the game yet (see "Muzikinis žaidimas cards").
+- **Recordings for the 79 Muzikinis žaidimas cards** that are not in the game yet (see "Muzikinis žaidimas cards").
 - **The rest of the artist list.** 132 artists from the list are still not in the game (8 of them from the part already listened to). Some are only spelled differently in the list, so each name needs a check against the game first. The YouTube Data API key is now set up (a network secret of the cloud environment: the proxy adds it to requests to youtube.googleapis.com, so it is never in the code), and it can find them through their channels: `channels.list?forHandle=@…` (1 unit) → the uploads playlist → `playlistItems.list`, sorted by `statistics.viewCount`. A `search.list` costs 100 units of the 10,000 a day, so a channel lookup is the cheap way.
 - **Checking the new YouTube IDs** before a party without the key: play each song once in **Dainų sąrašas**.
 - **More Christmas songs** (Kalėdinės has 12). There are also more songs by artists who are in the game already, and 90s pop.
