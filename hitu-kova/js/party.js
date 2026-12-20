@@ -1003,7 +1003,7 @@ window.HK = window.HK || {};
     function tlHtml() {
       var T = st.cost || {skip: 1, buy: 3, challenge: 1, max: 5}, tok = (st.tokens || {})[me.id] || 0, mineTurn = st.who === me.id;
       var sent = function (kind) { return !!sentTl[st.id + kind]; };
-      var head = '<div class="pj-top"><span class="kicker">Laiko juosta · iki ' + st.target + ' kort.</span>' + HK.tokensHtml(tok) + '</div>';
+      var head = '<div class="pj-top"><span class="kicker">Laiko juosta · iki ' + st.target + ' kort.</span>' + HK.tlStatHtml(tok, null, 'tlhelp') + '</div>';
       if (st.ph === 'wait') return head + waitHtml('Laukiam žaidėjų…', '');
       if (st.ph === 'play') {
         if (!mineTurn) return head + waitHtml('Eilė: ' + esc(st.whoName), 'Klausyk dainos – gal pavyks mesti iššūkį.');
@@ -1099,6 +1099,7 @@ window.HK = window.HK || {};
         ans: function (el) { answer(+el.getAttribute('data-i')); },
         tlk: function (el) { if (st && st.t === 'tl') tlSay(st.ph === 'pick' ? 'tlc' : 'tlp', +el.getAttribute('data-i')); },
         tls: function () { tlSay('tls'); }, tlb: function () { tlSay('tlb'); }, tlx: function () { tlSay('tlx'); }, tlg: function () { tlSay('tlg'); },
+        tlhelp: function () { HK.tlHelp({solo: false, hide: !!(st && st.hide)}); },
         leave: function () { this.back(); },
         again: function () { code = view === 'kicked' ? code : ''; err = ''; view = 'form'; draw(); },
         home: function () { HK.go('home'); }

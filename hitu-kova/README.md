@@ -24,9 +24,9 @@ Where it runs:
 | · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
 | · Muzikinė dvikova | 2 on one screen | The song plays for 30 s (**▶ Dar kartą** plays it again); whoever first presses the right title gets a point, a wrong answer locks you out. No time limit: **Nežinom – toliau** moves on. Same keys and layout as **Dvikova**. |
 | **Dienos daina** (daily song) | 1 | Same song for everyone each day. 6 clue layers. Keeps streak, best streak and a copyable 🟩⬛🟥 result. |
-| **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → a fact → another fact → artist → letter boxes. Guess on layer 1 = 6 pts … layer 6 = 1 pt. The facts are different each time the song comes up. |
+| **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → a fact → another fact → artist → the title in another language (Latvian, Polish, Spanish or German, picked at random). Guess on layer 1 = 6 pts … layer 6 = 1 pt. The facts are different each time the song comes up. |
 | **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options, 100 pts + up to 100 for speed. Timer 10/15/20 s or none. Many kinds of questions, see [Variety](#facts-and-variety). |
-| **Laiko juosta** (timeline, like Hitster and Muzikinis žaidimas) | 1 or 2–6 | Every player builds their own timeline, starting from one card with its year. When songs can play, the new card is face down: the song plays (a spinning record, **⟲ Iš naujo** replays it) and nobody sees the title until the card is turned. Drag the card to its place by year (or press **Čia**), then **Atversti**. Right – the card stays; wrong – it is gone. Tokens (2 at the start, 5 at most): +1 for naming the artist and the title out loud (the player taps it after the card is turned); spend 1 to skip a song, 1 to challenge another player's placement (**Iššūkis**: if the challenger's place is right and the player's is not, the challenger gets the card), 3 for a card without guessing. With friends the first to collect 5, 8 or 10 cards wins; alone: 3 lives and a goal of 10. Without YouTube (claude.ai) the card shows the title but not the year, and tokens are only for skipping and challenges. If songs stop playing (YouTube unreachable, or 3 videos in a row fail) the game switches to face-up cards by itself. |
+| **Laiko juosta** (timeline, like Hitster and Muzikinis žaidimas) | 1 or 2–6 | Every player builds their own timeline, starting from one card with its year. When songs can play, the new card is face down: the song plays (a spinning record, **⟲ Iš naujo** replays it) and nobody sees the title until the card is turned. Drag the card to its place by year (or press **Čia**), then **Atversti**. Right – the card stays; wrong – it is gone. Tokens (2 at the start, 5 at most): +1 for naming the artist and the title out loud (the player taps it after the card is turned); spend 1 to skip a song, 1 to challenge another player's placement (**Iššūkis**: if the challenger's place is right and the player's is not, the challenger gets the card), 3 for a card without guessing. With friends the first to collect 5, 8 or 10 cards wins; alone: 3 lives (hearts) and a goal of 10. The tokens and hearts sit in one labelled button at the top (**Žetonai**, **Gyvybės**, **?**); tapping it explains how they work, and on a phone in Kova telefonais the token button does the same. Without YouTube (claude.ai) the card shows the title but not the year, and tokens are only for skipping and challenges. If songs stop playing (YouTube unreachable, or 3 videos in a row fail) the game switches to face-up cards by itself. |
 | **Dvikova** (duel) | 2 on one screen | Same question for both. The first correct answer gets a point; a wrong answer locks you out. No time limit and no settings besides the packs and the number of questions (**Nežinom – toliau** moves on). On a phone the top half is rotated for the opposite player, each half scrolls on its own, both players' taps count even when they touch the screen at the same time, and the header is hidden to make room (**✕** ends the game). |
 | **Vakarėlis** (party) | 2–4 teams | Hum / explain / mime a song shown on the phone, the team guesses. Timer 45/60/90 s. First team to 10/15/20 after a full round wins. |
 | **Mano muzika** (your music) | 1 or 2–6 | Load your own MP3/WAV/OGG/FLAC files. Three audio modes: **Trumpiausias klipas** (0.5 → 1 → 2 → 4 → 8 → 16 s), **Sluoksniai** (bass only → no vocals → muffled → full mix, made with Web Audio filters), **Greitas raundas** (clip + 4 options). Files stay in the browser (IndexedDB) and are never uploaded. |
@@ -35,14 +35,14 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **1065 songs**. The packs and how many songs each one has:
+The database has **1062 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
-| **Visos dainos** | 1053 | everything except the Christmas songs |
+| **Visos dainos** | 1050 | everything except the Christmas songs |
 | **Eurovizija** | 27 | Lithuania's Eurovision songs |
-| **Lietuviški hitai** | 1026 | songs that were not at Eurovision |
-| **Iki 2000** | 160 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
+| **Lietuviški hitai** | 1023 | songs that were not at Eurovision |
+| **Iki 2000** | 157 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
 | **Po 2000** | 851 | 2000–2026 |
 | **Kalėdinės** | 12 | Christmas songs, played only when this pack is chosen |
 
@@ -51,13 +51,13 @@ Below them, in a second row called **Žanrai**, are the genre packs:
 | Genre pack | Songs | What is inside |
 |---|---|---|
 | **Pop** | 503 | pop |
-| **Rokas** | 234 | rock, punk and metal |
+| **Rokas** | 233 | rock, punk and metal |
 | **Hiphopas** | 70 | hip-hop and rap |
 | **Elektronika** | 57 | electronic music |
 | **Folk** | 70 | folk, folklore and traditional songs |
-| **Estrada** | 98 | estrada |
+| **Estrada** | 96 | estrada |
 
-Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (352 songs). Funk (11 songs), jazz (5) and the 5 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
+Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (349 songs). Funk (11 songs), jazz (5) and the 5 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
 
 - **The count on each button is for the chosen game.** Each game can use only some songs:
   - **Atspėk dainą** needs songs with clues;
@@ -86,7 +86,7 @@ Packs from both rows can be combined, and they add up. For example, **Iki 2000**
 
 ## Facts and variety
 
-- **No translated titles.** An English translation of the title made the guess too easy, so it is gone from every mode.
+- **No English translations.** An English translation of the title made the guess too easy, so it is gone from every mode. The only translated title is the last clue of **Atspėk dainą** (and Dienos daina): the title in Latvian, Polish, Spanish or German, picked at random (for the daily song the same language for everyone that day). It replaced the letter boxes. The translations are in `HK.TR` in `js/data.js` (one row per song with an emoji rebus; `null` where the title would stay the same), and `validate.js` checks that every such song has one.
 - **Facts.** The first 55 songs have 1–5 short facts each (`f` and `fx` in `js/data.js`), and some artists have facts of their own (`HK.AFX`). A fact never names the song or the artist, so it works as a clue. Facts were checked against the sources listed at the end. The 243 songs added later have no emoji and no facts of their own yet. Songs by artists listed in `HK.AFX` (Foje, Skamp, Šeškės, Marijonas Mikutavičius) still get that artist's facts. After an answer about a song without facts, the game shows no explanation instead of a half sentence.
 - **Songs without facts** are used only where no fact is needed. **Atspėk dainą** and **Dienos daina** are built from clues, so they use only songs that have an emoji rebus and a fact. "Which song is this fact about?" questions use only songs with facts. Every other mode (YouTube, timeline, party, Kova telefonais, Mano muzika) plays any song.
 - **The game remembers what you saw.** The songs, facts and questions you met recently are kept in the browser (localStorage key `seen`, the newest 500–600). The game picks what you have not seen for the longest time, so a new game does not start with the same songs and the same facts.
@@ -180,7 +180,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 1065 songs: 61 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 1062 songs: 61 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips, ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -379,7 +379,7 @@ After the duel, Laiko juosta and song changes (20 December 2026), everything was
 ## Ideas for later
 
 - **Emoji and facts for the 710 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
-- **Exact years** for the 97 songs with an approximate year, the 3 still marked `Klasika` ("Tegyvuoja", "Vakarų giedrumoj", "Išėjau") and the 43 with an unknown period. For older songs an upload date gives only the latest possible year, so they need record databases.
+- **Exact years** for the 97 songs with an approximate year and the 43 with an unknown period. (The 3 songs marked `Klasika` were removed in December 2026.) For older songs an upload date gives only the latest possible year, so they need record databases.
 - **Recordings for the 54 Muzikinis žaidimas cards** that are not in the game yet (see "Muzikinis žaidimas cards").
 - **The rest of the artist list.** 132 artists from the list are still not in the game (8 of them from the part already listened to). Some are only spelled differently in the list, so each name needs a check against the game first. The YouTube Data API key is now set up (a network secret of the cloud environment: the proxy adds it to requests to youtube.googleapis.com, so it is never in the code), and it can find them through their channels: `channels.list?forHandle=@…` (1 unit) → the uploads playlist → `playlistItems.list`, sorted by `statistics.viewCount`. A `search.list` costs 100 units of the 10,000 a day, so a channel lookup is the cheap way.
 - **Checking the new YouTube IDs** before a party without the key: play each song once in **Dainų sąrašas**.
