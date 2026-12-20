@@ -20,8 +20,9 @@ window.HK = window.HK || {};
 
   HK.MODES = {
     listen: {name: 'Klausyk ir spėk', short: 'Tikros dainos skamba čia pat: atspėk iš kelių sekundžių, rink iš variantų arba kovok dvikovoje.', team: 'none'},
-    phones: {name: 'Kova telefonais', short: 'Iki 4 draugų prisijungia savo telefonais per QR kodą. Dainos ir klausimai – didžiajame ekrane, atsakymai – telefonuose.',
-      team: 'phones', opts: ['src', 'rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], def: {src: 'songs', rounds: 10, time: 15, packs: []}},
+    phones: {name: 'Kova telefonais', short: 'Iki 4 draugų prisijungia telefonais per QR kodą. Didžiajame ekrane – dainos, klausimai ar Laiko juosta, o atsakymai – telefonuose.',
+      team: 'phones', opts: ['src', 'rounds', 'time', 'target', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], targets: [5, 8, 10],
+      def: {src: 'songs', rounds: 10, time: 15, target: 10, packs: []}},
     clue: {name: 'Atspėk dainą', short: 'Šeši užuominų sluoksniai: emodži, metai, du faktai, atlikėjas, raidės. Kuo anksčiau atspėji, tuo daugiau taškų.',
       team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}},
     trivia: {name: 'Viktorina', short: 'Klausimai apie atlikėjus, metus, faktus, Euroviziją ir M.A.M.A. Atsakai greičiau – gauni daugiau taškų.',
@@ -178,7 +179,7 @@ window.HK = window.HK || {};
     function playable(ks, songsSrc) { // kiek dainų tinka šiam žaidimui
       var yt = songsSrc || /^y-/.test(mode) || (mode === 'timeline' && cfg.hide !== false && ytOn());
       var list = yt && HK.yt ? HK.yt.songs(ks) : HK.pool(ks);
-      if (mode === 'timeline') list = list.filter(HK.exactYear);
+      if (mode === 'timeline' || (mode === 'phones' && cfg.src === 'timeline')) list = list.filter(HK.exactYear);
       if (mode === 'clue') list = list.filter(function (s) { return s.e && HK.facts(s).length; });
       return list.length;
     }
@@ -212,19 +213,23 @@ window.HK = window.HK || {};
       if (M.team === 'players') h += '<div class="field"><p class="f-lab">Kaip žaisite?</p>' + seg('multi', [false, true], ['Vienas', 'Kova su draugais']) + '</div>';
       h += playersBlock();
       var songsSrc = mode === 'phones' && cfg.src !== 'trivia' && ytOn();
-      if (M.opts.indexOf('src') >= 0 && ytOn())
-        h += '<div class="field"><p class="f-lab">Ką spėsite?</p>' + seg('src', ['songs', 'trivia'], ['Dainas iš klausos', 'Viktorinos klausimus']) + '</div>';
-      if (M.opts.indexOf('rounds') >= 0 && !(mode === 'timeline' && !cfg.multi))
+      var tlPh = mode === 'phones' && cfg.src === 'timeline'; // Laiko juosta per telefonus: vietoj klausimų ir laiko – kortelių tikslas
+      if (M.opts.indexOf('src') >= 0) {
+        if (!ytOn() && cfg.src === 'songs') cfg.src = 'trivia';
+        h += '<div class="field"><p class="f-lab">Ką žaisite?</p>' + (ytOn() ? seg('src', ['songs', 'trivia', 'timeline'], ['Dainas iš klausos', 'Viktoriną', 'Laiko juostą']) :
+          seg('src', ['trivia', 'timeline'], ['Viktoriną', 'Laiko juostą'])) + '</div>';
+      }
+      if (M.opts.indexOf('rounds') >= 0 && !(mode === 'timeline' && !cfg.multi) && !tlPh)
         h += '<div class="field"><p class="f-lab">' + (songsSrc ? 'Dainų' : M.roundsLabel) + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
-      if (M.opts.indexOf('time') >= 0)
+      if (M.opts.indexOf('time') >= 0 && !tlPh)
         h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Laikas komandai' : 'Laikas atsakyti') + '</p>' +
           seg('time', M.times, M.times.map(function (t) { return t ? t + ' s' : 'Be laiko'; })) + '</div>';
       if (M.opts.indexOf('hide') >= 0 && ytOn())
         h += '<div class="field"><p class="f-lab">Kortelė</p>' + seg('hide', [true, false], ['Užversta – groja daina', 'Atversta – matai pavadinimą']) + '</div>';
-      if (M.opts.indexOf('target') >= 0 && (mode !== 'timeline' || cfg.multi)) {
+      if (M.opts.indexOf('target') >= 0 && (mode === 'timeline' ? cfg.multi : mode === 'phones' ? tlPh : true)) {
         var tg = M.targets || [10, 15, 20];
-        h += '<div class="field"><p class="f-lab">' + (mode === 'timeline' ? 'Laimi surinkęs' : 'Žaidžiama iki') + '</p>' +
-          seg('target', tg, tg.map(function (t) { return t + (mode === 'timeline' ? ' kort.' : ' tšk.'); })) + '</div>';
+        h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Žaidžiama iki' : 'Laimi surinkęs') + '</p>' +
+          seg('target', tg, tg.map(function (t) { return t + (mode === 'party' ? ' tšk.' : ' kort.'); })) + '</div>';
       }
       if (M.opts.indexOf('types') >= 0)
         h += '<div class="field"><p class="f-lab">Užduotys (keičiasi kas ėjimą)</p><div class="seg multi">' +
@@ -394,7 +399,7 @@ window.HK = window.HK || {};
   function rules() {
     var R = [
       ['Klausyk ir spėk', ytOn, 'Dainos skamba čia pat žaidime – be vaizdo, tik garsas ir besisukanti plokštelė. „Trumpiausias klipas“: klipas ilgėja 1 → 2 → 4 → 7 → 11 → 16 s, atspėjus iš pirmo – 6 taškai. „Greitas raundas“: 4 variantai, kuo greičiau – tuo daugiau taškų. „Muzikinė dvikova“: du žaidėjai prie vieno ekrano, laimi greitesnis. Po kiekvienos dainos gali jos pasiklausyti: grotuve yra pauzė ir laiko juosta (spausk ją – peršoksi į tą vietą), o mygtukas „Vaizdas“ parodo vaizdo įrašą, jei jo prireiktų.'],
-      ['Kova telefonais', partyOn, 'Didysis ekranas (televizorius ar kompiuteris) sukuria kambarį ir parodo QR kodą. Iki 4 draugų jį nuskenuoja telefonais ir įrašo savo vardus. Dainos skamba ir klausimai rodomi didžiajame ekrane, o atsakymą kiekvienas spaudžia savo telefone. Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klausimas baigiasi, kai visi atsako arba baigiasi laikas. Jei telefono ryšys dingsta ar puslapis persikrauna, jis grįžta į žaidimą pats.'],
+      ['Kova telefonais', partyOn, 'Didysis ekranas (televizorius ar kompiuteris) sukuria kambarį ir parodo QR kodą. Iki 4 draugų jį nuskenuoja telefonais ir įrašo savo vardus. Dainos skamba ir klausimai rodomi didžiajame ekrane, o atsakymą kiekvienas spaudžia savo telefone. Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klausimas baigiasi, kai visi atsako arba baigiasi laikas. Jei telefono ryšys dingsta ar puslapis persikrauna, jis grįžta į žaidimą pats. Laiko juosta per telefonus: didysis ekranas groja dainą, eilė eina per telefonus – kieno eilė, tas savo telefone deda kortelę į juostą, o kiti per 7 sekundes gali mesti iššūkį (žetonas).'],
       ['Dainų paketai', 'Nustatymuose pasirink, iš kokių dainų žaisti: Eurovizija, Lietuviški hitai, Iki 2000, Po 2000, Kalėdinės – arba visos dainos. Eilutėje „Žanrai“ – Pop, Rokas, Hiphopas, Elektronika, Folk, Estrada. Galima pažymėti kelis paketus – jų dainos sudedamos kartu (kalėdinės skamba tik pasirinkus jų paketą). Žaidimas atsimena, ką neseniai matei: pirmiau rodomos dainos, klausimai ir faktai, kurių seniausiai nebuvo.'],
       ['Dienos daina', 'Kasdien viena paslaptinga daina, ta pati visiems. Turi 6 bandymus; kiekvienas klaidingas spėjimas ar „Praleisti“ atidaro naują užuominą. Rezultatą gali nukopijuoti ir pasigirti draugams. Nauja daina – po vidurnakčio.'],
       ['Atspėk dainą', 'Užuominos atsiveria po vieną: emodži → metai ir žanras → faktas → dar vienas faktas → atlikėjas → raidės. Faktai kaskart parenkami kiti. Atspėjus po pirmos užuominos – 6 taškai, po paskutinės – 1. Spėjimą rink iš sąrašo (rašyk kelias raides arba spausk „Visos“). Kovoje žaidėjai spėja paeiliui, kiekvienas savo dainą.'],
