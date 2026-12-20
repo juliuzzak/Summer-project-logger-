@@ -331,6 +331,25 @@ After every video was checked through the YouTube Data API (20 December 2026), t
 | claude.ai version (no YouTube) | 0 errors |
 | API quota used | about 2,200 of the 10,000 daily units (22 searches at 100 units each; checking all videos costs 16) |
 
+After the duel, Laiko juosta and song changes (20 December 2026), everything was run again:
+
+| Check | Result |
+|---|---|
+| Full play-through at phone, desktop and TV size | 42 of 42 steps, 0 page errors |
+| YouTube flows against the fake API, now with the music duel's **▶ Dar kartą** / **Nežinom – toliau** and the face-down Laiko juosta | 48 of 48 steps (16 at each size), 0 errors |
+| Face-down card: title and artist appear nowhere (game screen, player) until the card is turned; the turned card is the song that played; tokens 2 → 3 (named it) → 0 (card without guessing) | passed on phone and TV |
+| Every video failing (the fake YouTube answers error 150) | after 3 songs the game switches to face-up cards and goes on |
+| Laiko juosta on one device, 2 players, finger drag (phone) and mouse drag (desktop): wrong place, then a challenge to the right one | the card goes to the challenger, whose tokens go 2 → 1 |
+| Duel on a 360×640 phone with big text: a swipe in one half | only that half scrolls; the page and the other half stay put |
+| Duel: two fingers on the screen at once (one in each half) | both taps count |
+| Duel fits without scrolling | always at 390×844 and 412×915; 4 of 6 questions at 360×640 |
+| Kova telefonais, Laiko juosta: big screen + 2 phones (fake YouTube) | the face-down title never reaches a phone; challenge from the second phone; token for naming the song; first to 5 cards wins; 0 errors |
+| Kova telefonais quiz with 4 phones | 0 errors |
+| Laiko juosta with only Kalėdinės (11 dated songs) | no mistakes → 10 of 10; one mistake → "Pakete baigėsi dainos su metais." |
+| Question generator: 5,250 questions (607 songs with an exact year) | 0 problems |
+| Daily song pool | the same 43 songs, so every day keeps its song |
+| claude.ai version (no YouTube) | 0 errors |
+
 ## Ideas for later
 
 - **Emoji and facts for the 710 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
