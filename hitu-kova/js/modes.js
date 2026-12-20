@@ -311,7 +311,8 @@ window.HK = window.HK || {};
   HK.layerValue = function (s, k, facts) {
     facts = facts || HK.facts(s);
     if (k === 'e') return '<span class="emoji">' + esc(s.e) + '</span>';
-    if (k === 'y') return esc([HK.yearLabel(s) || HK.decade(s), HK.GENRES[s.g] || '', HK.LANGS[s.l] || ''].filter(Boolean).join(' · '));
+    // be metų, žanro ir kalbos eilutė liktų tuščia – tada bent pasakom, kiek žodžių pavadinime
+    if (k === 'y') return esc([HK.yearLabel(s) || HK.decade(s), HK.GENRES[s.g] || '', HK.LANGS[s.l] || ''].filter(Boolean).join(' · ') || wordsNote(s.t));
     if (k === 'f') return esc(facts[0] || wordsNote(s.t));
     if (k === 'f2') return esc(facts[1] || (s.alb && HK.norm(s.alb) !== HK.norm(s.t) ? 'Iš albumo „' + s.alb + '“' : wordsNote(s.t)));
     if (k === 'a') return '<b>' + esc(s.a) + '</b>';

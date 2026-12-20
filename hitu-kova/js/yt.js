@@ -1,8 +1,9 @@
 /* Hitų kova – „YouTube“ grotuvas: dainos skamba čia pat žaidime, nereikia eiti į „YouTube“.
  * Veikia savame serveryje. claude.ai puslapis „YouTube“ neįleidžia, todėl ten visos šios funkcijos paslėptos.
  * Visam žaidimui – vienas grotuvas (#ytdock už #view ribų), todėl jo nereikia kurti iš naujo kiekvienai dainai.
+ * Vaizdo nerodom: girdisi tik garsas, o ekrane sukasi plokštelė.
  *   clip(daina, {start, dur, onplay, onend, onerr}) – paslėptas klipas spėjimui; onplay – kai daina TIKRAI skamba
- *   show(daina, {start})                            – matomas mini grotuvas dainai pažiūrėti ir pasiklausyti
+ *   show(daina, {start})                            – grotuvas be vaizdo: plokštelė, laiko juosta, pauzė
  *   stop() – sustabdo klipą, close() – sustabdo viską ir paslepia grotuvą */
 window.HK = window.HK || {};
 (function (HK) {
@@ -51,7 +52,10 @@ window.HK = window.HK || {};
     });
   }
 
-  /* ---------- Grotuvo langelis ---------- */
+  /* ---------- Grotuvas be vaizdo ----------
+   * Dainos klausomasi su besisukančia plokštele, o tikras „YouTube“ grotuvas stovi už ekrano ribų (ne display:none –
+   * tada naršyklės jo neįkelia ir negroja). Jis parodomas tik tada, kai be jo neišeina: naršyklė prašo paspausti ▶
+   * (dažniausiai „iPhone“, tik pirmą kartą) arba rodoma reklama, kurią galima praleisti. Mygtukas „Vaizdas“ parodo jį ir ranka. */
   var MSG = {
     tap: 'Daina dar neprasidėjo. Jei vaizde matai ▶ – paspausk jį (kai kurios naršyklės, ypač „iPhone“, pirmą kartą to prašo). Jei rodoma reklama – palauk arba praleisk ją.',
     ad: '„YouTube“ rodo reklamą – palauk arba praleisk ją, daina prasidės po jos.'
@@ -63,21 +67,79 @@ window.HK = window.HK || {};
     d.id = 'ytdock';
     d.setAttribute('aria-hidden', 'true');
     d.setAttribute('inert', '');
-    d.innerHTML = '<div class="yt-bar"><span class="yt-title" id="yt-title"></span>' +
-      '<button type="button" class="yt-b" id="yt-pp">Pauzė</button>' +
-      '<button type="button" class="yt-b" id="yt-change">Kitas įrašas</button>' +
-      '<button type="button" class="yt-b" id="yt-unblur">Rodyti vaizdą</button>' +
+    d.innerHTML = '<div class="yt-now">' + HK.vinyl(false) +
+      '<div class="yt-info"><p class="yt-title" id="yt-title"></p><p class="yt-art" id="yt-art"></p>' +
+      '<div class="yt-prog" id="yt-prog"><i id="yt-fill"></i></div>' +
+      '<div class="yt-row"><span class="yt-time" id="yt-time">0:00</span><div class="eqz" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div></div>' +
+      '<div class="yt-ctl"><button type="button" class="playbtn pz" id="yt-pp" aria-label="Groti"><span></span></button>' +
+      '<button type="button" class="yt-b" id="yt-vid" aria-pressed="false">Vaizdas</button>' +
+      '<button type="button" class="yt-b" id="yt-change" title="Groja ne ta daina? Įklijuok kitą „YouTube“ nuorodą">Kitas įrašas</button></div>' +
       '<button type="button" class="yt-b x" id="yt-close" aria-label="Uždaryti grotuvą">×</button></div>' +
-      '<div class="yt-box"><div id="ytframe"></div></div><p class="yt-msg" id="yt-msg" hidden></p>';
+      '<div class="yt-bar"><button type="button" class="yt-b" id="yt-unblur">Rodyti vaizdą</button>' +
+      '<button type="button" class="yt-b x" id="yt-close2" aria-label="Uždaryti grotuvą">×</button></div>' +
+      '<p class="yt-msg" id="yt-msg" hidden></p><div class="yt-box"><div id="ytframe"></div></div>';
     document.body.appendChild(d);
+    // aukštis keičiasi nuo pavadinimo, pranešimo, rodomo vaizdo, šrifto dydžio (A+) ir ekrano pasukimo
+    if (window.ResizeObserver) new window.ResizeObserver(function () { pad(); }).observe(d);
+    window.addEventListener('resize', pad);
     HK.$('#yt-close', d).addEventListener('click', function () { Y.close(); });
+    HK.$('#yt-close2', d).addEventListener('click', function () { Y.close(); });
     HK.$('#yt-unblur', d).addEventListener('click', function () { d.classList.remove('blur'); });
     HK.$('#yt-change', d).addEventListener('click', function () { if (d.song) Y.edit(d.song); });
+    HK.$('#yt-vid', d).addEventListener('click', function () {
+      var on = !d.classList.contains('vid');
+      if (on) d.classList.add('vid'); else d.classList.remove('vid');
+      this.setAttribute('aria-pressed', on ? 'true' : 'false');
+      pad();
+    });
     HK.$('#yt-pp', d).addEventListener('click', function () {
       if (!P || !P.getPlayerState) return;
       if (P.getPlayerState() === 1) P.pauseVideo(); else P.playVideo();
     });
+    HK.$('#yt-prog', d).addEventListener('click', function (e) { // spustelėjus juostą – peršokam į tą dainos vietą
+      var r = this.getBoundingClientRect(), dur = P && P.getDuration ? P.getDuration() || 0 : 0;
+      if (!dur || !r.width || !P.seekTo) return;
+      P.seekTo(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur, true);
+      if (job && job.kind === 'show') job.lastT = -1;
+    });
     return d;
+  }
+  /* Grotuvas uždengia ekrano apačią. Pamatuojam, kiek jis užima, ir tą skaičių atiduodam CSS (--dockh):
+     puslapio gale paliekam tiek pat tuščios vietos, o per scroll-padding naršyklei pasakom, kad ta juosta – „ne ekranas“,
+     todėl fokusuoti mygtukai (klaviatūra, TV pultas) atsiduria virš grotuvo, o ne po juo. */
+  var padH = -1;
+  function pad() {
+    var d = document.getElementById('ytdock'), root = document.documentElement;
+    var on = !!d && / on /.test(' ' + d.className + ' ');
+    var h = on ? Math.max(0, Math.ceil(window.innerHeight - d.getBoundingClientRect().top) + 8) : 0;
+    if (h === padH) return;
+    padH = h;
+    if (h) { root.style.setProperty('--dockh', h + 'px'); root.style.scrollPaddingBottom = h + 'px'; }
+    else { root.style.removeProperty('--dockh'); root.style.scrollPaddingBottom = ''; }
+  }
+  /* ką tik paspaustas mygtukas (pvz., „Klausyti dainos“ šalia „Toliau“) neturi likti po atsidariusiu grotuvu */
+  function keep(el) {
+    var v = HK.view();
+    if (!el || !v || !v.contains(el) || padH <= 0) return;
+    var over = el.getBoundingClientRect().bottom - (window.innerHeight - padH);
+    if (over > 0) window.scrollBy(0, Math.ceil(over) + 8);
+  }
+  function fmt(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+  /* plokštelė sukasi ir stulpeliai šokinėja tik tada, kai daina tikrai groja;
+     klases keičiam tik pasikeitus būsenai – kad silpna televizoriaus naršyklė be reikalo neperskaičiuotų stilių */
+  var uiPlaying = null, uiTime = '';
+  function nowUi(playing, t, dur) {
+    var d = document.getElementById('ytdock');
+    if (!d) return;
+    var b = HK.$('#yt-pp', d), f = HK.$('#yt-fill', d), tm = HK.$('#yt-time', d);
+    if (playing !== uiPlaying) {
+      uiPlaying = playing;
+      [HK.$('.vin', d), HK.$('.eqz', d), b].forEach(function (el) { if (el) { if (playing) el.classList.add('on'); else el.classList.remove('on'); } });
+      if (b) b.setAttribute('aria-label', playing ? 'Pauzė' : 'Groti');
+    }
+    if (f) f.style.width = (dur > 0 ? Math.min(100, t / dur * 100) : 0) + '%';
+    var txt = fmt(t) + (dur > 0 ? ' / ' + fmt(dur) : '');
+    if (tm && txt !== uiTime) { uiTime = txt; tm.textContent = txt; }
   }
   function setDock(mode, song, msg) {
     var d = dock();
@@ -85,21 +147,20 @@ window.HK = window.HK || {};
     d.song = song || null;
     d.setAttribute('aria-hidden', mode ? 'false' : 'true');
     if (mode) d.removeAttribute('inert'); else d.setAttribute('inert', '');
-    HK.$('#yt-title', d).textContent = song && /show/.test(mode) ? '„' + song.t + '“ – ' + song.a : '';
+    var show = /show/.test(mode || '');
+    HK.$('#yt-title', d).textContent = song && show ? '„' + song.t + '“' : '';
+    HK.$('#yt-art', d).textContent = song && show ? song.a : '';
+    HK.$('#yt-vid', d).setAttribute('aria-pressed', 'false');
     var m = HK.$('#yt-msg', d);
     m.textContent = msg || ''; m.hidden = !msg;
     document.body.classList.toggle('yt-open', !!mode);
+    pad();
     // jei žmogus spaudė vaizdą, fokusas liko „YouTube“ rėmelyje – grąžinam jį žaidimui, kad veiktų klaviatūra ir pultas
     if (!mode && d.contains(document.activeElement)) {
       try { document.activeElement.blur(); } catch (e) { /* */ }
       HK.focus(HK.view(), {preventScroll: true});
     }
   }
-  function ppLabel() {
-    var b = document.getElementById('yt-pp');
-    if (b && P && P.getPlayerState) b.textContent = P.getPlayerState() === 1 ? 'Pauzė' : 'Groti';
-  }
-
   function ensurePlayer() {
     if (pReady) return pReady;
     pReady = whenApi().then(function () {
@@ -114,7 +175,6 @@ window.HK = window.HK || {};
             onStateChange: function (e) {
               if (job && job.phase === 'wait' && e && e.data === 1) job.playEvt = true;
               if (job) tick();
-              ppLabel();
             },
             onError: function (e) { onErr(e ? e.data : 0); }
           }
@@ -171,7 +231,9 @@ window.HK = window.HK || {};
   }
   function go(j) {
     var v = j.ids[j.idx];
-    j.asked = Date.now(); j.phase = 'wait'; j.playEvt = false; j.help = null; j.lastT = -1;
+    j.asked = Date.now(); j.phase = 'wait'; j.playEvt = false; j.lastT = -1; j.heard = false; j.moved = 0;
+    if (j.kind === 'show' && j.help) setDock('show', j.song, ''); // kitas įrašas – vaizdą vėl slepiam
+    j.help = null;
     try {
       if (P.isMuted && P.isMuted()) P.unMute();
       if (loadedId === v) {
@@ -184,9 +246,31 @@ window.HK = window.HK || {};
     } catch (e) { fail(j, 'Grotuvas neatsako.'); }
   }
   function elapsed(j) { return j.acc + (j.run ? (Date.now() - j.t0) / 1000 : 0); }
+  /* Klausymas: rodom, kiek pagrota, ir stebim, ar daina tikrai skamba. Laikas eina pirmyn – skamba.
+     Jei po kelių sekundžių vis dar tylu arba laikas stovi, nors grotuvas sako „groja“ (taip būna per reklamą),
+     parodom tikrą grotuvą: ten galima paspausti ▶ arba praleisti reklamą. Kai daina pasigirsta – vėl slepiam. */
+  function showTick(j) {
+    if (!P || !P.getPlayerState || !j.asked) return;
+    var s = P.getPlayerState(), t = P.getCurrentTime ? (P.getCurrentTime() || 0) : 0, n = Date.now();
+    var dt = t - j.lastT;
+    if (s === 1 && j.lastT >= 0 && dt > 0.05 && dt < 3) { j.moved = n; j.heard = true; }
+    j.lastT = t;
+    nowUi(s === 1, t, P.getDuration ? P.getDuration() || 0 : 0);
+    if (j.help) {
+      if (n - j.moved < 800 && j.moved > j.helpAt) { j.help = null; setDock('show', j.song, ''); }
+      return;
+    }
+    if (!j.heard && n - j.asked > (s === 3 ? 9000 : 4500)) showHelp(j, s === 1 ? 'ad' : 'tap');
+    else if (j.heard && s === 1 && n - j.moved > 4000) showHelp(j, 'ad');
+  }
+  function showHelp(j, kind) {
+    j.help = kind; j.helpAt = Date.now();
+    setDock('show help', j.song, MSG[kind]);
+  }
   function tick() {
     var j = job;
     if (!j) { if (loop) { clearInterval(loop); loop = null; } return; }
+    if (j.kind === 'show') { showTick(j); return; }
     if (j.kind !== 'clip' || !P || !P.getPlayerState || j.phase === 'done') return;
     var s = P.getPlayerState(), t = P.getCurrentTime ? (P.getCurrentTime() || 0) : 0, n = Date.now();
     if (j.phase === 'wait') {
@@ -232,7 +316,7 @@ window.HK = window.HK || {};
   function fail(j, msg) {
     if (job !== j) return;
     job = null; loadedId = null;
-    if (j.kind === 'show') { setDock('show fail', j.song, msg + ' Spausk „Kitas įrašas“ ir įklijuok tinkamo įrašo nuorodą.'); return; }
+    if (j.kind === 'show') { setDock('show fail', j.song, msg + ' Spausk „Kitas įrašas“ ir įklijuok tinkamo įrašo nuorodą.'); nowUi(false, 0, 0); return; }
     if (j.help) setDock('');
     if (j.onerr) j.onerr(msg); else if (j.onend) j.onend('error');
   }
@@ -261,6 +345,8 @@ window.HK = window.HK || {};
     var st = o.start != null ? o.start : (override(s) && override(s).s != null ? override(s).s : 0);
     startJob({kind: 'show', song: s, start: st});
     setDock('show', s, '');
+    nowUi(false, st, 0);
+    keep(o.from || document.activeElement); // „iPhone“ Safari paspausto mygtuko nefokusuoja, todėl pirmiausia – o.from
   };
   Y.busy = function () { return !!job && job.kind === 'clip'; };
   Y.elapsed = function () { return job && job.kind === 'clip' && job.phase === 'play' ? elapsed(job) : 0; };
@@ -318,7 +404,7 @@ window.HK = window.HK || {};
     if (!b) return;
     e.preventDefault();
     var s = HK.byId[b.getAttribute('data-yt')];
-    if (s) Y.show(s);
+    if (s) Y.show(s, {from: b});
   });
 
   /* „YouTube“ žaidimai (patys žaidimai – audio.js ir modes.js, nes jie bendri su „Mano muzika“) */

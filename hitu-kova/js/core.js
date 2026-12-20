@@ -88,12 +88,16 @@ window.HK = window.HK || {};
   HK.byId = {};
   HK.SONGS.forEach(function (s) { HK.byId[s.id] = s; });
   HK.exactYear = function (s) { return s.y != null && !s.ya; };
+  /* Amžiaus etiketės („XXI a.“, „XX a.“) žaidime nerodomos – jos nieko nepasako. Tokios dainos be metų rodomos be laikotarpio,
+     o dec lieka tik paketams „Iki 2000“ / „Po 2000“ (HK.era). */
+  var CENTURY = {'XXI a.': 1, 'XX a.': 1};
+  HK.periodLabel = function (s) { return s.dec && !CENTURY[s.dec] ? s.dec : ''; };
   HK.yearLabel = function (s) {
-    if (s.y == null) return s.dec || '';
+    if (s.y == null) return HK.periodLabel(s);
     return (s.ya ? 'apie ' : '') + s.y + ' m.';
   };
   HK.decade = function (s) {
-    if (s.y == null) return s.dec || '';
+    if (s.y == null) return HK.periodLabel(s);
     var d = Math.floor(s.y / 10) * 10;
     return d + '-ieji';
   };
@@ -104,6 +108,28 @@ window.HK = window.HK || {};
     if (s.y != null) return s.y;
     return ERA[s.dec] || null;
   };
+
+  /* ---------- Plokštelė ----------
+   * Viena SVG plokštelė visam žaidimui: pradžios ekrane, spėjant ir grotuve. Sukam CSS transformacija – naršyklė ją suka
+   * vaizdo plokštės (GPU) lygmeniu ir neperpiešia kiekviename kadre (svarbu silpnoms televizorių naršyklėms).
+   * Be id ir clipPath, kad kelios plokštelės viename puslapyje viena kitai netrukdytų. Etiketė – trispalvė,
+   * du blizgesio lankai rodo, kad plokštelė sukasi. vinyl(on, klasė) – plokštelė su svirtele (.on – groja). */
+  HK.discSvg = function () {
+    var grooves = [138, 124, 110, 96, 82].map(function (r) { return '<circle cx="160" cy="160" r="' + r + '" fill="none" stroke="#2a332d" stroke-width="2"/>'; }).join('');
+    return '<svg class="disc" viewBox="0 0 320 320" aria-hidden="true" focusable="false"><circle cx="160" cy="160" r="150" fill="#101512"/>' + grooves +
+      '<path d="M60 90a120 120 0 0 1 60-45" stroke="#fff" stroke-opacity=".16" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+      '<path d="M260 230a120 120 0 0 1-60 45" stroke="#fff" stroke-opacity=".09" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="160" cy="160" r="56" fill="#006A44"/><path d="M107.7 140a56 56 0 0 1 104.6 0z" fill="#FDB913"/>' +
+      '<path d="M212.3 180a56 56 0 0 1-104.6 0z" fill="#C1272D"/><circle cx="160" cy="160" r="7" fill="#101512"/></svg>';
+  };
+  HK.vinyl = function (on, cls) {
+    return '<div class="vin' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" aria-hidden="true">' + HK.discSvg() +
+      '<svg class="arm" viewBox="0 0 60 200" aria-hidden="true" focusable="false"><circle cx="40" cy="18" r="15" fill="#4a554f"/>' +
+      '<circle cx="40" cy="18" r="6" fill="#d9e0dc"/><path d="M40 18v112l-16 38" stroke="#d9e0dc" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<rect x="10" y="160" width="24" height="20" rx="4" fill="#4a554f" transform="rotate(24 22 170)"/></svg></div>';
+  };
+  /* Žaidimo svetainė, kurioje dainos skamba (claude.ai to neleidžia) */
+  HK.SITE = 'https://muzikinis-zaidimas.getlumos.com/';
 
   /* ---------- Dainų paketai (vietoj sunkumo lygių) ---------- */
   HK.packOf = function (k) {

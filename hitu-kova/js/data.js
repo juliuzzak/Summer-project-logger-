@@ -488,7 +488,7 @@ HK.SONGS = [
   {id:'plaukiulaivu', yt:['rrEtxQ-86xI'], t:'Plaukiu laivu', a:'Adomas Vyšniauskas', y:2025, g:'pop', l:'lt', d:3},
   {id:'prisimink', yt:['JGToWxz8CNY'], t:'Prisimink', a:'Adomas Vyšniauskas', y:2024, g:'pop', l:'lt', d:3},
   {id:'prazys', yt:['L4bHy_sxP7c'], t:'Pražys', a:'Jauti ir Gabrielė Vilkickytė', y:2022, g:'rokas', l:'lt', d:3},
-  {id:'meileamzina', yt:['UbCoWLWnJRU'], t:'Meilė amžina', a:'Jauti ir Gamka', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
+  {id:'meileamzina', yt:['UbCoWLWnJRU'], t:'Meilė amžina', a:'Jauti ir Gamka', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3, e:'❤️∞', alb:'Meilė II'},
   {id:'kadakada', yt:['fIQbQfzCt1Q'], t:'Kada kada', a:'Biplan ir Gamka', y:null, dec:'XXI a.', g:'pop', l:'lt', d:3},
   {id:'flowcalle', yt:['DKFiZk8Wwr4'], t:'Flow calle', a:'Abii', y:null, dec:'XXI a.', g:'elektronika', l:'en', d:3},
   {id:'saknysnebevaikst', yt:['fAkM5UIkehI','BUQ7pZ5rN9k'], t:'Šaknys nebevaikšto', a:'Mėlyna', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
@@ -832,6 +832,35 @@ HK.SONGS = [
   {id:'handwriting', yt:['tIl-YvnSVdE'], t:'Handwriting', a:'Sheep Got Waxed', y:null, dec:'XXI a.', g:'dziazas', l:'inst', d:3},
   {id:'undercontrol', yt:['xizuPaa34vY','Ci3JT0O1cKA'], t:'Under Control', a:'Awakening Sun', y:null, dec:'XXI a.', g:'metalas', l:'en', d:3},
   {id:'inthecloudsofdus', yt:['TSdBpbsqb18'], t:'In the Clouds of Dust', a:'Awakening Sun', y:null, dec:'XXI a.', g:'metalas', l:'en', d:3},
+  // ---------- Dar kartą ieškoti atlikėjai (2026-12): naujesnės grupės; metai – iš „YouTube“ įkėlimo arba išleidimo datos ----------
+  // ya:true – apytiksliai metai (pagal tai, prieš kiek laiko įkelta); be y – metai dar nežinomi (bus patikslinta pagal „YouTube“ duomenis)
+  {id:'pozeme', yt:['VX0Penqvun4','4jYNz3wdjvw'], t:'Po žeme', a:'Gruodis', y:2020, g:'rokas', l:'lt', d:3, e:'⬇️🌍', alb:'Tūkstantis aušrų', f:'Daina iš 2020 m. mini albumo „Tūkstantis aušrų“.'},
+  {id:'jeimusunebebutu', yt:['zjrkaDPlcJY'], t:'Jei mūsų nebebūtų', a:'Gruodis', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3, e:'👫💨'},
+  {id:'pasprink', yt:['e97F4ZlPCiA'], t:'Pasprink', a:'Gruodis', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
+  {id:'tiemskuriesavesp', yt:['BTo2BC_HO3I'], t:'Tiems, kurie savęs pasigedo', a:'Gruodis', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3, e:'🔍👤'},
+  {id:'sfinksas', yt:['syDIy1leeO0'], t:'Sfinksas', a:'Gruodis', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3, e:'🦁🏜️'},
+  {id:'kaitucia', yt:['FzIXPWGiers'], t:'Kai tu čia', a:'Gruodis', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
+  {id:'vandenzmogis', yt:['K42WVGzizFU'], t:'Vandenžmogis', a:'FRIZZ', y:2024, g:'rokas', l:'lt', d:3, e:'💧👨'},
+  {id:'tamsidegaline', yt:['_D-p7yjw3IU'], t:'Tamsi degalinė', a:'FRIZZ', y:2023, g:'rokas', l:'lt', d:3, e:'🌑⛽'},
+  {id:'buciuojusaubatus', yt:['o6rnTlyAVJc'], t:'Bučiuoju sau batus', a:'FRIZZ', y:2025, ya:true, g:'rokas', l:'lt', d:3, e:'💋👟'},
+  {id:'moteris', yt:['mKjXvrVZHfM'], t:'Moteris', a:'FRIZZ', y:2023, g:'rokas', l:'lt', d:3, e:'👩'},
+  {id:'operatorius', yt:['lusm64SWFwo'], t:'Operatorius', a:'ORAI', y:2021, g:'rokas', l:'lt', d:3, e:'☎️🎧'},
+  {id:'vabalastinkle', yt:['Ty978epCa_Q'], t:'Vabalas tinkle', a:'ORAI', y:2021, g:'rokas', l:'lt', d:3, e:'🐞🕸️'},
+  {id:'liekamvieni', yt:['j-R2FO-WwZs'], t:'Liekam vieni', a:'ORAI', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3, e:'🌃👤'},
+  {id:'tvanas', yt:['P4Qthlfow7A','vneA1if8mXs'], t:'Tvanas', a:'dadcap', y:2023, g:'rokas', l:'lt', d:3, e:'🌊🌧️'},
+  {id:'taunauja', yt:['mz3AtkVSMJQ'], t:'Tau nauja', a:'dadcap', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
+  {id:'pseudo', yt:['xakXfR-ayyo'], t:'Pseudo', a:'dadcap', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
+  {id:'kauke2', yt:['j1Jh1GZ8GWE'], t:'Kaukė 2', a:'dadcap ir Akli', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3, e:'🎭2️⃣'},
+  {id:'norules', yt:['2fvDd4NenGA'], t:'No rules', a:'thelastsunday ir Jausmė', y:null, dec:'XXI a.', d:3, e:'🚫📏'},
+  {id:'pavirsiai', yt:['Z0hFrZp9hWA'], t:'Paviršiai', a:'Jauti', y:null, dec:'XXI a.', g:'rokas', l:'lt', d:3},
+  {id:'kursiai', yt:['VFeK25kLZ0k'], t:'Kuršiai', a:'EXEM', y:1996, g:'elektronika', d:3, e:'⛵🌊', alb:'Atlanta', f:'Daina iš 1996 m. albumo „Atlanta“, kuriame gausu lietuvių liaudies motyvų.'},
+  {id:'vilnijavilnia', yt:['qOS4Sud1mhk'], t:'Vilnija Vilnia', a:'Migluma', y:null, dec:'XXI a.', g:'elektronika', d:3},
+  {id:'canustay', yt:['WpUg60lexHw'], t:'Can U Stay', a:'Migluma', y:null, dec:'XXI a.', g:'elektronika', d:3, alb:'Moth'},
+  {id:'chrysalis', yt:['IIpYZePe5zI'], t:'Chrysalis', a:'Migluma', y:null, dec:'XXI a.', g:'elektronika', d:3, e:'🐛🦋', alb:'Moth'},
+  {id:'notthetype', yt:['SkqK4CxVKJQ'], t:'Not The Type', a:'Migluma', y:null, dec:'XXI a.', g:'elektronika', d:3},
+  {id:'letai', yt:['dVcJzXgH7TE','yGfe05kx0dc'], t:'Lėtai', a:'Omerta', y:null, dec:'XXI a.', g:'hiphopas', l:'lt', d:3, e:'🐢'},
+  {id:'kaipbus', yt:['OZ7PGvUBTmg'], t:'Kaip bus?', a:'Mīškas', y:null, dec:'XXI a.', l:'lt', d:3, e:'🔮❓'},
+  {id:'beprociaibalandz', yt:['VLEz_T5hTcA'], t:'Bepročiai balandžiai', a:'D.I.K.V.A.Š.', y:2020, l:'lt', d:3, e:'🤪🕊️', alb:'Jautis už ragų'},
   // ---------- Kalėdinės (p:['kaledos'] – skamba tik pasirinkus paketą „Kalėdinės“) ----------
   {id:'kaledosistinka', yt:['VNIHnKdNcKU'], t:'Kalėdos ištinka', a:'Justinas Jarutis', y:null, dec:'XXI a.', g:'pop', l:'lt', d:3, p:['kaledos']},
   {id:'ciairdabar', yt:['hncGVvLxql4'], t:'Čia ir dabar', a:'Rūta Ščiogolevaitė', y:null, dec:'XXI a.', g:'pop', l:'lt', d:3, p:['kaledos']},
@@ -854,7 +883,9 @@ HK.AFX = {
   'Pikaso': ['Grupė išgarsėjo 2000 m. pirmuoju hitu „Saulė“, o debiutinio albumo parduota daugiau nei 20 000 kopijų.'],
   'Marijonas Mikutavičius': ['Atlikėjas parašė ir 2011 m. Europos krepšinio čempionato dainą „Celebrate Basketball“.'],
   'Justinas Jarutis ir Jessica Shy': ['Duetas koncertavo Šv. Kotrynos bažnyčioje – bilietai išparduoti per dieną.'],
-  'Šeškės': ['Grupė anksčiau vadinosi „69 Danguje“.']
+  'Šeškės': ['Grupė anksčiau vadinosi „69 Danguje“.'],
+  'FRIZZ': ['Keturių narių grupė iš Alytaus, kartu groja nuo 2022 m.', 'Debiutinis grupės albumas – „Kramtyk gumą!“.'],
+  'EXEM': ['Elektroninės muzikos grupę 1992 m. Klaipėdoje įkūrė Mindaugas „Cross“ Kazakevičius ir Matas Petrikas.']
 };
 
 /* Rankomis sudaryti viktorinos klausimai: q – klausimas, a – teisingas atsakymas, o – klaidingi, f – paaiškinimas, id – su kuria daina susijęs (pagal jį klausimas atrenkamas į paketą) */

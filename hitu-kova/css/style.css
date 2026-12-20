@@ -364,29 +364,71 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .eqz.on i { animation: eq .8s ease-in-out infinite alternate; }
 .eqz i:nth-child(2) { animation-delay: .15s; } .eqz i:nth-child(3) { animation-delay: .3s; } .eqz i:nth-child(4) { animation-delay: .1s; } .eqz i:nth-child(5) { animation-delay: .25s; }
 
-/* ---------- „YouTube“ grotuvas ----------
-   Paslėptas grotuvas stovi už ekrano ribų (ne display:none – tada naršyklės jo neįkelia ir negroja).
-   Matomas – mažas langelis dešinėje apačioje; telefone – per visą plotį apačioje. */
+/* ---------- Plokštelė ----------
+   Sukasi tik tada, kai daina tikrai skamba (.on); svirtelė tada nusileidžia ant plokštelės. */
+.vin { position: relative; flex: none; width: 9rem; height: 9rem; }
+.vin .disc { display: block; width: 100%; height: 100%; }
+.vin.on .disc { animation: spin 1.9s linear infinite; will-change: transform; }
+.vin .arm { position: absolute; top: -7%; right: -11%; width: 24%; height: 70%; overflow: visible; transform-origin: 67% 9%; transform: rotate(-20deg); transition: transform .6s ease; }
+.vin.on .arm { transform: rotate(0deg); }
+.vin.sm { width: 3.6rem; height: 3.6rem; }
+.vin.sm .arm { display: none; }
+.vin-play { position: relative; width: 12rem; height: 12rem; }
+.vin-play .vin { width: 100%; height: 100%; }
+.vin-play .playbtn { position: absolute; left: 50%; top: 50%; width: 5rem; height: 5rem; margin: -2.5rem 0 0 -2.5rem; }
+.vin-play .playbtn span { border-top-width: .9rem; border-bottom-width: .9rem; border-left-width: 1.45rem; margin-left: .3rem; }
+.vin-play .playbtn.on span { width: 1.3rem; height: 1.3rem; }
+
+/* ---------- Grotuvas be vaizdo ----------
+   Dainos klausomasi su besisukančia plokštele, o tikras „YouTube“ grotuvas stovi už ekrano ribų (ne display:none –
+   tada naršyklės jo neįkelia ir negroja). Jis parodomas tik reikalui esant: paspausti ▶, praleisti reklamą arba mygtuku „Vaizdas“.
+   Kortelė – dešinėje apačioje; telefone – per visą plotį apačioje. */
 #ytdock { position: fixed; left: -10000px; top: 0; width: 480px; z-index: 50; }
-#ytdock.on { left: auto; top: auto; right: 1rem; bottom: 1rem; width: 26rem; max-width: calc(100vw - 2rem); padding: .5rem;
-  border-radius: 18px; border: 3px solid var(--ink); background: var(--card); box-shadow: 0 6px 0 var(--shadow); }
-.yt-bar { display: none; align-items: center; gap: .35rem; margin-bottom: .45rem; }
-#ytdock.on .yt-bar { display: flex; }
-.yt-title { flex: 1; font-weight: 800; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: .2rem; }
-.yt-b { display: none; align-items: center; justify-content: center; min-height: 2.5rem; min-width: 2.5rem; padding: .2rem .7rem; border-radius: 999px;
-  border: 2px solid var(--ink); background: var(--card); font-weight: 800; font-size: .8rem; cursor: pointer; white-space: nowrap; }
-.yt-b.x { display: inline-flex; padding: 0; font-size: 1.25rem; margin-left: auto; }
-#ytdock.show #yt-pp, #ytdock.show #yt-change, #ytdock.blur #yt-unblur { display: inline-flex; }
-#ytdock.fail #yt-pp { display: none; }
-.yt-box { position: relative; width: 100%; padding-top: 56.25%; border-radius: 10px; overflow: hidden; background: #000; }
+#ytdock.on { left: auto; top: auto; right: 1rem; bottom: 1rem; width: 25rem; max-width: calc(100vw - 2rem); padding: .7rem;
+  border-radius: 20px; border: 3px solid var(--ink); background: var(--card); box-shadow: 0 6px 0 var(--shadow); }
+.yt-now { display: none; }
+#ytdock.show .yt-now { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .85rem; }
+.yt-now .vin { flex: none; width: 6rem; height: 6rem; margin-right: .6rem; }
+.yt-info { flex: 1; min-width: 0; display: grid; gap: .32rem; }
+.yt-title { margin: 0; font: 800 1rem/1.2 var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-art { margin: 0; color: var(--mute); font-weight: 800; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-prog { height: .65rem; border-radius: 999px; background: var(--card2); border: 2px solid var(--ink); overflow: hidden; cursor: pointer; }
+.yt-prog i { display: block; height: 100%; width: 0; background: var(--acc); }
+.yt-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.yt-time { font-weight: 800; font-size: .8rem; color: var(--mute); }
+.yt-row .eqz { height: 1.1rem; gap: .2rem; }
+.yt-row .eqz i { width: .32rem; background: var(--pri); }
+/* valdymas – atskira eilutė per visą kortelės plotį (order: × vizualiai viršuje, bet DOM'e – paskutinis, todėl Tab ir pultas pirma pasiekia ⏸) */
+.yt-ctl { order: 2; flex: 0 0 100%; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.yt-now > .yt-b.x { order: 1; align-self: flex-start; flex: none; }
+#yt-change { margin-left: auto; }
+#ytdock.fail #yt-change { margin-left: 0; }
+.yt-bar { display: none; align-items: center; justify-content: flex-end; gap: .35rem; margin-bottom: .45rem; }
+#ytdock.on:not(.show) .yt-bar { display: flex; }
+.yt-b { display: inline-flex; align-items: center; justify-content: center; min-height: 2.5rem; min-width: 2.5rem; padding: .2rem .75rem; border-radius: 999px;
+  border: 2px solid var(--ink); background: var(--card); color: var(--ink); font-weight: 800; font-size: .8rem; cursor: pointer; white-space: nowrap; }
+.yt-b.x { padding: 0; font-size: 1.25rem; }
+.yt-b[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+#yt-unblur { display: none; }
+#ytdock.blur #yt-unblur { display: inline-flex; }
+#ytdock.fail #yt-pp, #ytdock.fail #yt-vid, #ytdock.fail .yt-prog, #ytdock.fail .yt-row { display: none; }
+.playbtn.pz { width: 2.9rem; height: 2.9rem; border-width: 2px; box-shadow: 0 3px 0 var(--shadow); flex: none; }
+.playbtn.pz span { border-top-width: .55rem; border-bottom-width: .55rem; border-left-width: .85rem; margin-left: .22rem; }
+.playbtn.pz.on span { width: .95rem; height: 1rem; border: 0; border-left: .32rem solid var(--pri-ink); border-right: .32rem solid var(--pri-ink); background: none; border-radius: 0; margin: 0; }
+.yt-box { position: relative; width: 100%; padding-top: 56.25%; border-radius: 12px; overflow: hidden; background: #000; }
 .yt-box iframe, .yt-box > div { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+#ytdock.show .yt-box { margin-top: .65rem; }
+#ytdock.show:not(.help):not(.vid) .yt-box, #ytdock.fail .yt-box { position: absolute; left: -10000px; top: 0; width: 320px; margin: 0; }
 #ytdock.blur .yt-box iframe { filter: blur(16px); }
-#ytdock.fail .yt-box { display: none; }
-.yt-msg { margin: .45rem .2rem 0; font-weight: 700; font-size: .88rem; }
+.yt-msg { margin: .55rem .2rem .2rem; font-weight: 700; font-size: .88rem; }
 @media (max-width: 560px) {
   #ytdock.on { left: .5rem; right: .5rem; bottom: .5rem; width: auto; max-width: none; }
-  body.yt-open main#view { padding-bottom: 19rem; }
+  .yt-now .vin { width: 4.8rem; height: 4.8rem; }
 }
+/* Grotuvas uždengia ekrano apačią: tiek pat vietos paliekam puslapio gale, o pranešimą keliam virš jo.
+   --dockh pamatuoja yt.js; pirmoji eilutė – senoms naršyklėms be CSS kintamųjų. */
+body.yt-open main#view { padding-bottom: 12rem; padding-bottom: calc(var(--dockh, 11rem) + 1rem); }
+body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); }
 .m-listen .ico { background: linear-gradient(#FDB913 0, #FDB913 33%, #006A44 33%, #006A44 66%, #C1272D 66%); color: #fff; }
 .song-list .listen-b { min-height: 2.6rem; padding: .3rem .75rem; font-size: .85rem; flex: none; }
 .duel-mid .eqz { justify-content: center; height: 2rem; margin: .35rem 0 0; }

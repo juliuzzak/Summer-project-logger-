@@ -528,7 +528,7 @@ window.HK = window.HK || {};
     function askHtml() {
       var stage = '';
       if (src === 'songs') {
-        stage = '<div class="ph-stage"><div class="eqz' + (phase === 'q' ? ' on' : '') + '" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
+        stage = '<div class="ph-stage">' + HK.vinyl(phase === 'q', 'sm') + '<div class="eqz' + (phase === 'q' ? ' on' : '') + '" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
           '<p>' + (phase === 'q' ? 'Klausykitės ir spauskite telefonuose!' : 'Daina tuoj prasidės…') + '</p></div>';
       }
       return head(false) + stage + optsHtml(false) + whoHtml() +
