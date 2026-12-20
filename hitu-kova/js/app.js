@@ -450,7 +450,7 @@ window.HK = window.HK || {};
         return '<li><span class="yr">' + esc(s.y || HK.periodLabel(s)) + '</span><div><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span>' +
           '<small>' + tags.map(esc).join(' · ') + '</small></div>' +
           (ytOn() ? '<button type="button" class="btn ghost listen-b" data-yt="' + esc(s.id) + '" aria-label="Klausyti: ' + esc(s.t) + '">▶ Klausyti</button>' :
-            '<a href="' + HK.ytUrl(s) + '" target="_blank" rel="noopener" aria-label="Klausyti „YouTube“">Klausyti</a>') + '</li>';
+            '<a href="' + HK.ytWatch(s) + '" target="_blank" rel="noopener" aria-label="Klausyti „YouTube“">Klausyti</a>') + '</li>';
       }).join('') + '</ul>';
     }
     return {

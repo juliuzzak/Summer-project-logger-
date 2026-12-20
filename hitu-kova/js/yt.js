@@ -195,6 +195,13 @@ window.HK = window.HK || {};
     return out;
   };
   Y.songs = function (packs) { return HK.pool(packs).filter(function (s) { return Y.ids(s).length > 0; }); };
+  /* Nuoroda tiesiai į pasirinktą dainos įrašą (žmogaus įklijuotą arba geriausią iš duomenų bazės);
+     paieška – tik jei dainai įrašo dar nėra */
+  HK.ytWatch = function (s) {
+    var o = override(s), v = Y.ids(s)[0];
+    if (!v) return HK.ytUrl(s);
+    return 'https://www.youtube.com/watch?v=' + v + (o && o.v === v && o.s ? '&t=' + o.s + 's' : '');
+  };
   /* Nuo kur groti klipą: žmogaus nurodytas laikas ar dainos „ys“ (tiksliai ten), o kitaip – atsitiktinė vieta tarp 35 ir 75 s
      (ten jau skamba daina, ne įžanga). Vis kita vieta – kad ta pati daina nebūtų atpažįstama iš to paties gabalėlio. */
   Y.clipStart = function (s, kind) {
@@ -396,7 +403,7 @@ window.HK = window.HK || {};
   /* „Klausyti“ mygtukas po dainos; be „YouTube“ – kaip anksčiau, nuorodos */
   HK.listenHtml = function (s) {
     if (Y.possible() && Y.ids(s).length) return '<p class="links"><button type="button" class="btn" data-yt="' + esc(s.id) + '">▶ Klausyti dainos</button></p>';
-    return '<p class="links"><a href="' + HK.ytUrl(s) + '" target="_blank" rel="noopener">Klausyti „YouTube“</a>' +
+    return '<p class="links"><a href="' + HK.ytWatch(s) + '" target="_blank" rel="noopener">Klausyti „YouTube“</a>' +
       '<a href="' + HK.spUrl(s) + '" target="_blank" rel="noopener">„Spotify“</a></p>';
   };
   document.addEventListener('click', function (e) {

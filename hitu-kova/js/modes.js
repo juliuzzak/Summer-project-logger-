@@ -71,7 +71,7 @@ window.HK = window.HK || {};
     year: function (s, rnd) {
       if (!HK.exactYear(s)) return null;
       var offs = HK.shuffle([-7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7], rnd), w = [];
-      offs.forEach(function (d) { var y = s.y + d; if (w.length < 3 && y <= 2026 && y >= 1970) w.push(y + ' m.'); });
+      offs.forEach(function (d) { var y = s.y + d; if (w.length < 3 && y <= 2026 && y >= 1900) w.push(y + ' m.'); });
       var n = '„' + s.t + '“ (' + s.a + ')';
       var q = s.ev ? pick(rnd, ['Kuriais metais Lietuvai Eurovizijoje atstovavo ' + n + '?', 'Kurių metų Eurovizijoje skambėjo ' + n + '?']) :
         pick(rnd, ['Kuriais metais pasirodė daina ' + n + '?', 'Kada išleista daina ' + n + '?', 'Kurių metų daina ' + n + '?']);
