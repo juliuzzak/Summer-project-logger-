@@ -581,7 +581,8 @@ window.HK = window.HK || {};
     var solo = match.solo();
     var deck = HK.freshSongs(HK.pool(opts.packs).filter(HK.exactYear)).reverse(); // kortos imamos nuo galo
     var line = [deck.pop()];
-    var goal = opts.goal || 10, lives = 3;
+    // mažame pakete (pvz. 5 kalėdinės dainos) tikslas negali būti didesnis už dainų, kurias galima sudėti, skaičių
+    var goal = Math.max(1, Math.min(opts.goal || 10, deck.length)), lives = 3;
     var turns = solo ? Infinity : (opts.rounds || 5) * match.players.length;
     var t = 0, card = null, st = null, root = null;
 
@@ -629,7 +630,7 @@ window.HK = window.HK || {};
     function next() {
       t++;
       var p = match.players[0];
-      if (solo && (lives <= 0 || p.score >= goal || !deck.length)) { HK.finish({mode: 'timeline', match: match, opts: opts, won: p.score >= goal}); return; }
+      if (solo && (lives <= 0 || p.score >= goal || !deck.length)) { HK.finish({mode: 'timeline', match: match, opts: opts, won: p.score >= goal, out: lives > 0 && p.score < goal}); return; }
       if (!solo && (t >= turns || !deck.length)) { HK.finish({mode: 'timeline', match: match, opts: opts}); return; }
       match.next();
       start();

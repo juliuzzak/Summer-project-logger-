@@ -315,7 +315,7 @@ window.HK = window.HK || {};
         var head;
         if (solo) {
           var p = rank[0];
-          var line = res.mode === 'timeline' ? (res.won ? 'Juosta sudėta! Puiku.' : 'Gyvybės baigėsi.') :
+          var line = res.mode === 'timeline' ? (res.won ? 'Juosta sudėta! Puiku.' : res.out ? 'Pakete baigėsi dainos su metais.' : 'Gyvybės baigėsi.') :
             p.right + ' ' + HK.plural(p.right, 'teisingas', 'teisingi', 'teisingų') + ' · ' + p.wrong + ' ' + HK.plural(p.wrong, 'klaida', 'klaidos', 'klaidų');
           head = '<p class="kicker">' + HK.modeName(res.mode) + ' · ' + esc(detail) + '</p><h1 class="big-score">' + p.score + ' <span>' + unit + '</span></h1>' +
             '<p>' + line + '</p>' + (newBest ? '<p class="newbest">Naujas asmeninis rekordas!</p>' : '');
