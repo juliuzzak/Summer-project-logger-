@@ -5,7 +5,7 @@ On your own website the game plays the songs from YouTube **inside the game**. N
 
 You need:
 
-- SSH access to the server, with `sudo`.
+- A server, with SSH access and `sudo`: the free Oracle VM that runs kainuseklys, or a new free one ([Appendix D](#appendix-d-a-new-free-oracle-vm) shows how to create it).
 - Access to the DNS settings of getlumos.com: the place where `kainuseklys` is set up.
 - About 20–30 minutes.
 
@@ -520,14 +520,110 @@ muzikinis-zaidimas.getlumos.com {
 }
 ```
 
-## Appendix D: only for a NEW VM, opening ports 80 and 443
+## Appendix D: a new free Oracle VM
 
-On the existing server these ports are already open if kainuseklys works over http and https. Check from your computer: `curl -sI http://kainuseklys.getlumos.com | head -n 1`.
+Use this only if you want the game on a machine of its own. You don't have to: the game needs very little (Nginx and a 21 MB Python program), so the VM that runs kainuseklys is usually enough. Check it there first:
+
+```bash
+free -h
+uptime
+nproc
+```
+
+- **`free -h`**: the `available` column is the memory still free for new programs. 100 MB is plenty for this game.
+- **`uptime`** ends with three *load averages*, for the last 1, 5 and 15 minutes: how many tasks were running or waiting for the CPU, on average.
+- **`nproc`** prints the number of CPUs. A load average well below it means the machine is mostly idle.
+
+A second machine still has real advantages: the game cannot slow kainuseklys down, and if one VM breaks or is stopped, the other site keeps working.
+
+### D1. What is free (checked in December 2026)
+
+| Resource | Always Free amount |
+|---|---|
+| AMD VM, shape `VM.Standard.E2.1.Micro` | up to 2 VMs with 1 GB of memory each. Enough for this game. |
+| Arm VM, shape `VM.Standard.A1.Flex` | 2 OCPUs and 12 GB of memory **in total** for all your Arm VMs (1,500 OCPU hours and 9,000 GB hours a month). In mid-2026 Oracle halved this from 4 OCPUs and 24 GB without announcing it. |
+| Disk | 200 GB in total. Every VM's boot disk takes about 47–50 GB of it. |
+| Region | only your *home region*, the one chosen when the account was created |
+
+- **See what kainuseklys already uses:** ☰ menu → **Compute** → **Instances**, then the **Shape** column.
+  - An Arm VM with 2 OCPUs and 12 GB means the Arm allowance is used up, so take a Micro.
+  - A Micro means you can still create the second Micro, or an Arm VM.
+- **Idle VMs can be stopped.** Oracle may stop an Always Free VM that has been idle for 7 days.
+  - "Idle" means that 95 % of the time it used less than 20 % of its CPU. For Arm VMs, network and memory use are counted too.
+  - A game server waits between parties, so this can happen to it. A busier machine like the kainuseklys VM is safer.
+  - Oracle sends an email first. A stopped VM keeps its files and can be started again: Instances → the VM → **Start**.
+  - Accounts upgraded to *Pay As You Go* are reported to be exempt, but Oracle's documentation does not say so. Such an account needs a payment card, and anything above the free amounts is charged.
+- These rules change (the Arm cut came without notice). Oracle's [Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/FreeTier/resourceref.htm) page has the current ones.
+
+### D2. Create the VM in the Oracle console
+
+1. **Sign in.** On oracle.com, press the person icon at the top right → **Sign in to Cloud**, or open https://cloud.oracle.com directly.
+   - First comes the **Cloud Account Name**: the *tenancy*, the name you chose when signing up. Oracle's welcome email has it.
+   - Then your user name and password.
+2. ☰ (top left) → **Compute** → **Instances** → **Create instance**.
+   - The region at the top right must be your home region. Always Free VMs exist only there.
+3. **Name:** `muzikinis-zaidimas`. **Placement:** keep the default.
+4. **Image and shape:**
+   - **Change image** → **Ubuntu** → **Canonical Ubuntu 24.04**. This guide is written for Ubuntu.
+   - **Change shape**, then one of:
+     - **Specialty and previous generation** → `VM.Standard.E2.1.Micro`;
+     - **Ampere** → `VM.Standard.A1.Flex` with 1 OCPU and 6 GB of memory. That leaves the rest of the Arm allowance for another VM. If the console then says the image does not fit the shape, choose Ubuntu 24.04 again: it offers the Arm (`aarch64`) build.
+   - The shape must carry the label **Always Free-eligible**. Without it, the VM costs money.
+5. **Networking:**
+   - Choose the virtual cloud network (*VCN*) and the **public** subnet that kainuseklys uses, or let the console create new ones.
+   - **Automatically assign public IPv4 address** must be on.
+   - If you reuse kainuseklys's network, its firewall rules for ports 80 and 443 probably exist already (step 1 of D4).
+6. **Add SSH keys:**
+   - **Generate a key pair for me** → **Download private key**.
+   - Keep that file safe and private: whoever has it can log in to the VM, and Oracle keeps no copy. Lose it and you can't log in.
+   - If you already have a key, for example the one for kainuseklys, choose **Upload public key files (.pub)** or **Paste public keys** instead. Only the *public* half ever leaves your computer.
+7. **Boot volume:** keep the default size.
+8. **Create.**
+   - The state turns from *Provisioning* to **Running** in a minute or two.
+   - Copy the **Public IP address** from the instance page.
+
+**Out of host capacity** means Oracle has no free Arm hardware left there right now. It is common, and it is not your mistake. Try another availability domain (under *Placement*), a smaller shape, the Micro shape, or try again later.
+
+### D3. Log in with SSH
+
+On your own computer (Terminal on macOS or Linux, PowerShell on Windows):
+
+```bash
+chmod 600 ~/Downloads/ssh-key-*.key
+ssh -i ~/Downloads/ssh-key-*.key ubuntu@PUBLIC_IP
+```
+
+- **`chmod 600`** lets only you read and write the key file.
+  - The three digits are owner / group / everyone else; 6 = read + write, 0 = nothing.
+  - `ssh` refuses a private key that other users could read.
+  - Skip this line on Windows. If ssh there complains about the key's permissions, move the key into `C:\Users\<you>\.ssh`.
+- **`ssh -i <key> ubuntu@PUBLIC_IP`** logs in as the user `ubuntu`. That is the default user on Oracle's Ubuntu images; on Oracle Linux it is `opc`.
+  - `-i` (*identity*) proves who you are with the key instead of a password.
+  - `ssh-key-*.key`: the `*` matches the date in the downloaded file's name. If you downloaded several keys, type the full name.
+- The first time, ssh asks `Are you sure you want to continue connecting (yes/no)?`. Type `yes`.
+  - ssh saves the server's fingerprint in `~/.ssh/known_hosts` and warns you loudly if it ever changes. That protects you from a machine pretending to be your server.
+
+Then, on the VM:
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y nginx
+```
+
+- **`apt update`** refreshes the list of available packages. **`apt upgrade -y`** installs the updates, security fixes included.
+  - `&&` runs the second command only if the first one succeeded.
+  - On a Micro VM this takes several minutes: it has 1 GB of memory and a small CPU.
+- **`apt install -y nginx`** installs the web server. It starts at once and at every boot.
+
+### D4. Open ports 80 and 443
+
+On the kainuseklys server these ports are already open if kainuseklys works over http and https. Check from your computer: `curl -sI http://kainuseklys.getlumos.com | head -n 1`.
 
 A fresh Oracle VM blocks web traffic **twice**, and both layers must be opened:
 
 1. **Oracle's cloud firewall** (in the web console):
    - Go to Networking → Virtual cloud networks → your VCN → the subnet → Security Lists → Default Security List → **Add Ingress Rules**.
+     Shortcut: on the VM's page, click the name of its subnet. The console's menus move around now and then; the names stay the same.
    - Set Source CIDR `0.0.0.0/0` (everyone), IP protocol TCP, destination port `80`. Add the same again for `443`.
 2. **The firewall inside the VM.** Oracle's Ubuntu images block everything except SSH:
 
@@ -552,6 +648,16 @@ A fresh Oracle VM blocks web traffic **twice**, and both layers must be opened:
 
    On Oracle Linux the firewall is firewalld instead: `sudo firewall-cmd --permanent --add-service=http --add-service=https && sudo firewall-cmd --reload`.
 
+### D5. Go on with the normal steps
+
+- **Step 1** now shows `nginx` on `:80`.
+- **Step 2 (DNS):** the A record gets **this VM's public IP**, not kainuseklys's. No CNAME to kainuseklys either: that would send visitors to the old VM.
+- **Steps 3, 4 and 4b** as written.
+- **Step 5:** certbot is not installed yet on a new VM. Install it with `sudo apt install -y certbot python3-certbot-nginx`, then go on as written.
+- **Step 6** as written.
+
+If the public IP ever changes (for example when the VM is deleted and created again), only the DNS A record needs the new address.
+
 ---
 
 ## Troubleshooting
@@ -562,9 +668,9 @@ A fresh Oracle VM blocks web traffic **twice**, and both layers must be opened:
 | `nginx -t`: `could not build server_names_hash, you should increase server_names_hash_bucket_size` | The site name is longer than Nginx's default slot size | In `/etc/nginx/nginx.conf`, inside `http { … }`, add or uncomment `server_names_hash_bucket_size 64;` |
 | `nginx -t`: `duplicate listen options for [::]:443` (after certbot) | Two sites both say `ipv6only=on` | Remove `ipv6only=on` from the newer `listen [::]:443 …` line |
 | The new name shows kainuseklys or "Welcome to nginx!" | The request reached Nginx, but no server block claimed the name | Check the link (`ls -l /etc/nginx/sites-enabled/`) and the spelling of `server_name`, then `sudo nginx -t && sudo systemctl reload nginx`. `sudo nginx -T` prints the full config Nginx is actually using. |
-| Works on the server with `127.0.0.1`, but not from outside (`curl: (7) Failed to connect`, or the browser times out) | Something between the internet and Nginx blocks it | DNS (`dig +short …`), then the firewalls ([Appendix D](#appendix-d-only-for-a-new-vm-opening-ports-80-and-443)) |
+| Works on the server with `127.0.0.1`, but not from outside (`curl: (7) Failed to connect`, or the browser times out) | Something between the internet and Nginx blocks it | DNS (`dig +short …`), then the firewalls ([Appendix D4](#d4-open-ports-80-and-443)) |
 | certbot: `DNS problem: NXDOMAIN` | The name does not exist in DNS yet | Step 2; wait, then `dig +short …` |
-| certbot: `Timeout during connect (likely firewall problem)` | Let's Encrypt could not reach port 80 | Appendix D. With Cloudflare: make the record "DNS only". |
+| certbot: `Timeout during connect (likely firewall problem)` | Let's Encrypt could not reach port 80 | [Appendix D4](#d4-open-ports-80-and-443). With Cloudflare: make the record "DNS only". |
 | `403 Forbidden` for everything | Nginx cannot read the files | `namei -l /var/www/muzikinis-zaidimas/index.html` shows permissions of every folder on the way. Re-run deploy.sh. Oracle Linux (SELinux): `sudo restorecon -Rv /var/www/muzikinis-zaidimas` |
 | Players still see the old version after an update | Their browser kept the old page | Refresh (on a computer Ctrl+F5). Check the stamp: `grep -o 'v=[0-9a-f]*' /var/www/muzikinis-zaidimas/index.html \| sort -u` should show the new commit. |
 | No **Klausyk ir spėk** card on the home screen | YouTube's player script did not load | An ad blocker or a network that blocks youtube.com; the page was opened as a file or with `?yt=0`. The browser console (F12) tells which. |
