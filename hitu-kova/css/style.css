@@ -101,7 +101,7 @@ main#view { max-width: 1240px; margin: 0 auto; padding: 1.1rem 1rem 3rem; }
 .mode span { color: var(--mute); font-size: .95rem; }
 .mode em { font-style: normal; font-weight: 800; font-size: .8rem; justify-self: start; padding: .1rem .6rem; border-radius: 999px; background: var(--card2); border: 2px solid var(--line); }
 .mode .ico { width: 2.6rem; height: 2.6rem; padding: .45rem; border-radius: 14px; background: var(--bg); border: 2px solid var(--ink); }
-.m-trivia .ico { background: #FDB913; color: #102A1E; } .m-clue .ico { background: #F7E6A6; color: #102A1E; }
+.m-trivia .ico, .m-y-short .ico { background: #FDB913; color: #102A1E; } .m-clue .ico { background: #F7E6A6; color: #102A1E; }
 .m-timeline .ico { background: #006A44; color: #fff; } .m-duel .ico { background: #C1272D; color: #fff; }
 .m-party .ico { background: #2F6FE4; color: #fff; } .m-music .ico { background: #102A1E; color: #FDB913; }
 .home-links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }

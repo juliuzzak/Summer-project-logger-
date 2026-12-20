@@ -5,7 +5,7 @@ A party and solo game built on Lithuanian hits. It mixes ideas from four games:
 | Source game | What Hitų kova takes from it |
 |---|---|
 | **Muzikinis žaidimas** (LRT, 2016–17) | Teams competing in a studio-style show: **Kova telefonais** (friends answer on their phones, like Kahoot), **Vakarėlis** (party) and the competitive modes |
-| **Songless / Heardle** | A clip that grows longer after each wrong guess: **Trumpiausias klipas** (songs from YouTube on the website, or your own MP3s) |
+| **Songless / Heardle** | A clip that grows longer after each wrong guess: **Dainos gabalėlis** (half a second of a hit from YouTube, on the website) and **Trumpiausias klipas** (your own MP3s) |
 | **Bandle** | Layers that are revealed one by one, six tries, a shareable result grid: **Atspėk dainą** and **Dienos daina** |
 | **SongTrivia** | 4-option questions: in **Viktorina**, **Greitas raundas** and **Kova telefonais** speed gives extra points; in **Dvikova** and **Muzikinė dvikova** the first right answer wins |
 
@@ -19,13 +19,13 @@ Where it runs:
 | Mode | Players | How it works |
 |---|---|---|
 | **Kova telefonais** (phone battle, own website only) | 2–4 phones + a big screen | The TV or computer shows a QR code and a 4-letter room code. Friends scan it (or open the site and type the code) and answer on their phones. The big screen plays the song or shows the question. Choose **Dainas iš klausos** (songs from YouTube, guess the title), **Viktoriną** (trivia) or **Laiko juostą** (turns go round the phones, see below). Quiz: 5/10/15 rounds, 10/15/20 s, right answer = 100 pts + up to 100 for speed, revealed at once when everyone has answered. Laiko juosta: first to 5, 8 or 10 cards. |
+| **Dainos gabalėlis** (song snippet, like Songless; own website only) | 1 or 2–6 (turns) | Half a second of a well-known song. A wrong guess or **Praleisti** plays the same snippet longer: 0.5 → 1 → 2 → 4 → 8 → 15 s. Right on the first try = 6 pts … sixth = 1 pt. Only hits are used (see [Dainos gabalėlis](#dainos-gabalėlis-how-the-snippet-mode-was-designed)), and the snippet always starts at the same place near the chorus. On the home screen it takes the place of Viktorina. |
 | **Klausyk ir spėk** (listen and guess, own website only) | | Real songs from YouTube, played inside the game with the video hidden until the answer: |
-| · Trumpiausias klipas | 1 or 2–6 (turns) | The clip grows 1 → 2 → 4 → 7 → 11 → 16 s. Right on the first clip = 6 pts … last clip = 1 pt. Clips start inside the song (somewhere between 0:35 and 1:15, or at the second set for that song), not at the intro. |
 | · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
 | · Muzikinė dvikova | 2 on one screen | The song plays for 30 s (**▶ Dar kartą** plays it again); whoever first presses the right title gets a point, a wrong answer locks you out. No time limit: **Nežinom – toliau** moves on. Same keys and layout as **Dvikova**. |
 | **Dienos daina** (daily song) | 1 | Same song for everyone each day. 6 clue layers. Keeps streak, best streak and a copyable 🟩⬛🟥 result. |
 | **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → a fact → another fact → artist → the title in another language (Latvian, Polish, Spanish or German, picked at random). Guess on layer 1 = 6 pts … layer 6 = 1 pt. The facts are different each time the song comes up. |
-| **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options, 100 pts + up to 100 for speed. Timer 10/15/20 s or none. Many kinds of questions, see [Variety](#facts-and-variety). |
+| **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options, 100 pts + up to 100 for speed. Timer 10/15/20 s or none. Many kinds of questions, see [Variety](#facts-and-variety). Where songs can play, its home card is replaced by **Dainos gabalėlis**; the questions stay in **Dvikova** and **Kova telefonais**. Without YouTube (claude.ai) the card is still there. |
 | **Laiko juosta** (timeline, like Hitster and Muzikinis žaidimas) | 1 or 2–6 | Every player builds their own timeline, starting from one card with its year. When songs can play, the new card is face down: the song plays (a spinning record, **⟲ Iš naujo** replays it) and nobody sees the title until the card is turned. Drag the card to its place by year (or press **Čia**), then **Atversti**. Right – the card stays; wrong – it is gone. Tokens (2 at the start, 5 at most): +1 for naming the artist and the title out loud (the player taps it after the card is turned); spend 1 to skip a song, 1 to challenge another player's placement (**Iššūkis**: if the challenger's place is right and the player's is not, the challenger gets the card), 3 for a card without guessing. With friends the first to collect 5, 8 or 10 cards wins; alone: 3 lives (hearts) and a goal of 10. The tokens and hearts sit in one labelled button at the top (**Žetonai**, **Gyvybės**, **?**); tapping it explains how they work, and on a phone in Kova telefonais the token button does the same. Without YouTube (claude.ai) the card shows the title but not the year, and tokens are only for skipping and challenges. If songs stop playing (YouTube unreachable, or 3 videos in a row fail) the game switches to face-up cards by itself. |
 | **Dvikova** (duel) | 2 on one screen | Same question for both. The first correct answer gets a point; a wrong answer locks you out. No time limit and no settings besides the packs and the number of questions (**Nežinom – toliau** moves on). On a phone the top half is rotated for the opposite player, each half scrolls on its own, both players' taps count even when they touch the screen at the same time, and the header is hidden to make room (**✕** ends the game). |
 | **Vakarėlis** (party) | 2–4 teams | Hum / explain / mime a song shown on the phone, the team guesses. Timer 45/60/90 s. First team to 10/15/20 after a full round wins. |
@@ -131,6 +131,20 @@ On claude.ai the sandbox blocks other sites' players. There the knowledge-clue m
 
 YouTube's rules expect embedded players to be visible. Playing them hidden is fine for a private game among friends, but a public version should show the video.
 
+## Dainos gabalėlis: how the snippet mode was designed
+
+**What Songless does** (looked up in December 2026). The official site could not be opened from the build machine, so this comes from guides and reviews, and they partly disagree:
+
+- The LessGames version has five daily songs (Top Hits, Pop, Rock, Hip Hop, EDM), with about five guesses each. The first clip is about 0.1 s ("roughly a single drum hit"), then about 0.5 → 2 → 8 → 15 s. Other games with the same name use six tries, for example 0.1 → 0.5 → 1 → 2 → 5 s → the whole song.
+- The clip usually comes from the very start of the song. One variant takes it from anywhere in the song.
+
+**What Hitų kova does, and why:**
+
+- **Near the chorus, not at the start.** Songless plays world hits from clean audio files, so even the first drum hit can give a song away. Here the sound comes from YouTube videos, which often open with silence, talking or a logo, and many Lithuanian songs are less famous than world hits. Half a second of an intro is rarely enough; half a second of a chorus often is. There is no data on where each chorus starts, so the game guesses: 30 % into the first video, at least 0:30 and at most 1:30 (`yh`). In a typical 3-minute pop song the first chorus comes a quarter to a third of the way in. The snippet always starts at the same place, and only its length grows, as in Songless.
+- **0.5 s, not 0.1 s.** Songless cuts its own audio files to the millisecond. The game cannot touch YouTube's sound: it can only tell the hidden player "play" and "pause", and it checks every 50 ms whether the time is up. A 0.1 s clip would come out anywhere between 0.1 and 0.25 s, but a 0.5 s clip stays close to half a second (0.52 s with the fake player in the tests; the real player adds a little delay). The ladder doubles like Songless and ends at 15 s like the LessGames version.
+- **Only hits.** A song counts as a hit if its most-watched video has at least 1 million views (`pv`), or it is marked as known to everyone (`d:1`), or as well known (`d:2`) with at least 300,000 views, because older hits have fewer YouTube views than new ones. That is 347 of the 1062 songs (Eurovizija 10, Iki 2000 46, Po 2000 297). The pack buttons in its setup count only hits. If the chosen packs have fewer hits than the game needs (Kalėdinės has 2), the most-watched other songs from those packs fill the gap, and the setup screen says so.
+- **A bad start can be fixed.** If a snippet starts at a bad place, find the song in **Dainų sąrašas**, press **Kitas įrašas** and paste its YouTube link with the time (`…&t=62s`). That device then uses this start for the song. To fix it for everyone, write the second into `ys` in `js/data.js`.
+
 ## Muzikinis žaidimas cards
 
 The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas* were added from photos of all 450 cards (December 2026). Only the songs and their years are in `js/data.js`; the card list itself is not in this repository.
@@ -182,7 +196,7 @@ hitu-kova/
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
   js/data.js        song database (HK.SONGS, 1062 songs: 61 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
-  js/yt.js          YouTube player: loading the official API, timed clips, ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
+  js/yt.js          YouTube player: loading the official API, timed clips (where they start; which songs are hits for Dainos gabalėlis), ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
   js/audio.js       "Mano muzika": ID3/MP4 tag reader, IndexedDB library, Web Audio player with layers; growing-clip and quick-round games (for MP3s and YouTube)
   js/party.js       Kova telefonais: host screen (QR, lobby, questions, scores) and phone screen (join, answer buttons)
@@ -223,7 +237,9 @@ Open `js/data.js` and add one line to `HK.SONGS`:
 - `ev` only for Eurovision entries: `[year, place]`, `'SF'` (did not reach the final) or `'X'` (contest cancelled).
 - `mama` only if the song won M.A.M.A. "Metų daina" (song of the year).
 - `yt` YouTube video IDs: the 11 characters after `v=` in a YouTube link. The first is played; the others are back-ups if it is deleted or blocks embedding. Prefer the artist's official upload.
-- `ys` (optional) the second where clips start, if the default (a random point between 0:35 and 1:15) could land on a quiet part.
+- `ys` (optional) the second where clips start, if the default (a random point between 0:35 and 1:15) could land on a quiet part. **Dainos gabalėlis** starts exactly there too.
+- `pv` the views of the song's most-watched YouTube video, in thousands (December 2026). It decides which songs are hits for **Dainos gabalėlis**. A new song without `pv` counts as a hit only with `d:1`.
+- `yh` where the chorus probably starts, in seconds: 30 % of the first video's length, at least 30 and at most 90 (and at least 20 s before the end). It is only a guess from the length; `ys` overrides it.
 
 Facts about an artist (used for every song of theirs) go to `HK.AFX`, under the artist's name exactly as in `a`. Extra hand-written questions go to `HK.TRIVIA`:
 
@@ -376,7 +392,23 @@ After the duel, Laiko juosta and song changes (20 December 2026), everything was
 | Daily song pool | the same 43 songs, so every day keeps its song |
 | claude.ai version (no YouTube) | 0 errors |
 
+After **Dainos gabalėlis** replaced Viktorina on the home screen (20 December 2026), everything was run again:
+
+| Check | Result |
+|---|---|
+| YouTube flows against the fake API at phone, desktop and TV size | 48 of 48 steps, 0 page errors. The home screen shows **Dainos gabalėlis** right after Atspėk dainą and no Viktorina card; **Klausyk ir spėk** lists only Greitas raundas and Muzikinė dvikova; every song played was a hit and started at its `yh`; the first snippet lasted about 0.52 s; quitting goes back to the home screen |
+| Full play-through at phone, desktop and TV size | 42 of 42 steps, 0 page errors (the test opens Viktorina from its setup, because its home card is gone when YouTube works) |
+| Laiko juosta with a face-down card by the same artist as the face-up start card | the title stays hidden. (One test run had reported a leak here; it was the test's mistake: the artist's name was on the start card. The test now ignores face-up cards.) |
+| Christmas pack and song list | all passed |
+| Kova telefonais: quiz with 4 phones, and Laiko juosta with 2 phones | 0 errors |
+| Question generator: 5,250 questions, 75 translated titles | 0 problems |
+| Daily song pool | the same 43 songs, so every day keeps its song |
+| claude.ai version (no YouTube) | 0 errors; the home screen still has Viktorina |
+
 ## Ideas for later
+
+- **Exact chorus starts** (`ys`) for the 347 hits, wherever the 30 % guess lands in a verse or an intro. A listening pass over the hits would be enough.
+- **A daily Dainos gabalėlis**: the same snippet for everyone each day, with a shareable result, like Songless and Dienos daina.
 
 - **Emoji and facts for the 710 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
 - **Exact years** for the 97 songs with an approximate year and the 43 with an unknown period. (The 3 songs marked `Klasika` were removed in December 2026.) For older songs an upload date gives only the latest possible year, so they need record databases.
@@ -399,5 +431,9 @@ After the duel, Laiko juosta and song changes (20 December 2026), everything was
 - **Checked on 20 December 2026:** every video, through the YouTube Data API (see [Testing that was done](#testing-that-was-done)). Videos can disappear later, so the check is worth repeating before a party (16 quota units for all of them).
 
 **Well-known songs of popular artists** (December 2026). For the artists with the most YouTube views whose official channel the game already knew, the channel's uploads were read through the YouTube Data API (about 2,000 videos for some 100 quota units), and up to 5 more songs were added for each, by views: 74 songs, among them Jessica Shy, Marijonas Mikutavičius, Adrina, Žemaitukai, GJan, Saulius Prūsaitis and 8 kambarys. Left out: live, teaser, interview, karaoke, remix and cover videos, videos shorter than 1:40 or longer than 8 minutes, and songs the game already had. The year is the upload date on the official channel; it is approximate (`ya:true`) when the channel put up several songs on one day (an old catalogue) or before 2013. Mikutavičius's channel uploaded his older songs in October 2014, so only his later songs with their own upload dates were added. Seven little-known songs without any year were removed (their artists still have other songs in the game).
+
+**How Songless works** (for Dainos gabalėlis, December 2026): [aqviz.com](https://aqviz.com/songless-game/) (which Songless site is which; the LessGames lanes and the 0.13 → 0.53 → 2 → 8 → 15 s ladder), [DEV Community](https://dev.to/songlessanswers/songless-hints-without-spoilers-how-the-daily-music-puzzle-actually-works-1jc8), [heardlegame.github.io](https://heardlegame.github.io/songless) and [dailydles.com](https://dailydles.com/games/songless) (clips from the start of the song), [songless.info](https://songless.info/) (a variant that takes the clip from anywhere in the song). [lessgames.com/songless](https://lessgames.com/songless) itself could not be opened from the build machine.
+
+**Views** (`pv`) and video lengths (for `yh`) come from the YouTube Data API answers saved when every video was checked (20 December 2026).
 
 **The song facts.** LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava, G&G Sindikatas), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.

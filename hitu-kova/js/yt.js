@@ -195,6 +195,16 @@ window.HK = window.HK || {};
     return out;
   };
   Y.songs = function (packs) { return HK.pool(packs).filter(function (s) { return Y.ids(s).length > 0; }); };
+  /* Hitas – daina, kurią atpažįsta beveik visi: žiūrėta bent milijoną kartų (pv – tūkstančiais), visiems žinoma (d:1)
+     arba gerai žinoma (d:2) ir žiūrėta bent 300 tūkst. kartų (seni hitai „YouTube“ turi mažiau peržiūrų nei nauji). */
+  HK.isHit = function (s) { var v = s.pv || 0; return s.d === 1 || v >= 1000 || (s.d === 2 && v >= 300); };
+  /* Hitai iš sąrašo; jei jų mažiau nei reikia (pvz. pasirinktos tik kalėdinės), pridedamos daugiausiai žiūrėtos kitos dainos */
+  Y.hits = function (list, need) {
+    var hits = list.filter(HK.isHit);
+    if (hits.length >= need) return hits;
+    return hits.concat(list.filter(function (s) { return !HK.isHit(s); })
+      .sort(function (a, b) { return (b.pv || 0) - (a.pv || 0); }).slice(0, need - hits.length));
+  };
   /* Nuoroda tiesiai į pasirinktą dainos įrašą (žmogaus įklijuotą arba geriausią iš duomenų bazės);
      paieška – tik jei dainai įrašo dar nėra */
   HK.ytWatch = function (s) {
@@ -203,9 +213,11 @@ window.HK = window.HK || {};
     return 'https://www.youtube.com/watch?v=' + v + (o && o.v === v && o.s ? '&t=' + o.s + 's' : '');
   };
   /* Nuo kur groti klipą: žmogaus nurodytas laikas ar dainos „ys“ (tiksliai ten), o kitaip – atsitiktinė vieta tarp 35 ir 75 s
-     (ten jau skamba daina, ne įžanga). Vis kita vieta – kad ta pati daina nebūtų atpažįstama iš to paties gabalėlio. */
+     (ten jau skamba daina, ne įžanga). Vis kita vieta – kad ta pati daina nebūtų atpažįstama iš to paties gabalėlio.
+     kind 'hook' („Dainos gabalėlis“) – visada ta pati vieta prie priedainio (yh), nes iš pusės sekundės atpažįstamas tik priedainis. */
   Y.clipStart = function (s, kind) {
     var o = override(s), base = o && o.s != null ? o.s : s.ys;
+    if (kind === 'hook') return base != null ? base : s.yh != null ? s.yh : 45;
     if (base != null) return kind === 'quick' ? base + Math.floor(Math.random() * 10) : base;
     return 35 + Math.floor(Math.random() * 40);
   };
@@ -234,7 +246,7 @@ window.HK = window.HK || {};
     j.ids = Y.ids(j.song); j.idx = 0;
     if (!j.ids.length) { setTimeout(function () { fail(j, 'Šiai dainai nėra vaizdo įrašo.'); }, 0); return; }
     ensurePlayer().then(function () { if (job === j) go(j); }, function () { if (job === j) fail(j, 'Nepavyko įjungti „YouTube“ grotuvo.'); });
-    if (!loop) loop = setInterval(tick, 100);
+    if (!loop) loop = setInterval(tick, 50); // kas 50 ms – kad pusės sekundės klipas nenusitęstų
   }
   function go(j) {
     var v = j.ids[j.idx];
@@ -260,7 +272,7 @@ window.HK = window.HK || {};
     if (!P || !P.getPlayerState || !j.asked) return;
     var s = P.getPlayerState(), t = P.getCurrentTime ? (P.getCurrentTime() || 0) : 0, n = Date.now();
     var dt = t - j.lastT;
-    if (s === 1 && j.lastT >= 0 && dt > 0.05 && dt < 3) { j.moved = n; j.heard = true; }
+    if (s === 1 && j.lastT >= 0 && dt > 0.02 && dt < 3) { j.moved = n; j.heard = true; } // tikrinama kas 50 ms
     j.lastT = t;
     nowUi(s === 1, t, P.getDuration ? P.getDuration() || 0 : 0);
     if (j.help) {
@@ -416,8 +428,9 @@ window.HK = window.HK || {};
 
   /* „YouTube“ žaidimai (patys žaidimai – audio.js ir modes.js, nes jie bendri su „Mano muzika“) */
   HK.YT_MODES = {
-    'y-short': {name: 'Trumpiausias klipas', short: 'Skamba tikra daina: 1 → 2 → 4 → 7 → 11 → 16 s. Kuo trumpesnio klipo prireikė, tuo daugiau taškų.',
-      team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}},
+    // home: true – rodomas pagrindiniame meniu (vietoj Viktorinos), o ne „Klausyk ir spėk“ sąraše
+    'y-short': {name: 'Dainos gabalėlis', short: 'Išgirsti vos pusę sekundės žinomo hito. Neatspėji – gabalėlis ilgėja: 0,5 → 1 → 2 → 4 → 8 → 15 s.',
+      team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}, home: true},
     'y-quick': {name: 'Greitas raundas', short: 'Skamba daina – rink vieną iš 4 variantų. Kuo greičiau atsakai, tuo daugiau taškų.',
       team: 'players', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų kiekvienam', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}},
     'y-duel': {name: 'Muzikinė dvikova', short: 'Du žaidėjai prie vieno ekrano. Skamba daina – kas pirmas paspaus teisingą pavadinimą.',

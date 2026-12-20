@@ -362,7 +362,8 @@ window.HK = window.HK || {};
    *   a-…  – tavo failai (Web Audio, galima filtruoti: bosas, be vokalo…)
    *   y-…  – „YouTube“ įrašai iš dainų sąrašo (filtruoti negalima, todėl „Sluoksnių“ ten nėra) */
   var SHORT = [0.5, 1, 2, 4, 8, 16];
-  var SHORT_YT = [1, 2, 4, 7, 11, 16]; // „YouTube“ klipui reikia akimirkos įsijungti, todėl pradedam nuo 1 s
+  // „Dainos gabalėlis“ kaip „Songless“: ilgis dvigubėja. Trumpiau nei 0,5 s „YouTube“ grotuvas tiksliai nesustabdo
+  var SHORT_YT = [0.5, 1, 2, 4, 8, 15];
   var LAYERS = [
     {layer: 1, dur: 12, label: 'Tik bosas ir ritmas'},
     {layer: 2, dur: 12, label: 'Instrumentai be vokalo'},
@@ -378,8 +379,10 @@ window.HK = window.HK || {};
     var yt = kind.charAt(0) === 'y';
     var steps = yt ? SHORT_YT : SHORT;
     var match = new HK.Match(opts.players || ['Tu']);
-    var deck = yt ? HK.freshSongs(HK.yt.songs(opts.packs)) : HK.shuffle(lib.songs());
-    var total = Math.min(deck.length, (opts.rounds || 5) * match.players.length);
+    var need = (opts.rounds || 5) * match.players.length;
+    // „YouTube“ – tik hitai (iš pusės sekundės atpažįstama tik labai žinoma daina) ir 5 atsarginės, jei kuri negros
+    var deck = yt ? HK.freshSongs(HK.yt.hits(HK.yt.songs(opts.packs), need + 5)) : HK.shuffle(lib.songs());
+    var total = Math.min(deck.length, need);
     var spare = deck.slice(total); // atsarginės dainos, jei kurios nors įrašas negroja
     var done = 0, st = null, root = null, ac = null, raf = null;
     var candidates = yt ? HK.SONGS : HK.SONGS.concat(HK.customSongs || []);
@@ -489,7 +492,7 @@ window.HK = window.HK || {};
       var song = deck[done];
       st = {song: song, att: 1, marks: [], labels: [], wrong: {}, over: false, ok: false, buf: null, start: 0, ready: false};
       if (yt) { // „YouTube“ nereikia iš anksto įkelti – klipas prasideda iš karto
-        st.start = HK.yt.clipStart(song, 'short');
+        st.start = HK.yt.clipStart(song, 'hook'); // visada ta pati vieta prie priedainio, ilgėja tik klipas
         st.ready = true;
         draw(); playClip();
         return;
