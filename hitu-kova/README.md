@@ -7,7 +7,7 @@ A party and solo game built on Lithuanian hits. It mixes ideas from four games:
 | **Muzikinis žaidimas** (LRT, 2016–17) | Teams competing in a studio-style show: **Kova telefonais** (friends answer on their phones, like Kahoot), **Vakarėlis** (party) and the competitive modes |
 | **Songless / Heardle** | A clip that grows longer after each wrong guess: **Trumpiausias klipas** (songs from YouTube on the website, or your own MP3s) |
 | **Bandle** | Layers that are revealed one by one, six tries, a shareable result grid: **Atspėk dainą** and **Dienos daina** |
-| **SongTrivia** | Timed 4-option questions where speed gives extra points: **Viktorina**, **Dvikova**, **Greitas raundas**, **Muzikinė dvikova**, **Kova telefonais** |
+| **SongTrivia** | 4-option questions: in **Viktorina**, **Greitas raundas** and **Kova telefonais** speed gives extra points; in **Dvikova** and **Muzikinė dvikova** the first right answer wins |
 
 Where it runs:
 
@@ -22,12 +22,12 @@ Where it runs:
 | **Klausyk ir spėk** (listen and guess, own website only) | | Real songs from YouTube, played inside the game with the video hidden until the answer: |
 | · Trumpiausias klipas | 1 or 2–6 (turns) | The clip grows 1 → 2 → 4 → 7 → 11 → 16 s. Right on the first clip = 6 pts … last clip = 1 pt. Clips start inside the song (somewhere between 0:35 and 1:15, or at the second set for that song), not at the intro. |
 | · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
-| · Muzikinė dvikova | 2 on one screen | The song plays, whoever first presses the right title wins the round; a wrong answer locks you out. Same keys and rotated top half as **Dvikova**. |
+| · Muzikinė dvikova | 2 on one screen | The song plays for 30 s (**▶ Dar kartą** plays it again); whoever first presses the right title gets a point, a wrong answer locks you out. No time limit: **Nežinom – toliau** moves on. Same keys and layout as **Dvikova**. |
 | **Dienos daina** (daily song) | 1 | Same song for everyone each day. 6 clue layers. Keeps streak, best streak and a copyable 🟩⬛🟥 result. |
 | **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → a fact → another fact → artist → letter boxes. Guess on layer 1 = 6 pts … layer 6 = 1 pt. The facts are different each time the song comes up. |
 | **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options, 100 pts + up to 100 for speed. Timer 10/15/20 s or none. Many kinds of questions, see [Variety](#facts-and-variety). |
 | **Laiko juosta** (timeline, like Hitster) | 1 or 2–6 | Put each song in the right place by release year. Solo: 3 lives, goal 10 (fewer when the chosen packs have fewer songs with an exact year than that). Kova: shared line, 1 pt per correct card. |
-| **Dvikova** (duel) | 2 on one screen | Same question for both. First correct answer wins the round; a wrong answer locks you out. On a phone the top half is rotated for the opposite player. |
+| **Dvikova** (duel) | 2 on one screen | Same question for both. The first correct answer gets a point; a wrong answer locks you out. No time limit and no settings besides the packs and the number of questions (**Nežinom – toliau** moves on). On a phone the top half is rotated for the opposite player, each half scrolls on its own, both players' taps count even when they touch the screen at the same time, and the header is hidden to make room (**✕** ends the game). |
 | **Vakarėlis** (party) | 2–4 teams | Hum / explain / mime a song shown on the phone, the team guesses. Timer 45/60/90 s. First team to 10/15/20 after a full round wins. |
 | **Mano muzika** (your music) | 1 or 2–6 | Load your own MP3/WAV/OGG/FLAC files. Three audio modes: **Trumpiausias klipas** (0.5 → 1 → 2 → 4 → 8 → 16 s), **Sluoksniai** (bass only → no vocals → muffled → full mix, made with Web Audio filters), **Greitas raundas** (clip + 4 options). Files stay in the browser (IndexedDB) and are never uploaded. |
 

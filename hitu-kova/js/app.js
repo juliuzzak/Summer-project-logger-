@@ -29,7 +29,7 @@ window.HK = window.HK || {};
     timeline: {name: 'Laiko juosta', short: 'Įstatyk dainą į vietą pagal išleidimo metus. Vienas – 3 gyvybės ir tikslas 10 dainų; kovoje – bendra juosta.',
       team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 8], roundsLabel: 'Ėjimų kiekvienam (kovoje)', def: {rounds: 5, packs: []}},
     duel: {name: 'Dvikova', short: 'Du žaidėjai prie vieno ekrano. Tas pats klausimas – kas pirmas paspaus teisingą atsakymą.',
-      team: 'duel', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}},
+      team: 'duel', opts: ['rounds', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', def: {rounds: 10, packs: []}},
     party: {name: 'Vakarėlis', short: 'Komandos niūniuoja, aiškina ir rodo dainas, o kiti spėja. Laikmatis, taškai ir daug juoko.',
       team: 'teams', opts: ['time', 'target', 'types', 'packs'], times: [45, 60, 90], def: {time: 60, target: 10, packs: [], types: ['hum', 'explain', 'act']}},
     music: {name: 'Mano muzika', short: 'Įkelk savo MP3 failus ir žaisk tikrais garso fragmentais: trumpiausias klipas ir instrumentų sluoksniai.', team: 'none'}
@@ -172,6 +172,7 @@ window.HK = window.HK || {};
     if (!Array.isArray(cfg.packs)) cfg.packs = [];
     cfg.packs = HK.packKeys(cfg.packs);
     delete cfg.diff; // senų nustatymų sunkumo lygis nebenaudojamas
+    if (!M.opts || M.opts.indexOf('time') < 0) delete cfg.time; // pvz. dvikova laiko limito nebeturi
     function playable(ks, songsSrc) { // kiek dainų tinka šiam žaidimui
       var yt = songsSrc || /^y-/.test(mode);
       var list = yt && HK.yt ? HK.yt.songs(ks) : HK.pool(ks);
@@ -391,7 +392,7 @@ window.HK = window.HK || {};
       ['Atspėk dainą', 'Užuominos atsiveria po vieną: emodži → metai ir žanras → faktas → dar vienas faktas → atlikėjas → raidės. Faktai kaskart parenkami kiti. Atspėjus po pirmos užuominos – 6 taškai, po paskutinės – 1. Spėjimą rink iš sąrašo (rašyk kelias raides arba spausk „Visos“). Kovoje žaidėjai spėja paeiliui, kiekvienas savo dainą.'],
       ['Viktorina', 'Keturi atsakymai, vienas teisingas. Klausimai vis kitokie: kas atlieka, kurių metų daina, kuri seniausia ar naujausia, apie kurią dainą faktas, kuri daina Eurovizijoje buvo aukščiausiai, kuri joje visai neskambėjo… Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klaviatūroje gali spausti 1–4. Kovoje žaidėjai atsako paeiliui.'],
       ['Laiko juosta', 'Gauni dainą be metų ir turi įstatyti ją į teisingą vietą tarp jau sudėtų. Vienam: 3 gyvybės, tikslas – 10 teisingai sudėtų dainų. Kovoje visi pildo tą pačią juostą, kiekvienas teisingas ėjimas – taškas.'],
-      ['Dvikova', 'Du žaidėjai mato tą patį klausimą. Kas pirmas paspaudžia teisingą atsakymą, gauna taškus (greitesnis – daugiau). Suklydęs tame klausime nebeatsako. Telefone padėkite jį ant stalo tarp savęs; klaviatūroje: 1–4 ir 7–0 (arba Q–R ir U–P).'],
+      ['Dvikova', 'Du žaidėjai mato tą patį klausimą. Kas pirmas paspaudžia teisingą atsakymą, gauna tašką; suklydęs tame klausime nebeatsako. Laiko limito nėra: jei niekas nežino – „Nežinom – toliau“. Telefoną padėkite ant stalo tarp savęs – kiekvienas slenka tik savo pusę. Klaviatūroje: 1–4 ir 7–0 (arba Q–R ir U–P).'],
       ['Vakarėlis', 'Komandos keičiasi paeiliui. Vienas narys mato dainą ir per nustatytą laiką ją niūniuoja, aiškina arba rodo pantomima, kiti spėja. „Atspėjo!“ – taškas, „Praleisti“ – kita daina. Laimi pirmoji pasiekusi tikslą (po pilno rato).'],
       ['Mano muzika', 'Įkelk savo garso failus (MP3, M4A, OGG, WAV) – jie lieka tik tavo naršyklėje. Režimai: „Trumpiausias klipas“ (0,5 → 16 s), „Sluoksniai“ (bosas → instrumentai → visas mišinys) ir „Greitas raundas“ (4 variantai, greitis = taškai).'],
       ['Valdymas televizoriuje', 'Rodyklės juda tarp mygtukų, „OK“/Enter – paspaudimas, „Atgal“/Esc – išeiti. Viršuje esantis mygtukas „Didinti“ padidina tekstą, kai žiūrima iš toli.']

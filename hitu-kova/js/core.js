@@ -363,6 +363,35 @@ window.HK = window.HK || {};
     if (fn) { e.preventDefault(); fn.call(current, el, e); }
   });
 
+  /* Bakstelėjimas kiekvienam pirštui atskirai (dvikovoje du žaidėjai liečia ekraną vienu metu).
+     Kai ekrane yra du pirštai, naršyklė „click“ dažnai nesiunčia (palaiko tai gestu), o „pointer“ įvykiai ateina
+     kiekvienam pirštui. Pirštas, pajudėjęs daugiau nei 12 px, slenka, o ne spaudžia. Grąžina funkciją, kuri klausymą nutraukia. */
+  HK.onTap = function (root, sel, fn) {
+    if (!window.PointerEvent) return function () { /* sena naršyklė – lieka „click“ */ };
+    var downs = {};
+    function down(e) {
+      var el = e.target.closest ? e.target.closest(sel) : null;
+      if (!el || el.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      downs[e.pointerId] = {el: el, x: e.clientX, y: e.clientY};
+    }
+    function up(e) {
+      var d = downs[e.pointerId];
+      delete downs[e.pointerId];
+      if (!d || d.el.disabled || Math.abs(e.clientX - d.x) > 12 || Math.abs(e.clientY - d.y) > 12) return;
+      var at = document.elementFromPoint(e.clientX, e.clientY);
+      if (at && at.closest && at.closest(sel) === d.el) fn(d.el, e);
+    }
+    function cancel(e) { delete downs[e.pointerId]; }
+    root.addEventListener('pointerdown', down);
+    root.addEventListener('pointerup', up);
+    root.addEventListener('pointercancel', cancel);
+    return function () {
+      root.removeEventListener('pointerdown', down);
+      root.removeEventListener('pointerup', up);
+      root.removeEventListener('pointercancel', cancel);
+    };
+  };
+
   /* ---------- Klaviatūra ir pulto navigacija ---------- */
   function focusables() {
     var root = HK.$('#modal-root.on') || document;

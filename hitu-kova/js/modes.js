@@ -681,12 +681,14 @@ window.HK = window.HK || {};
       qs = pool.slice(0, opts.rounds || 10).map(HK.songQ);
       spare = pool.slice(qs.length); // atsarginės dainos, jei kurios nors įrašas negroja
     } else qs = HK.makeQuestions(opts.rounds || 10, opts.packs);
-    var limit = opts.time || 15;
-    var i = 0, st = null, root = null, timer = null, auto = null;
+    // Laiko limito nėra: kas pirmas paspaudžia teisingą atsakymą, tas gauna tašką. Daina skamba 30 s,
+    // o jei niekas neatspėjo – ją galima paklausyti dar kartą arba eiti toliau.
+    var CLIP = 30;
+    var i = 0, st = null, root = null, auto = null, offTap = null;
     var KEYS = [['1', '2', '3', '4'], ['7', '8', '9', '0']];
     var KEYS2 = [['q', 'w', 'e', 'r'], ['u', 'i', 'o', 'p']];
 
-    function clear() { if (timer) clearInterval(timer); if (auto) clearTimeout(auto); timer = auto = null; if (yt) HK.yt.stop(); }
+    function clear() { if (auto) clearTimeout(auto); auto = null; if (yt) HK.yt.stop(); }
     function pad(pi) {
       var p = match.players[pi], q = qs[i];
       return '<div class="pad p' + (pi + 1) + '" style="--pc:' + p.color + '">' +
@@ -700,20 +702,29 @@ window.HK = window.HK || {};
     function draw() {
       root.innerHTML = pad(1) + '<div class="duel-mid"><span>' + (yt ? 'Daina ' : 'Klausimas ') + (i + 1) + ' / ' + qs.length + '</span>' +
         (yt ? '<div class="eqz" id="deq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span class="ans" id="dans"></span>' : '') +
-        '<div class="timer"><i id="tbar"></i></div></div>' + pad(0);
-      st = {t0: Date.now(), locked: [false, false], done: false, wait: yt};
-      if (!yt) { run(); return; }
+        '<div class="duel-ctl">' + (yt ? '<button class="btn ghost sm" data-act="replay" id="dre" hidden>▶ Dar kartą</button>' : '') +
+        '<button class="btn ghost sm" data-act="skip" id="dskip">Nežinom – toliau</button>' +
+        '<button class="btn ghost sm" data-act="quit" aria-label="Baigti žaidimą">✕</button></div></div>' + pad(0);
+      st = {locked: [false, false], done: false, wait: yt};
+      if (yt) listen(true);
+    }
+    function listen(first) {
       var me = st, q = qs[i];
-      HK.$$('.opt', root).forEach(function (b) { b.disabled = true; });
-      msg(0, 'Klausykitės…'); msg(1, 'Klausykitės…');
-      HK.yt.clip(q.s, {start: HK.yt.clipStart(q.s, 'quick'), dur: limit + 3,
+      if (first) { HK.$$('.opt', root).forEach(function (b) { b.disabled = true; }); msg(0, 'Klausykitės…'); msg(1, 'Klausykitės…'); }
+      HK.yt.clip(q.s, {start: HK.yt.clipStart(q.s, 'quick'), dur: CLIP,
         onplay: function () {
           if (st !== me || st.done) return;
-          st.wait = false; st.t0 = Date.now();
-          HK.$$('.opt', root).forEach(function (b) { b.disabled = false; });
-          msg(0, ''); msg(1, '');
+          if (st.wait) {
+            st.wait = false;
+            HK.$$('.opt', root).forEach(function (b) { if (!st.locked[+b.getAttribute('data-p')]) b.disabled = false; });
+            msg(0, ''); msg(1, '');
+          }
           var e = HK.$('#deq', root); if (e) e.classList.add('on');
-          run();
+        },
+        onend: function () { // daina baigėsi, o atsakymo dar nėra – galima paklausyti dar kartą
+          if (st !== me || st.done) return;
+          var e = HK.$('#deq', root); if (e) e.classList.remove('on');
+          var r = HK.$('#dre', root); if (r) r.hidden = false;
         },
         onerr: function (m) {
           if (st !== me || st.done) return;
@@ -721,14 +732,6 @@ window.HK = window.HK || {};
           st.done = true; msg(0, m, 'bad'); msg(1, m, 'bad');
           auto = setTimeout(next, 3000);
         }});
-    }
-    function run() {
-      var bar = HK.$('#tbar', root);
-      timer = setInterval(function () {
-        var left = limit - (Date.now() - st.t0) / 1000;
-        bar.style.width = Math.max(0, left / limit * 100) + '%';
-        if (left <= 0) resolve(-1);
-      }, 100);
     }
     function msg(pi, text, cls) {
       var el = HK.$('#msg' + pi, root);
@@ -738,11 +741,9 @@ window.HK = window.HK || {};
       if (!st || st.done || st.wait || st.locked[pi]) return;
       var q = qs[i];
       if (k === q.a) {
-        var left = Math.max(0, limit - (Date.now() - st.t0) / 1000);
-        var gain = 100 + Math.round(100 * left / limit);
-        match.players[pi].score += gain; match.players[pi].right++;
+        match.players[pi].score++; match.players[pi].right++;
         HK.sfx('ok');
-        msg(pi, 'Teisingai! +' + gain, 'ok');
+        msg(pi, 'Teisingai! +1', 'ok');
         resolve(pi);
       } else {
         st.locked[pi] = true; match.players[pi].wrong++;
@@ -755,7 +756,6 @@ window.HK = window.HK || {};
     function resolve(winner) {
       if (st.done) return;
       st.done = true;
-      if (timer) { clearInterval(timer); timer = null; }
       var q = qs[i];
       HK.$$('.opt', root).forEach(function (b) {
         b.disabled = true;
@@ -764,6 +764,8 @@ window.HK = window.HK || {};
       HK.$$('.pad-score', root).forEach(function (el, j) { el.textContent = match.players[j === 0 ? 1 : 0].score; });
       if (winner < 0) { msg(0, 'Niekas neatspėjo', 'bad'); msg(1, 'Niekas neatspėjo', 'bad'); }
       else msg(winner === 0 ? 1 : 0, match.players[winner].name + ' buvo greitesnis', 'bad');
+      var r = HK.$('#dre', root); if (r) r.hidden = true;
+      var sk = HK.$('#dskip', root); if (sk) sk.textContent = 'Toliau';
       if (yt) { // daina skamba toliau, kol rodomas atsakymas
         var e = HK.$('#deq', root); if (e) e.classList.remove('on');
         var a = HK.$('#dans', root); if (a) a.textContent = '„' + q.s.t + '“ – ' + q.s.a;
@@ -779,9 +781,20 @@ window.HK = window.HK || {};
     return {
       title: yt ? 'Muzikinė dvikova' : 'Dvikova',
       render: function () { return '<section class="game duel" id="g"></section>'; },
-      mount: function (v) { root = HK.$('#g', v); if (!qs.length) { HK.go(yt ? 'listen' : 'home'); return; } draw(); },
-      unmount: clear,
-      acts: { duel: function (el) { answer(+el.getAttribute('data-p'), +el.getAttribute('data-i')); } },
+      mount: function (v) {
+        root = HK.$('#g', v);
+        if (!qs.length) { HK.go(yt ? 'listen' : 'home'); return; }
+        document.body.classList.add('duel-on'); // ekranas nebeslenka – kiekviena pusė slenka atskirai
+        offTap = HK.onTap(root, '.opt', function (el) { answer(+el.getAttribute('data-p'), +el.getAttribute('data-i')); });
+        draw();
+      },
+      unmount: function () { clear(); if (offTap) offTap(); document.body.classList.remove('duel-on'); },
+      acts: {
+        duel: function (el) { answer(+el.getAttribute('data-p'), +el.getAttribute('data-i')); }, // klaviatūra, pultas, pelė
+        replay: function (el) { if (st && !st.done) { el.hidden = true; listen(false); } },
+        skip: function () { if (!st) return; if (st.done) { clear(); next(); } else resolve(-1); },
+        quit: function () { HK.confirmQuit(); }
+      },
       key: function (e, typing) {
         if (typing) return false;
         var k = e.key.toLowerCase();

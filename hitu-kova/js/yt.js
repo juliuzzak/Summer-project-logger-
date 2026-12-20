@@ -414,6 +414,6 @@ window.HK = window.HK || {};
     'y-quick': {name: 'Greitas raundas', short: 'Skamba daina – rink vieną iš 4 variantų. Kuo greičiau atsakai, tuo daugiau taškų.',
       team: 'players', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų kiekvienam', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}},
     'y-duel': {name: 'Muzikinė dvikova', short: 'Du žaidėjai prie vieno ekrano. Skamba daina – kas pirmas paspaus teisingą pavadinimą.',
-      team: 'duel', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}}
+      team: 'duel', opts: ['rounds', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų', def: {rounds: 10, packs: []}}
   };
 })(window.HK);

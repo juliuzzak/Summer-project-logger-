@@ -249,23 +249,34 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 }
 
 /* ---------- Dvikova ---------- */
-.duel { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); grid-template-areas: "p2" "mid" "p1"; min-height: calc(100vh - 7rem); }
+.duel { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "p2" "mid" "p1"; height: 100%; }
+/* dvikovos metu puslapis neslenka: ekranas = antraštė + dvikova, o kiekviena pusė slenka atskirai,
+   todėl vieno žaidėjo braukimas nepastumia kito pusės */
+body.duel-on { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+body.duel-on main#view { flex: 1 1 auto; min-height: 0; width: 100%; padding: .6rem .7rem; }
 .duel .p1 { grid-area: p1; } .duel .p2 { grid-area: p2; } .duel-mid { grid-area: mid; }
-.pad { display: flex; flex-direction: column; gap: .6rem; padding: .9rem; border-radius: 22px; border: 3px solid var(--pc); background: var(--card); }
+.pad { display: flex; flex-direction: column; gap: .6rem; padding: .9rem; border-radius: 22px; border: 3px solid var(--pc); background: var(--card);
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .pad-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
 .pad-head b { color: var(--pc); font-family: var(--disp); }
 .pad-score { font: 800 1.6rem var(--disp); }
 .pad-q { font: 700 1.1rem var(--disp); margin: 0; }
 .pad-q .q-emoji { display: inline; font-size: 1.6rem; }
-.pad-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; flex: 1; }
-.pad .opt { min-height: 3.3rem; font-size: .98rem; }
+.pad-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .5rem; flex: 1 0 auto; }
+.pad .opt { min-height: 3.3rem; font-size: .98rem; touch-action: manipulation; }
 .pad-msg { margin: 0; font-weight: 800; min-height: 1.4em; }
 .pad-msg.ok { color: var(--ok); } .pad-msg.bad { color: var(--bad); }
 .duel-mid { text-align: center; font-weight: 800; }
-.duel-mid .timer { margin: .4rem 0 0; }
+.duel-mid { display: flex; align-items: center; justify-content: center; gap: .5rem; flex-wrap: wrap; }
+.duel-mid .ans { flex-basis: 100%; margin: 0; }
+.duel-ctl { display: flex; gap: .4rem; justify-content: center; flex-wrap: wrap; }
+/* stačiame telefone dvikovai reikia viso aukščio: antraštės nerodom (išeiti – ✕ viduryje) */
+@media (orientation: portrait) and (max-width: 900px) { body.duel-on .top { display: none; } }
+@media (max-height: 760px) { .pad { padding: .6rem; gap: .4rem; } .pad-q { font-size: 1rem; } .pad .opt { min-height: 2.8rem; font-size: .92rem; } .pad-score { font-size: 1.3rem; } }
+.btn.sm { min-height: 2.5rem; padding: .3rem .9rem; font-size: .85rem; }
 @media (orientation: portrait) and (max-width: 900px) { .duel .p2 { transform: rotate(180deg); } }
 @media (orientation: landscape), (min-width: 901px) {
-  .duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "mid mid" "p1 p2"; min-height: 0; }
+  .duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "mid mid" "p1 p2"; }
 }
 
 /* ---------- Vakarėlis ---------- */
@@ -431,7 +442,7 @@ body.yt-open main#view { padding-bottom: 12rem; padding-bottom: calc(var(--dockh
 body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); }
 .m-listen .ico { background: linear-gradient(#FDB913 0, #FDB913 33%, #006A44 33%, #006A44 66%, #C1272D 66%); color: #fff; }
 .song-list .listen-b { min-height: 2.6rem; padding: .3rem .75rem; font-size: .85rem; flex: none; }
-.duel-mid .eqz { justify-content: center; height: 2rem; margin: .35rem 0 0; }
+.duel-mid .eqz { justify-content: center; height: 1.6rem; margin: 0; }
 .duel-mid .ans { display: block; font: 800 1.1rem var(--disp); margin-top: .25rem; }
 
 /* ---------- Kova telefonais ----------
