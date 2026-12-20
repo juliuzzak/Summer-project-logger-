@@ -26,7 +26,7 @@ Where it runs:
 | **Dienos daina** (daily song) | 1 | Same song for everyone each day. 6 clue layers. Keeps streak, best streak and a copyable 🟩⬛🟥 result. |
 | **Atspėk dainą** (guess the song) | 1 or 2–6 (turns) | Layers: emoji rebus → year and genre → a fact → another fact → artist → letter boxes. Guess on layer 1 = 6 pts … layer 6 = 1 pt. The facts are different each time the song comes up. |
 | **Viktorina** (trivia) | 1 or 2–6 (turns) | 4 options, 100 pts + up to 100 for speed. Timer 10/15/20 s or none. Many kinds of questions, see [Variety](#facts-and-variety). |
-| **Laiko juosta** (timeline, like Hitster) | 1 or 2–6 | Put each song in the right place by release year. Solo: 3 lives, goal 10 (fewer when the chosen packs have fewer songs with an exact year: 4 with only Kalėdinės). Kova: shared line, 1 pt per correct card. |
+| **Laiko juosta** (timeline, like Hitster) | 1 or 2–6 | Put each song in the right place by release year. Solo: 3 lives, goal 10 (fewer when the chosen packs have fewer songs with an exact year than that). Kova: shared line, 1 pt per correct card. |
 | **Dvikova** (duel) | 2 on one screen | Same question for both. First correct answer wins the round; a wrong answer locks you out. On a phone the top half is rotated for the opposite player. |
 | **Vakarėlis** (party) | 2–4 teams | Hum / explain / mime a song shown on the phone, the team guesses. Timer 45/60/90 s. First team to 10/15/20 after a full round wins. |
 | **Mano muzika** (your music) | 1 or 2–6 | Load your own MP3/WAV/OGG/FLAC files. Three audio modes: **Trumpiausias klipas** (0.5 → 1 → 2 → 4 → 8 → 16 s), **Sluoksniai** (bass only → no vocals → muffled → full mix, made with Web Audio filters), **Greitas raundas** (clip + 4 options). Files stay in the browser (IndexedDB) and are never uploaded. |
@@ -35,15 +35,15 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **706 songs**. The packs and how many songs each one has:
+The database has **703 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
-| **Visos dainos** | 694 | everything except the Christmas songs |
+| **Visos dainos** | 691 | everything except the Christmas songs |
 | **Eurovizija** | 27 | Lithuania's Eurovision songs |
-| **Lietuviški hitai** | 667 | songs that were not at Eurovision |
-| **Iki 2000** | 51 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
-| **Po 2000** | 587 | 2000–2026 |
+| **Lietuviški hitai** | 664 | songs that were not at Eurovision |
+| **Iki 2000** | 52 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
+| **Po 2000** | 585 | 2000–2026 |
 | **Kalėdinės** | 12 | Christmas songs, played only when this pack is chosen |
 
 Below them, in a second row called **Žanrai**, are the genre packs:
@@ -51,13 +51,13 @@ Below them, in a second row called **Žanrai**, are the genre packs:
 | Genre pack | Songs | What is inside |
 |---|---|---|
 | **Pop** | 286 | pop |
-| **Rokas** | 199 | rock, punk and metal |
+| **Rokas** | 198 | rock, punk and metal |
 | **Hiphopas** | 48 | hip-hop and rap |
 | **Elektronika** | 42 | electronic music |
 | **Folk** | 60 | folk, folklore and traditional songs |
 | **Estrada** | 39 | estrada |
 
-Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (224 songs). Funk (9 songs), jazz (6) and the 5 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
+Packs from both rows can be combined, and they add up. For example, **Iki 2000** + **Rokas** gives every old song plus every rock song (223 songs). Funk (9 songs), jazz (5) and the 4 songs whose genre is not known are in no genre pack. They play in **Visos dainos** and in the other packs.
 
 - **The count on each button is for the chosen game.** Each game can use only some songs:
   - **Atspėk dainą** needs songs with clues;
@@ -154,7 +154,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 706 songs: 61 with emoji and facts, 645 more without, 12 of them Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 703 songs: 59 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips, ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -180,7 +180,7 @@ Open `js/data.js` and add one line to `HK.SONGS`:
 ```
 
 - `id` never changes later: daily results, records and the "recently seen" memory refer to it.
-- `y` the release year. For newer artists this is the year the song appeared on YouTube: the upload date, or the "Released on" date of an auto-generated "Topic" video. For older songs the upload date says nothing (YouTube started in 2005), so the year comes from record databases such as Discogs: the first release, or the recording year when the recording came out much later (recorded in 1991 for a play, released in 2009 → `y:1991`). If it is not known exactly:
+- `y` the release year. For newer artists this is the year the song appeared on YouTube: the upload date, or the "Released on" date of an auto-generated "Topic" video. For older songs the upload date says nothing (YouTube started in 2005), so the year comes from record databases such as Discogs: the first release, or the recording year when the recording came out much later (recorded in 1991 for a play, released in 2009 → `y:1991`). The songs that had only the label `XXI a.` got their years in December 2026 from the YouTube Data API: the earliest date among all of the song's videos (the "Released on" date or the ℗ year in an official description, otherwise the upload date). Such a year counts as exact only when it comes from an official description, or from the artist's or label's own channel in 2013 or later. Fan, TV and live uploads, older uploads, and several songs put up on one day (an old catalogue being uploaded) give an approximate year. Two traps: a video uploaded *before* the stated year proves the year wrong (8 years were corrected this way; Eurovision songs keep the contest year), and a re-recording can be much newer than the song ("Man patinka taip gyvent" by Atlanta came out in 2001; its YouTube versions are a 2025 re-recording). If it is not known exactly:
   - `ya:true` if the year is approximate. Approximate years are shown as "apie 2010 m." and are never used in year questions or in Laiko juosta.
   - `y:null` plus a period label `dec`:
     - `'Klasika'`: before 1990;
@@ -314,15 +314,27 @@ After the years of 21 older songs were found in record databases (December 2026;
 | Daily song pool | the same 43 songs, so every day keeps its song |
 | claude.ai version (no YouTube) | 0 errors |
 
+After every video was checked through the YouTube Data API (20 December 2026), the years were added and the dead videos replaced:
+
+| Check | Result |
+|---|---|
+| All 798 videos (`videos.list`, 16 requests) | 783 still online; 21 could not play: 15 deleted, 4 not allowed to play inside other sites, 2 blocked in Lithuania |
+| Songs without a single playable video | 18: 14 got new videos (the search was limited to videos that may be embedded and play in Lithuania), 4 were removed, and Mantas got "Paryžius" instead of "Jau ruduo" |
+| Songs marked `XXI a.` | 381 of 382 got a year: 299 exact, 82 approximate. "Laisvė" (Monika Marija) stays unknown: its description says ℗ 2007 Rijeka, but it was uploaded in 2022 |
+| Older years against the upload dates | 9 songs had a video online before their stated year: 8 years corrected, 1 Eurovision song keeps its contest year |
+| Question generator: 5,250 questions (now 532 songs with an exact year) | 0 problems |
+| Full play-through at phone, desktop and TV size | 42 of 42 steps, 0 page errors (the Laiko juosta test now knows that two songs from the same year fit either way round) |
+| Laiko juosta with only Kalėdinės (11 dated songs) | no mistakes → "Juosta sudėta! Puiku." (10 of 10); one mistake → "Pakete baigėsi dainos su metais." |
+| Kova telefonais with a big screen and 4 phones | 0 errors |
+| Daily song pool | the same 43 songs, so every day keeps its song |
+| claude.ai version (no YouTube) | 0 errors |
+| API quota used | about 2,200 of the 10,000 daily units (22 searches at 100 units each; checking all videos costs 16) |
+
 ## Ideas for later
 
-- **Emoji and facts for the 645 songs without them**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
-- **Exact years** for the 385 songs marked `XXI a.`, the 3 still marked `Klasika` ("Tegyvuoja", "Vakarų giedrumoj", "Išėjau") and the 57 with an unknown period. The years would make Laiko juosta and the year questions richer. For newer artists the YouTube upload year is the song's year (see the API plan below); older songs need record databases instead.
-- **The rest of the artist list.** The first December 2026 batch stopped at the web search limit: 86 artists still need searching. The artists that were not found were searched again, and 27 songs by 11 of them were added (one band was already in the game under another spelling). About 35 are still missing: mostly new bands whose videos web search does not list, or that have only live or TV videos. The YouTube Data API (above) can find them through their channels.
-- **With a YouTube Data API key** (free, from Google Cloud; it is kept as a secret of the build environment, never in the code):
-  - `videos.list` (50 videos per request, 1 quota unit): `snippet.publishedAt` and the "Released on" line of Topic videos give the years; `status.embeddable` shows which videos may play inside the game, so dead ones can be replaced before a party.
-  - `channels.list?forHandle=@…` → the channel's uploads playlist → `playlistItems.list`, sorted by `statistics.viewCount`: each missing artist's best-known songs, also for new bands that web search does not list.
-  - The daily quota is 10,000 units; a full check of every song costs about 15.
+- **Emoji and facts for the 644 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
+- **Exact years** for the 112 songs with an approximate year, "Laisvė" (still `XXI a.`), the 3 still marked `Klasika` ("Tegyvuoja", "Vakarų giedrumoj", "Išėjau") and the 55 with an unknown period. For older songs an upload date gives only the latest possible year, so they need record databases.
+- **The rest of the artist list.** 132 artists from the list are still not in the game (8 of them from the part already listened to). Some are only spelled differently in the list, so each name needs a check against the game first. The YouTube Data API key is now set up (a network secret of the cloud environment: the proxy adds it to requests to youtube.googleapis.com, so it is never in the code), and it can find them through their channels: `channels.list?forHandle=@…` (1 unit) → the uploads playlist → `playlistItems.list`, sorted by `statistics.viewCount`. A `search.list` costs 100 units of the 10,000 a day, so a channel lookup is the cheap way.
 - **Checking the new YouTube IDs** before a party without the key: play each song once in **Dainų sąrašas**.
 - **More Christmas songs** (Kalėdinės has 12). There are also more songs by artists who are in the game already, and 90s pop.
 - "Finish the lyric" round in the YouTube modes: the song stops, players pick the next line (needs short self-written paraphrases, not real lyrics, because lyrics are copyrighted).
@@ -333,10 +345,10 @@ After the years of 21 older songs were found in record databases (December 2026;
 **The song list.** The songs without facts were added in two batches in December 2026: 243 songs, then 381 songs by about 200 artists from a list of Lithuanian artists (Kamanių šilelis, Solo Ansamblis, ba., Abudu and Gruodis first). Both were collected with web searches limited to youtube.com.
 
 - **Title, artist and ID.** These come from each video's title and address.
-- **Years.** A year is written only when the search showed one for that video or song: an upload or release date, or the album's year. The 5 approximate years carry `ya:true`. Two years were confirmed by news sources: "Didžiojo piršto teorija" (LRT, March 2025) and "Tyliai tyliai" (2024).
+- **Years.** A year is written only when the search showed one for that video or song: an upload or release date, or the album's year. The 5 approximate years carry `ya:true`. In December 2026 the songs that still had no year got one from the YouTube Data API (see `y` under [Adding songs](#adding-songs-the-database-is-meant-to-grow)). Two years were confirmed by news sources: "Didžiojo piršto teorija" (LRT, March 2025) and "Tyliai tyliai" (2024).
 - **"Most popular" songs.** LATGA, the authors' rights society, publishes no public list of the most played songs. It has only yearly transparency reports (for example the [2021 report](https://www.latga.lt/wp-content/uploads/Files/Ataskaita_2021.pdf)) and a "most popular author" award. AGATA, the performers' society, names the most played songs on radio ([LRT](https://www.lrt.lt/naujienos/muzika/680/1088134/agata-atlikejams-paskirste-4-44-mln-euru-tarp-populiariausiu-dynoro-baumila-prusaitis), [TV3](https://www.tv3.lt/gaires/agata)); for example, in 2021 The Roop "Discoteque" came first and Sisters on Wire "Mėlyna mėlyna" second. So for each artist the songs were chosen by the order of YouTube search results, official videos and view counts where the search showed them.
 - **What was left out:** covers, remixes, TV-show and radio performances, whole-album videos and same-named bands from other countries. A live recording is used only where no studio video was found (a few folk groups).
 - **Genres.** Taken from the artist's own description where the search showed one (for example "folk metal from Vilnius" or "dark jazz"). Where it was unclear, the genre or language was left out rather than guessed.
-- **Not checked:** whether each video still plays. See [Ideas for later](#ideas-for-later).
+- **Checked on 20 December 2026:** every video, through the YouTube Data API (see [Testing that was done](#testing-that-was-done)). Videos can disappear later, so the check is worth repeating before a party (16 quota units for all of them).
 
 **The song facts.** LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava, G&G Sindikatas), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.
