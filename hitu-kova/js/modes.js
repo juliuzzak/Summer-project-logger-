@@ -574,79 +574,274 @@ window.HK = window.HK || {};
   };
 
   /* ======================================================================
-   * LAIKO JUOSTA – sudėk dainas pagal metus (Hitster idėja)
+   * LAIKO JUOSTA – kaip „Hitster“ ir „Muzikinis žaidimas“: kiekvienas renka savo juostą.
+   * Su „YouTube“ kortelė užversta: groja daina, o pavadinimo nematai. Nutempk kortelę į vietą (arba spausk „Čia“)
+   * ir atversk. Atspėjęs atlikėją ir pavadinimą gauni žetoną; žetonai – praleisti dainą, mesti iššūkį kito ėjimui,
+   * gauti kortelę be spėjimo. Be „YouTube“ (pvz. claude.ai) kortelė atversta – matai pavadinimą, bet ne metus.
    * ====================================================================== */
+  HK.TL = {start: 2, max: 5, skip: 1, challenge: 1, buy: 3, clip: 60};
+  HK.tlFits = function (line, k, y) { return (!line[k - 1] || line[k - 1].y <= y) && (!line[k] || y <= line[k].y); };
+  HK.tlInsert = function (line, card) {
+    for (var k = 0; k <= line.length; k++) if (HK.tlFits(line, k, card.y)) { line.splice(k, 0, card); return k; }
+    line.push(card); return line.length - 1;
+  };
+  HK.tokensHtml = function (n, cls) {
+    var h = '';
+    for (var k = 0; k < n; k++) h += '<i></i>';
+    return '<span class="tok' + (cls ? ' ' + cls : '') + '" title="Žetonai" aria-label="Žetonų: ' + n + '">' + (n ? h : '<em>0</em>') + '</span>';
+  };
   HK.games.timeline = function (opts) {
     var match = new HK.Match(opts.players || ['Tu']);
-    var solo = match.solo();
-    var deck = HK.freshSongs(HK.pool(opts.packs).filter(HK.exactYear)).reverse(); // kortos imamos nuo galo
-    var line = [deck.pop()];
-    // mažame pakete (pvz. 5 kalėdinės dainos) tikslas negali būti didesnis už dainų, kurias galima sudėti, skaičių
-    var goal = Math.max(1, Math.min(opts.goal || 10, deck.length)), lives = 3;
-    var turns = solo ? Infinity : (opts.rounds || 5) * match.players.length;
-    var t = 0, card = null, st = null, root = null;
+    var solo = match.solo(), T = HK.TL;
+    var hide = opts.hide !== false && !!HK.yt && HK.yt.possible(); // užversta kortelė – tik kai dainos gali skambėti
+    var base = HK.pool(opts.packs).filter(HK.exactYear);
+    if (hide) base = base.filter(function (s) { return HK.yt.ids(s).length > 0; });
+    var deck = HK.freshSongs(base).reverse(); // kortos imamos nuo galo
+    match.players.forEach(function (p) { p.line = deck.length ? [deck.pop()] : []; p.tokens = T.start; });
+    // vienam: 3 gyvybės ir tikslas – 10 teisingai sudėtų (mažame pakete – kiek yra); kovoje – kas pirmas surinks tiek kortelių
+    var goal = solo ? Math.max(1, Math.min(opts.goal || 10, deck.length)) : (opts.target || 10), lives = 3;
+    var card = null, st = null, root = null, drag = null, offs = [], fails = 0;
 
-    function draw() {
-      var p = match.cur();
-      var head = '<div class="g-top"><div><p class="kicker">' + (solo ? 'Teisingai sudėta: ' + p.score + ' / ' + goal :
-        'Ėjimas ' + (Math.floor(t / match.players.length) + 1) + ' iš ' + Math.ceil(turns / match.players.length)) + '</p>' +
-        (solo ? '' : HK.chip(p)) + '</div>' +
-        (solo ? '<div class="lives" aria-label="Gyvybės">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < lives ? 'on' : '') + '"></i>'; }).join('') + '</div>' :
-          '<div class="g-score"><b>' + p.score + '</b><span>tšk.</span></div>') + '</div>' +
-        HK.scoreboard(match, match.turn % match.players.length);
-      var cur = '<div class="tl-card cur"><p class="kicker">' + (st && st.done ? (st.ok ? 'Teisingai!' : 'Ne čia – ' + card.y + ' m.') : 'Kur ši daina laiko juostoje?') + '</p>' +
-        '<h3>' + esc(card.t) + '</h3><p>' + esc(card.a) + '</p>' +
-        (st && st.done ? '<button class="btn pri" data-act="next" autofocus>Toliau</button>' : '') + '</div>';
-      var items = [];
+    function cur() { return match.cur(); }
+    function idx() { return match.turn % match.players.length; }
+    function score() { if (!solo) match.players.forEach(function (p) { p.score = p.line.length; }); }
+    function canPay(p, n) { return p.tokens >= n; }
+    function head() {
+      var p = cur();
+      return '<div class="g-top"><div>' + (solo ? '<p class="kicker">Sudėta ' + p.score + ' / ' + goal + '</p>' :
+          '<p class="kicker">Iki ' + goal + ' kortelių · eilė: ' + esc(p.name) + '</p>') + '</div>' +
+        '<div class="tl-stat">' + HK.tokensHtml(p.tokens) +
+        (solo ? '<div class="lives" aria-label="Gyvybės">' + [0, 1, 2].map(function (k) { return '<i class="' + (k < lives ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') +
+        '</div></div>' + HK.scoreboard(match, idx());
+    }
+    function mystery() { // viršuje: dabartinė kortelė
+      var done = st.phase === 'done';
+      var face = done || !hide ?
+        '<div class="tm-open">' + (done ? '<b class="yr">' + card.y + '</b>' : '') + '<h3>' + esc(card.t) + '</h3><p>' + esc(card.a) + '</p></div>' :
+        '<div class="tm-back">' + HK.vinyl(st.playing, 'tm-vin') + '<b class="tm-q">?</b></div>';
+      var movable = !done && st.phase !== 'pick' && st.pos == null;
+      var h = '<div class="tl-myst' + (done ? ' open' : '') + (movable ? ' grab' : '') + (st.pos != null && !done ? ' set' : '') + '" id="myst">' + face + '</div>';
+      var ctl = [];
+      if (hide) ctl.push('<button class="btn ghost sm" data-act="replay">' + (st.playing ? '⟲ Iš naujo' : '▶ Groti') + '</button>');
+      if (st.phase === 'play') {
+        ctl.push('<button class="btn ghost sm" data-act="skip"' + (canPay(cur(), T.skip) ? '' : ' disabled') + '>Praleisti ' + HK.tokensHtml(T.skip, 'cost') + '</button>');
+        if (hide) ctl.push('<button class="btn ghost sm" data-act="buy"' + (canPay(cur(), T.buy) ? '' : ' disabled') + '>Be spėjimo ' + HK.tokensHtml(T.buy, 'cost') + '</button>'); // žetonus užsidirbti galima tik su užversta kortele
+      }
+      return '<div class="tl-top">' + h + (ctl.length ? '<div class="tl-ctl">' + ctl.join('') + '</div>' : '') + '</div>';
+    }
+    function msg() {
+      var p = cur();
+      if (st.phase === 'play') return st.pos == null ? (HK.isTouch ? 'Nutempk kortelę į vietą arba spausk „Čia“' : 'Kur ši daina? Spausk „Čia“') : '';
+      if (st.phase === 'pick') return '<b style="color:' + match.players[st.ch.pi].color + '">' + esc(match.players[st.ch.pi].name) + '</b>: kur ji iš tikrųjų?';
+      if (st.phase === 'placed') return st.ch ? esc(match.players[st.ch.pi].name) + ' meta iššūkį' : 'Gali perkelti kortelę arba atversti';
+      if (st.bought) return 'Kortelė be spėjimo – ' + card.y + ' m.';
+      if (st.ok) return '<b class="ok">Teisingai!</b> ' + card.y + ' m.';
+      if (st.stolen) return '<b class="bad">Ne čia.</b> Kortelė atitenka: ' + esc(match.players[st.ch.pi].name) + '!';
+      return '<b class="bad">Ne čia</b> – ' + card.y + ' m.';
+    }
+    function lineHtml() {
+      var p = cur(), line = p.line, done = st.phase === 'done', items = [];
+      var showSlots = !done && !(st.phase === 'placed' && st.ch); // padėtą kortelę galima perkelti ir be tempimo (pultas, klaviatūra)
       for (var k = 0; k <= line.length; k++) {
-        if (!(st && st.done)) items.push('<button class="slot" data-act="place" data-i="' + k + '" aria-label="Įdėti čia">Čia</button>');
-        else if (!st.ok) {
-          if (st.pos === k) items.push('<div class="slot-mark bad">Tavo spėjimas</div>');
+        var mine = st.pos === k, theirs = st.ch && st.ch.pos === k;
+        if (!done && (mine || theirs)) items.push('<div class="tl-card tl-ghost' + (mine && st.phase !== 'pick' && !st.ch ? ' grab' : '') + '" data-k="' + k + '"' +
+          (theirs ? ' style="--pc:' + match.players[st.ch.pi].color + '"' : '') + '><b class="tm-q">?</b><span>' + (theirs ? esc(match.players[st.ch.pi].name) : (solo ? 'Tavo vieta' : esc(p.name))) + '</span></div>');
+        else if (showSlots && !(st.phase === 'pick' && k === st.pos)) items.push('<button class="slot" data-act="place" data-i="' + k + '" aria-label="Įdėti čia">Čia</button>');
+        if (done && !st.ok && !st.bought) {
+          if (st.pos === k) items.push('<div class="slot-mark bad">Spėta čia</div>');
           if (st.right === k) items.push('<div class="slot-mark ok">Čia: ' + card.y + ' m.</div>');
         }
         if (k < line.length) {
-          var c = line[k], isNew = st && st.done && st.ok && c === card;
-          items.push('<div class="tl-card' + (isNew ? ' new' : '') + '"><b class="yr">' + c.y + '</b><h4>' + esc(c.t) + '</h4><p>' + esc(c.a) + '</p></div>');
+          var c = line[k], isNew = done && c === card;
+          items.push('<div class="tl-card' + (isNew ? ' new flip' : '') + '"><b class="yr">' + c.y + '</b><h4>' + esc(c.t) + '</h4><p>' + esc(c.a) + '</p></div>');
         }
       }
-      root.innerHTML = head + '<div class="tl-wrap">' + cur + '<div class="tl" id="tl">' + items.join('') + '</div></div>';
-      var f = HK.$('[data-act="next"]', root) || HK.$('.slot', root);
+      return '<div class="tl" id="tl">' + items.join('') + '</div>';
+    }
+    function bar() {
+      var b = [];
+      if (st.phase === 'placed') {
+        b.push('<button class="btn pri big" data-act="reveal" autofocus>Atversti</button>');
+        if (!solo && !st.ch && match.players.some(function (q, i) { return i !== idx() && canPay(q, T.challenge); }))
+          b.push('<button class="btn" data-act="challenge">Iššūkis ' + HK.tokensHtml(T.challenge, 'cost') + '</button>');
+      }
+      if (st.phase === 'pick') b.push('<button class="btn ghost" data-act="nochallenge">Atšaukti iššūkį</button>');
+      if (st.phase === 'done') {
+        if (hide && !st.bought) b.push(st.bonus ? '<span class="tl-bonus">+1 žetonas</span>' :
+          '<button class="btn" data-act="bonus"' + (cur().tokens >= T.max ? ' disabled' : '') + '>Atspėjau atlikėją ir pavadinimą ' + HK.tokensHtml(1, 'cost') + '</button>');
+        b.push('<button class="btn pri big" data-act="next" autofocus>Toliau</button>');
+      }
+      return b.length ? '<div class="tl-bar">' + b.join('') + '</div>' : '';
+    }
+    function draw() {
+      root.innerHTML = head() + '<div class="tl-wrap">' + mystery() + '<p class="tl-msg">' + msg() + '</p>' + lineHtml() + bar() + '</div>';
+      var f = HK.$('[autofocus]', root) || HK.$('.slot', root);
       if (f && !HK.isTouch) HK.focus(f, {preventScroll: true});
     }
-    function rightPos() {
-      for (var k = 0; k < line.length; k++) if (card.y < line[k].y) return k;
-      return line.length;
+    function setVin(on) { var v = HK.$('.tm-vin', root); if (v) v.classList.toggle('on', on); var r = HK.$('[data-act="replay"]', root); if (r) r.textContent = on ? '⟲ Iš naujo' : '▶ Groti'; }
+    function play() {
+      if (!hide || !card) return;
+      var me = st;
+      HK.yt.clip(card, {start: st.start, dur: T.clip,
+        onplay: function () { if (st !== me) return; fails = 0; st.playing = true; setVin(true); },
+        onend: function () { if (st !== me) return; st.playing = false; setVin(false); },
+        onerr: function (m) {
+          if (st !== me || st.phase === 'done') return;
+          // „YouTube“ visai nepasiekiamas arba kelios dainos iš eilės negroja – toliau žaidžiam atverstomis kortelėmis
+          if (!HK.yt.possible() || ++fails >= 3) { hide = false; HK.toast('Dainos negroja – toliau kortelės atverstos (matai pavadinimą).'); draw(); return; }
+          HK.toast(m + ' Imama kita daina.'); newCard();
+        }});
+    }
+    function stop() { if (hide) HK.yt.stop(); }
+    function newCard() {
+      stop();
+      card = deck.pop();
+      if (!card) { end(); return; }
+      HK.sawSong(card);
+      st = {phase: 'play', pos: null, ch: null, playing: false, start: hide ? HK.yt.clipStart(card) : 0};
+      draw(); play();
     }
     function place(k) {
-      if (st.done) return;
-      var prev = line[k - 1], nxt = line[k];
-      var ok = (!prev || prev.y <= card.y) && (!nxt || card.y <= nxt.y);
-      var p = match.cur();
-      st = {done: true, ok: ok, pos: k, right: rightPos()};
-      if (ok) { p.score++; p.right++; HK.sfx('ok'); line.splice(k, 0, card); }
-      else { p.wrong++; HK.sfx('bad'); if (solo) lives--; }
-      draw();
+      if (st.phase === 'pick') {
+        if (k === st.pos) return;
+        var c = match.players[st.ch.pi];
+        if (st.ch.pos == null) c.tokens -= T.challenge;
+        st.ch.pos = k; st.phase = 'placed'; HK.sfx('tap'); draw(); return;
+      }
+      if (st.phase !== 'play' && !(st.phase === 'placed' && !st.ch)) return;
+      st.pos = k; st.phase = 'placed'; HK.sfx('tap'); draw();
+    }
+    function reveal() {
+      if (st.phase !== 'placed') return;
+      var p = cur(), line = p.line;
+      st.right = 0; for (var k = 0; k <= line.length; k++) if (HK.tlFits(line, k, card.y)) { st.right = k; break; }
+      st.ok = HK.tlFits(line, st.pos, card.y);
+      if (st.ok) { line.splice(st.pos, 0, card); p.right++; if (solo) p.score++; HK.sfx('ok'); }
+      else {
+        p.wrong++; if (solo) lives--; HK.sfx('bad');
+        if (st.ch && st.ch.pos != null && HK.tlFits(line, st.ch.pos, card.y)) { st.stolen = true; var c = match.players[st.ch.pi]; HK.tlInsert(c.line, card); c.right++; }
+      }
+      st.phase = 'done'; score(); draw();
+    }
+    function buy() {
+      var p = cur();
+      if (st.phase !== 'play' || !canPay(p, T.buy)) return;
+      p.tokens -= T.buy; st.bought = true; st.ok = true;
+      st.pos = HK.tlInsert(p.line, card); p.right++; if (solo) p.score++;
+      st.phase = 'done'; HK.sfx('ok'); score(); draw();
+    }
+    function over() {
+      var p = match.players[0];
+      if (solo) return lives <= 0 || p.score >= goal || !deck.length;
+      return !deck.length || match.players.some(function (q) { return q.line.length >= goal; });
+    }
+    function end() {
+      stop(); score();
+      var p = match.players[0];
+      HK.finish({mode: 'timeline', match: match, opts: opts, won: solo && p.score >= goal, out: solo && lives > 0 && p.score < goal});
     }
     function next() {
-      t++;
-      var p = match.players[0];
-      if (solo && (lives <= 0 || p.score >= goal || !deck.length)) { HK.finish({mode: 'timeline', match: match, opts: opts, won: p.score >= goal, out: lives > 0 && p.score < goal}); return; }
-      if (!solo && (t >= turns || !deck.length)) { HK.finish({mode: 'timeline', match: match, opts: opts}); return; }
+      stop();
+      if (over()) { end(); return; }
       match.next();
       start();
     }
     function start() {
-      card = deck.pop(); HK.sawSong(card); st = {done: false};
-      if (solo) draw();
-      else { root.innerHTML = ''; HK.turnSplash(root, match, 'Laiko juostą pildo', draw); }
+      if (solo) { newCard(); return; }
+      root.innerHTML = '';
+      HK.turnSplash(root, match, 'Laiko juostą pildo', newCard);
     }
+
+    /* Tempimas: kortelę (arba jau padėtą „?“) galima nutempti iki bet kurio „Čia“. Arti ekrano krašto puslapis slenka pats. */
+    function slotAt(x, y) { // artimiausias „Čia“ (telefone juosta stati, kompiuteryje ir TV – gulsčia)
+      var best = null, bd = 1e9;
+      HK.$$('.slot', root).forEach(function (el) {
+        var r = el.getBoundingClientRect(), dx = x - (r.left + r.right) / 2, dy = y - (r.top + r.bottom) / 2, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bd) { bd = d; best = el; }
+      });
+      return bd < 130 ? best : null;
+    }
+    function onDown(e) {
+      var el = e.target.closest ? e.target.closest('.grab') : null;
+      if (!el || !st || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = {el: el, x: e.clientX, y: e.clientY, id: e.pointerId, moving: false, fromLine: el.classList.contains('tl-ghost')};
+    }
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.moving) {
+        if (Math.abs(e.clientY - drag.y) + Math.abs(e.clientX - drag.x) < 8) return;
+        drag.moving = true;
+        if (drag.fromLine) { st.pos = null; st.phase = 'play'; draw(); } // perkeliam jau padėtą kortelę
+        var g = document.createElement('div');
+        g.className = 'tl-drag'; g.innerHTML = '<b class="tm-q">?</b>';
+        if (!hide) g.innerHTML = '<h4>' + esc(card.t) + '</h4>';
+        document.body.appendChild(g); drag.g = g;
+        document.body.classList.add('tl-dragging');
+      }
+      e.preventDefault();
+      drag.g.style.transform = 'translate(' + (e.clientX - 60) + 'px,' + (e.clientY - 30) + 'px)';
+      HK.$$('.slot.near', root).forEach(function (s) { s.classList.remove('near'); });
+      var s = slotAt(e.clientX, e.clientY); if (s) s.classList.add('near');
+      drag.lastY = e.clientY;
+      if (!drag.tick) drag.tick = setInterval(function () { // automatinis slinkimas prie krašto
+        if (!drag) return;
+        var y = drag.lastY, h = window.innerHeight;
+        if (y < 90) window.scrollBy(0, -12); else if (y > h - 90) window.scrollBy(0, 12);
+      }, 30);
+    }
+    function onUp(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag; drag = null;
+      if (d.tick) clearInterval(d.tick);
+      if (d.g) d.g.parentNode.removeChild(d.g);
+      document.body.classList.remove('tl-dragging');
+      if (!d.moving) return;
+      var s = e.type === 'pointerup' ? slotAt(e.clientX, e.clientY) : null;
+      if (s) place(+s.getAttribute('data-i')); else draw();
+    }
+
     return {
       title: 'Laiko juosta',
-      render: function () { return '<section class="game timeline" id="g"></section>'; },
-      mount: function (v) { root = HK.$('#g', v); start(); },
+      render: function () { return '<section class="game timeline' + (hide ? ' hidden-card' : '') + '" id="g"></section>'; },
+      mount: function (v) {
+        root = HK.$('#g', v);
+        if (!deck.length) { HK.toast('Šiame pakete per mažai dainų su metais.'); HK.go('home'); return; }
+        if (window.PointerEvent) {
+          offs = [['pointerdown', onDown, root], ['pointermove', onMove, window], ['pointerup', onUp, window], ['pointercancel', onUp, window]];
+          offs.forEach(function (o) { o[2].addEventListener(o[0], o[1], o[0] === 'pointermove' ? {passive: false} : false); });
+        }
+        score(); start();
+      },
+      unmount: function () {
+        stop();
+        offs.forEach(function (o) { o[2].removeEventListener(o[0], o[1], o[0] === 'pointermove' ? {passive: false} : false); });
+        if (drag && drag.g && drag.g.parentNode) drag.g.parentNode.removeChild(drag.g);
+        document.body.classList.remove('tl-dragging');
+      },
       acts: {
         place: function (el) { place(+el.getAttribute('data-i')); },
-        next: function () { if (st.done) next(); }
+        reveal: reveal,
+        next: function () { if (st.phase === 'done') next(); },
+        replay: function () { if (!hide) return; stop(); st.playing = false; setVin(false); play(); },
+        skip: function () { var p = cur(); if (st.phase !== 'play' || !canPay(p, T.skip)) return; p.tokens -= T.skip; HK.sfx('tap'); newCard(); },
+        buy: buy,
+        bonus: function () { var p = cur(); if (st.phase !== 'done' || st.bonus || p.tokens >= T.max) return; p.tokens++; st.bonus = true; HK.sfx('ok'); draw(); },
+        challenge: function () {
+          if (st.phase !== 'placed' || st.ch) return;
+          var who = match.players.map(function (q, i) { return i; }).filter(function (i) { return i !== idx() && canPay(match.players[i], T.challenge); });
+          if (who.length === 1) { st.ch = {pi: who[0], pos: null}; st.phase = 'pick'; draw(); return; }
+          HK.modal('<h3>Kas meta iššūkį?</h3><p>Kainuoja ' + T.challenge + ' žetoną. Jei teisus būsi tu, o ne ' + esc(cur().name) + ', kortelė atiteks tau.</p><div class="row wrap">' +
+            who.map(function (i) { var q = match.players[i]; return '<button class="btn" data-ch="' + i + '" style="border-color:' + q.color + '">' + esc(q.name) + ' ' + HK.tokensHtml(q.tokens) + '</button>'; }).join('') +
+            '</div><div class="row end"><button class="btn ghost" data-close>Atšaukti</button></div>');
+          HK.$$('[data-ch]').forEach(function (b) {
+            b.addEventListener('click', function () { HK.modalClose(); st.ch = {pi: +b.getAttribute('data-ch'), pos: null}; st.phase = 'pick'; draw(); });
+          });
+        },
+        nochallenge: function () { if (st.phase !== 'pick') return; st.ch = null; st.phase = 'placed'; draw(); }
+      },
+      key: function (e, typing) { // tarpas – groti iš naujo
+        if (typing || !hide || e.key !== ' ') return false;
+        this.acts.replay(); return true;
       },
       back: function () { HK.confirmQuit(); }
     };
