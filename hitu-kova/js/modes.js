@@ -600,17 +600,21 @@ window.HK = window.HK || {};
       '<span class="st-q" aria-hidden="true">?</span></button>';
   };
   HK.tlHelp = function (o) {
-    var T = HK.TL, ways = [];
-    if (o.hide) ways.push('<li><b>+1</b> – kai atspėji ir atlikėją, ir pavadinimą (pasakyk garsiai, kortelę atvertus spausk „Atspėjau…“)</li>');
-    ways.push('<li><b>−' + T.skip + '</b> – praleisti dainą</li>');
-    if (o.hide) ways.push('<li><b>−' + T.buy + '</b> – gauti kortelę be spėjimo</li>');
-    if (!o.solo) ways.push('<li><b>−' + T.challenge + '</b> – iššūkis: jei kitas padėjo ne ten, o tu parodai teisingą vietą, kortelė tavo</li>');
-    if (!o.hide) ways.push('<li>Kai kortelė atversta (be muzikos), žetonų gauti negalima – jais tik praleidi dainas.</li>');
+    var T = HK.TL, buy = [], get = '';
+    buy.push('<li><b>„Praleisti“ – ' + T.skip + ' žetonas.</b> Nežinai, kada ši daina išėjo? Praleidi ją ir gauni kitą.' + (o.solo ? ' Gyvybės neprarandi.' : '') + '</li>');
+    if (o.hide) buy.push('<li><b>„Be spėjimo“ – ' + T.buy + ' žetonai.</b> Kortelė pati atsistoja į teisingą vietą tavo juostoje – lyg būtum atspėjęs.</li>');
+    if (!o.solo) buy.push('<li><b>„Iššūkis“ – ' + T.challenge + ' žetonas.</b> Kitas žaidėjas padėjo kortelę, o tau atrodo, kad ne ten? ' +
+      'Parodai savo vietą. Jei teisus tu, kortelė atitenka tau.</li>');
+    if (o.hide) get = '<p class="help-sub">Kaip gauti žetoną</p><ul class="help-list"><li>Kol groja daina, pasakyk garsiai atlikėją ir pavadinimą. ' +
+      'Kai kortelė atversta ir matai, kad pataikei, spausk <b>„Atspėjau atlikėją ir pavadinimą“</b> – gausi 1 žetoną.</li></ul>';
+    else get = '<p class="help-note">Kai kortelė atversta (dainos negroja), naujų žetonų gauti negalima – turimus gali išleisti tik praleidimui.</p>';
     HK.modal('<h3>Kaip veikia</h3>' +
       (o.solo ? '<div class="help-row">' + HK.livesHtml(2) + '<p><b>Gyvybės.</b> Turi 3. Padėjus kortelę ne į vietą, viena dingsta. ' +
         'Kai neliks nė vienos – žaidimas baigiasi. Tikslas – teisingai sudėti ' + o.goal + ' ' + HK.plural(o.goal, 'kortelę', 'korteles', 'kortelių') + '.</p></div>' : '') +
-      '<div class="help-row">' + HK.tokensHtml(2) + '<p><b>Žetonai.</b> Pradžioje turi ' + T.start + ', daugiausia gali turėti ' + T.max + '.</p></div>' +
-      '<ul class="help-list">' + ways.join('') + '</ul>' +
+      '<div class="help-row">' + HK.tokensHtml(2) + '<p><b>Žetonai – tai tavo „pinigai“ pagalbai,</b> kai daina sunki. Pradžioje turi ' + T.start +
+        ', daugiausia gali turėti ' + T.max + '.</p></div>' +
+      '<p class="help-sub">Už ką gali sumokėti</p><ul class="help-list">' + buy.join('') + '</ul>' + get +
+      '<p class="help-note">Monetos ant mygtukų rodo, kiek žetonų kainuoja tas veiksmas.</p>' +
       '<div class="row end"><button class="btn pri" data-close>Supratau</button></div>');
   };
   HK.games.timeline = function (opts) {

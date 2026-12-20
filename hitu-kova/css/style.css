@@ -247,7 +247,9 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .help-row > span { flex: none; padding-top: .15rem; }
 .help-row p { margin: 0; }
 .help-list { margin: .3rem 0 .9rem; padding-left: 1.2rem; }
-.help-list li { margin: .25rem 0; }
+.help-list li { margin: .35rem 0; }
+.help-sub { margin: .9rem 0 .1rem; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+.help-note { margin: .5rem 0 .8rem; font-size: .92rem; color: var(--mute); }
 .tok { display: inline-flex; gap: .2rem; align-items: center; vertical-align: middle; }
 .tok i { width: 1rem; height: 1rem; border-radius: 50%; background: #101512; border: 2px solid #101512; box-shadow: inset 0 0 0 3px #FDB913; }
 .tok em { font-style: normal; font-weight: 800; color: var(--mute); }
