@@ -54,7 +54,7 @@ window.HK = window.HK || {};
     phones: ['Didysis ekranas parodo QR kodą.', 'Iki 4 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose, taškai už greitį.'],
     clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
     trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
-    timeline: ['Skamba daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus – pataikei, kortelė lieka.', 'Žinai dainą? Pasirink ją ir gausi žetoną pagalbai.'],
+    timeline: ['Spausk vinilą – pasigirs daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus – pataikei, kortelė lieka.', 'Žinai dainą? Spausk „Žinau dainą“ – atspėjęs gausi žetoną.'],
     duel: ['Du žaidėjai prie vieno ekrano.', 'Abu mato tą patį klausimą.', 'Kas pirmas atsako teisingai, gauna tašką.'],
     party: ['Vienas mato dainą ir ją niūniuoja, aiškina arba rodo.', 'Kiti spėja, kol eina laikas.', 'Pirmoji surinkusi tikslą komanda laimi.'],
     music: ['Įkelk savo MP3 – jie lieka tik šioje naršyklėje.', 'Rink režimą: klipas, sluoksniai ar greitas raundas.', 'Atspėk iš kuo trumpesnio gabalo.'],
@@ -580,6 +580,10 @@ window.HK = window.HK || {};
   }
   HK.settingsModal = settingsModal;
   function bindHeader() {
+    // antraštės aukštis → CSS kintamasis --hdr: prilipę elementai (pvz. Laiko juostos kortelė) stoja tiesiai po antrašte, be plyšio
+    var hdr = HK.$('.top');
+    var hdrH = function () { document.documentElement.style.setProperty('--hdr', Math.floor(hdr.getBoundingClientRect().height) + 'px'); };
+    if (hdr) { hdrH(); if (window.ResizeObserver) new ResizeObserver(hdrH).observe(hdr); else window.addEventListener('resize', hdrH); }
     HK.$('#brand').addEventListener('click', function () {
       var c = HK.current();
       if (c && c.back && /game/.test(HK.view().innerHTML.slice(0, 40))) c.back(); else HK.go('home');

@@ -165,7 +165,7 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .trl { display: flex; flex-direction: column; gap: .1rem; }
 .trl small { font-size: .78rem; font-weight: 700; color: var(--mute); text-transform: uppercase; letter-spacing: .05em; }
 .trl b { font: 800 1.15rem var(--disp); }
-.clue-side { display: grid; gap: .8rem; position: sticky; top: 4.6rem; }
+.clue-side { display: grid; gap: .8rem; position: sticky; top: calc(var(--hdr, 4.4rem) + .2rem); }
 .guess label { font: 700 1.1rem var(--disp); display: block; margin-bottom: .5rem; }
 .ac { position: relative; display: flex; gap: .45rem; }
 .ac input { flex: 1; }
@@ -211,7 +211,7 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .tl-card h4 { font-size: 1rem; margin: .15rem 0; }
 .tl-card p { margin: 0; color: var(--mute); font-size: .9rem; font-weight: 700; }
 .tl-card .yr { font: 800 1.4rem var(--disp); color: var(--pri); }
-.tl-card.cur { position: sticky; top: 4.4rem; z-index: 5; border-width: 3px; box-shadow: 0 5px 0 var(--shadow); background: var(--card2); text-align: center; }
+.tl-card.cur { position: sticky; top: var(--hdr, 4.4rem); z-index: 5; border-width: 3px; box-shadow: 0 5px 0 var(--shadow); background: var(--card2); text-align: center; }
 .tl-card.cur h3 { font-size: 1.5rem; margin: .1rem 0; }
 .tl-card.cur p { font-size: 1rem; margin-bottom: .6rem; }
 .tl-card.new { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok); animation: pop .5s ease; }
@@ -240,13 +240,23 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .tok i { width: 1rem; height: 1rem; border-radius: 50%; background: #101512; border: 2px solid #101512; box-shadow: inset 0 0 0 3px #FDB913; }
 .tok em { font-style: normal; font-weight: 800; color: var(--mute); }
 .tok.cost i { width: .72rem; height: .72rem; border-width: 1.5px; }
-.tl-top { position: sticky; top: 4.4rem; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .3rem 0 .5rem; background: var(--bg); }
+.tl-top { position: sticky; top: var(--hdr, 4.4rem); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .3rem 0 .5rem; background: var(--bg); }
 .tl-myst { width: 16rem; max-width: 80vw; min-height: 7.5rem; display: flex; border-radius: 18px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--shadow); background: var(--card2); transition: transform .2s, opacity .2s; }
 .tl-myst.grab, .tl-ghost.grab { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .tl-myst.set { opacity: .5; transform: scale(.9); }
 .tl-myst.open { animation: flip .55s ease; }
 .tm-back { flex: 1; display: flex; align-items: center; justify-content: center; gap: 1rem; padding: .6rem 1rem; border-radius: 15px; background: #101512; color: #FDB913; }
-.tm-back .tm-vin { width: 5.6rem; height: 5.6rem; }
+/* vinilas – grojimo mygtukas: daina pasileidžia tik jį paspaudus; kol negroja, ▶ tvinksi */
+.tm-play { position: relative; flex: none; width: 6.4rem; height: 6.4rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tm-play .vin { width: 100%; height: 100%; }
+.tm-play .playbtn { position: absolute; left: 50%; top: 50%; width: 2.9rem; height: 2.9rem; margin: -1.45rem 0 0 -1.45rem; border-width: 2px; box-shadow: 0 3px 0 var(--shadow); }
+.tm-play .playbtn span { border-top-width: .6rem; border-bottom-width: .6rem; border-left-width: .95rem; margin-left: .22rem; }
+.tm-play .playbtn.on span { width: .9rem; height: .9rem; border: 0; margin: 0; }
+.tm-play:not(.on) .playbtn { animation: beat 1.6s ease-in-out infinite; }
+.tm-play:active .playbtn { box-shadow: 0 1px 0 var(--shadow); }
+@keyframes beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+.pj-spin { display: flex; justify-content: center; margin: 1rem 0 .7rem; }
+.pj-spin .tm-play { width: 7.5rem; height: 7.5rem; }
 .tm-q { font: 800 3rem/1 var(--disp); }
 .tm-open { flex: 1; text-align: center; padding: .6rem 1rem; }
 .tm-open .yr { display: block; font: 800 2rem var(--disp); color: var(--pri); }
@@ -540,7 +550,7 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 .ph-board em { font-style: normal; font-weight: 800; }
 .ph-board em.up { color: var(--ok); } .ph-board em.no { color: var(--bad); }
 .ph-board b { font: 800 1.2rem var(--disp); min-width: 3ch; text-align: right; }
-.ph-net, .pj-net { position: fixed; left: 50%; top: 4.4rem; transform: translateX(-50%); z-index: 45; margin: 0; padding: .45rem 1rem; border-radius: 999px; background: var(--bad); color: #fff; font-weight: 800; font-size: .9rem; width: max-content; max-width: 92vw; text-align: center; box-shadow: 0 3px 0 var(--shadow); }
+.ph-net, .pj-net { position: fixed; left: 50%; top: calc(var(--hdr, 4rem) + .4rem); transform: translateX(-50%); z-index: 45; margin: 0; padding: .45rem 1rem; border-radius: 999px; background: var(--bad); color: #fff; font-weight: 800; font-size: .9rem; width: max-content; max-width: 92vw; text-align: center; box-shadow: 0 3px 0 var(--shadow); }
 @media (max-width: 760px) {
   .ph-lobby { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .ph-join { width: auto; max-width: 19rem; margin: 0 auto; }
@@ -659,4 +669,9 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 .tl-guessed b { color: var(--ink); }
 .tl-miss { font-weight: 800; color: var(--mute); align-self: center; }
 .pj-gsent { color: var(--mute); margin: .5rem 0; }
+/* „Žinau dainą“ – žetono uždirbimo mygtukas: geltonas kraštas, „+“ ir moneta */
+.btn.gbtn { border-color: var(--pri); color: var(--pri); }
+.gbtn .earn { display: inline-flex; align-items: center; gap: .2rem; }
+.pj .gbtn { display: flex; width: 100%; max-width: 26rem; margin: 0 auto .5rem; }
+.pj-tok { font-weight: 800; color: var(--ok); margin: .4rem 0 0; }
 .pj-miss { font-weight: 800; color: var(--mute); }
