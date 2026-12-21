@@ -511,6 +511,51 @@ curl -s http://127.0.0.1:8081/api/ping; echo
 - Memory, measured: the game container about 5 MB, the rooms container about 15 MB.
 - **Tested** in December 2026 behind Caddy 2.8.4 in Docker, set up like the kainuseklys server: a whole game with a big screen and 4 phones, Laiko juosta over 2 phones, a Docker restart, and deploy.sh updates.
 
+### A password for the whole site (Caddy)
+
+This keeps strangers and search engines out. Every visitor, phones included, types a username and password once. Search engines get only `401 Unauthorized`, so there is nothing for them to index.
+
+**1. Make a password hash:**
+
+```bash
+sudo docker exec -it caddy caddy hash-password
+```
+
+- `docker exec -it` runs a command inside the Caddy container. `-i` keeps your keyboard connected and `-t` gives it a terminal, so it can ask for the password. What you type is not shown, and that is normal.
+- It prints a line starting with `$2a$14$`. This is a *bcrypt hash*: a one-way fingerprint of the password.
+  - Caddy can check a password against it, but nobody can turn it back into the password.
+  - bcrypt is slow on purpose (about a second; `14` is the cost), so guessing millions of passwords would take forever. Caddy remembers successful checks, so after the first login the game is as fast as before.
+- Don't use `--plaintext 'password'` instead: everything typed on the command line is saved in `~/.bash_history`.
+
+**2. Put a site block with the password into the Caddyfile.** Fill in the username, and paste the hash between the last pair of single quotes:
+
+```bash
+sudo cp ~/kainos/deploy/Caddyfile.bak ~/kainos/deploy/Caddyfile
+printf '\nmuzikinis-zaidimas.getlumous.com {\n\theader X-Robots-Tag "noindex, nofollow"\n\tbasic_auth {\n\t\t%s %s\n\t}\n\treverse_proxy muzikinis-zaidimas:80\n}\n' 'USERNAME' 'PASTE_THE_HASH_HERE' | sudo tee -a ~/kainos/deploy/Caddyfile >/dev/null
+sudo docker exec caddy tail -n 8 /etc/caddy/Caddyfile
+sudo docker exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+- The `cp` line removes the game's earlier block by putting back the copy made just before it was added. `cp` overwrites the same file, so Caddy sees the change (tested). Skip this line if the game's block was never added.
+- `%s` are placeholders: printf fills them with the next arguments, in order (the username, then the hash).
+- The hash must be in **single** quotes. It contains `$`, and inside double quotes the shell would read `$2a…` as variables and destroy the hash.
+- `header X-Robots-Tag "noindex, nofollow"` tells search engines not to index anything, not even the login page.
+- `basic_auth` asks for the username and password. They travel encrypted, because Caddy uses HTTPS (plain `http://` is redirected to it).
+
+**3. Check from your computer:**
+
+- `curl -sI https://muzikinis-zaidimas.getlumous.com/ | head -n 1` should print `HTTP/2 401`.
+- `curl -sI -u USERNAME https://muzikinis-zaidimas.getlumous.com/ | head -n 1` asks for the password and should print `HTTP/2 200`. Leaving the password out of the command keeps it out of your history.
+
+Good to know:
+- **Phones in Kova telefonais** ask for the username and password once too, after scanning the QR code. Tell your friends the password, or save it in the phone's browser.
+- **"Add to Home Screen"**: browsers fetch the app's manifest (its name and icon) *without* the login, unless the page allows it. `index.html` has `crossorigin="use-credentials"` on the manifest link for this. Tested: without it the manifest got `401`, with it `200`. An app started from the home screen may ask for the password again.
+- `index.html` also has `<meta name="robots" content="noindex, nofollow">`, a second lock in case the password is ever removed.
+- **Change the password:** make a new hash, then repeat step 2.
+- **Remove the password:** repeat step 2 with the plain block from above (only the `reverse_proxy` line inside).
+- **Tested** behind Caddy 2.8.4: no password → `401`, a wrong one → `401`, the right one → the game. Kova telefonais with 4 phones and Laiko juosta over 2 phones, with live updates, all behind the password. The other site on the same Caddy stayed open.
+
 ## Appendix C: Caddy or any other web server
 
 Whatever serves the site, the game needs only five things:
