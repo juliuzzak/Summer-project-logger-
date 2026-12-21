@@ -14,6 +14,12 @@ Where it runs:
 - **Own website** (planned: https://muzikinis-zaidimas.getlumous.com): everything, including the real songs playing from YouTube inside the game and Kova telefonais. Setup: [deploy/README.md](deploy/README.md).
 - **claude.ai** (private to the owner until shared): https://claude.ai/artifact/7D7JPxbmJz3CZWWcPaKNqP. Everything except YouTube (the claude.ai sandbox blocks it) and Kova telefonais (it needs the rooms server). Those modes hide themselves there.
 
+## Look and words (December 2026)
+
+- **One theme everywhere:** the dark green stage with the spinning vinyl, yellow and red as accents. The phone's or claude.ai's light/dark setting doesn't change it, so the game looks the same on a phone, a laptop and a TV.
+- **The home screen is a game menu:** a title, the vinyl, the daily song, then one tile per game (icon, name, 2–4 words) and four small links (join a room, songs, records, rules). About 60 words instead of 225.
+- **Rules come when asked:** every game has three short steps (`HK.HOW` in `js/app.js`), shown by the **?** button on its setup screen and in **Kaip žaisti**, where each game opens on a tap. About 80 words instead of 820. Details stay where they are needed, e.g. the timeline's tokens explain themselves when tapped.
+
 ## Game modes
 
 | Mode | Players | How it works |

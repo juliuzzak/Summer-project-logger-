@@ -1,29 +1,15 @@
-/* Hitų kova – stilius. Spalvos iš Lietuvos vėliavos: geltona scena, žalia, raudonas akcentas.
+/* Hitų kova – stilius. Spalvos iš Lietuvos vėliavos: žalia scena, geltonas ir raudonas akcentai.
    Be light-dark() ir kitų naujausių CSS funkcijų – kad veiktų ir televizorių naršyklėse. */
 :root {
-  color-scheme: light;
-  --bg: #FFD23F; --bg2: #FFC21A; --card: #FFF9E8; --card2: #FFF2C9;
-  --ink: #102A1E; --mute: #4D5B50; --line: #E6CF85;
-  --pri: #0B6B43; --pri-ink: #FFFFFF; --acc: #C8233A; --ok: #0B8A52; --bad: #C8233A; --skip: #5E6A62;
-  --shadow: #102A1E; --dok: #FDB913;
-  --disp: 'Unbounded', 'Arial Black', system-ui, sans-serif;
-  --body: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) {
-    color-scheme: dark;
-    --bg: #0B2A1F; --bg2: #08221A; --card: #133B2C; --card2: #194735;
-    --ink: #FFF5D6; --mute: #B8CDBE; --line: #24563F;
-    --pri: #FFC93C; --pri-ink: #102A1E; --acc: #FF5A67; --ok: #43D18A; --bad: #FF6170; --skip: #8FA398;
-    --shadow: #000000; --dok: #0B6B43;
-  }
-}
-:root[data-theme=dark] {
+  /* Viena tema visur – tamsiai žalia scena, kaip vinilo klubas naktį: geltona ir raudona – akcentai iš vėliavos.
+     Telefono ar claude.ai šviesi/tamsi tema jos nekeičia, kad žaidimas visur atrodytų vienodai. */
   color-scheme: dark;
   --bg: #0B2A1F; --bg2: #08221A; --card: #133B2C; --card2: #194735;
   --ink: #FFF5D6; --mute: #B8CDBE; --line: #24563F;
   --pri: #FFC93C; --pri-ink: #102A1E; --acc: #FF5A67; --ok: #43D18A; --bad: #FF6170; --skip: #8FA398;
   --shadow: #000000; --dok: #0B6B43;
+  --disp: 'Unbounded', 'Arial Black', system-ui, sans-serif;
+  --body: 'Manrope', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -379,10 +365,16 @@ body.duel-on main#view { flex: 1 1 auto; min-height: 0; width: 100%; padding: .6
 .empty { color: var(--mute); font-weight: 600; padding: 1rem 0; }
 
 /* ---------- Taisyklės, dainos ---------- */
-.rule { padding: 1rem 1.1rem; border-radius: 18px; background: var(--card); border: 2px solid var(--ink); margin-bottom: .7rem; }
-.rule h3 { margin-bottom: .35rem; }
-.rule p { margin: 0 0 .4rem; max-width: 46em; }
-.rule.about { background: var(--card2); }
+.rule { border-radius: 18px; background: var(--card); border: 2px solid var(--line); margin-bottom: .6rem; }
+.rule summary { display: flex; align-items: center; gap: .8rem; padding: .75rem 1rem; min-height: 3.2rem; cursor: pointer; list-style: none; }
+.rule summary::-webkit-details-marker { display: none; }
+.rule summary::after { content: '+'; margin-left: auto; font: 700 1.4rem/1 var(--disp); color: var(--mute); }
+.rule[open] summary::after { content: '–'; }
+.rule summary .ico { width: 2.4rem; height: 2.4rem; flex: none; padding: .38rem; border-radius: 12px; border: 2px solid var(--ink); } /* spalvą duoda .m-… .ico */
+.rule summary b { display: block; font: 700 1.05rem/1.2 var(--disp); }
+.rule summary small { display: block; color: var(--mute); font-size: .9rem; }
+.rule .how { padding: 0 1rem .4rem; }
+.rules .about { color: var(--mute); margin: 1.2rem 0 1rem; max-width: 40em; }
 .songs h1 small { font-size: .55em; color: var(--mute); }
 .song-list { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .45rem; }
 .song-list li { display: flex; gap: .9rem; align-items: center; padding: .55rem .8rem; border-radius: 14px; background: var(--card); border: 2px solid var(--line); }
@@ -609,3 +601,41 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
   border-radius: .4em; font-family: var(--body); font-size: .72em; font-weight: 700; line-height: 1.35; text-align: left; }
 .pad-q .q-x, .pj-qt .q-x { font-size: .85em; }
 .seg.packs button small { opacity: .7; font-weight: 500; margin-left: .25em; }
+
+/* ---------- 2026-12: mažiau teksto, žaidimo meniu ---------- */
+.home { max-width: 68rem; margin: 0 auto; }
+.hero { margin-bottom: 1.2rem; }
+.hero .lead { color: var(--mute); font-size: 1.05rem; margin: 0 0 .4rem; }
+.daily { margin-top: .9rem; gap: .1rem; }
+.daily b { font-size: 1.9rem; }
+.modes { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .8rem; }
+.mode { display: flex; flex-direction: column; align-items: flex-start; gap: .2rem; min-height: 9.5rem; padding: 1rem; border: 2px solid var(--line); }
+.mode .ico { width: 3rem; height: 3rem; padding: .5rem; margin-bottom: auto; border-radius: 15px; }
+.mode b { font-size: 1.05rem; line-height: 1.2; margin-top: .7rem; }
+.mode span { font-size: .9rem; line-height: 1.35; }
+.mode em { margin-top: .3rem; }
+.mode:focus-visible, .hl:focus-visible, .qbtn:focus-visible, .rule summary:focus-visible { outline: 3px solid var(--pri); outline-offset: 3px; }
+.home-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .5rem; margin-top: 1.2rem; }
+.hl { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; min-height: 4.2rem; padding: .6rem .3rem; border-radius: 16px;
+  border: 2px solid var(--line); background: transparent; color: var(--ink); font: 700 .85rem var(--body); cursor: pointer; }
+.hl .ico { width: 1.6rem; height: 1.6rem; }
+.hl:active { transform: translateY(1px); }
+.setup-head .qbtn { margin-left: auto; }
+.qbtn { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 2px solid var(--line); background: var(--card); color: var(--ink); font: 800 1.15rem var(--disp); cursor: pointer; }
+.how { list-style: none; padding: 0; margin: .5rem 0 1.1rem; display: grid; gap: .65rem; counter-reset: how; }
+.how li { counter-increment: how; display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .75rem; align-items: center; font-size: 1.02rem; line-height: 1.35; }
+.how li::before { content: counter(how); display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--pri); color: var(--pri-ink); font: 800 .95rem var(--disp); }
+.listen .modes, #amodes { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+@media (max-width: 760px) {
+  .modes, .listen .modes, #amodes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  .mode { min-height: 8.6rem; padding: .85rem; border-radius: 18px; }
+  .mode .ico { width: 2.7rem; height: 2.7rem; }
+  .mode b { font-size: .98rem; }
+  .mode span { font-size: .84rem; }
+  .hero-art { width: 13.5rem; right: -4.6rem; top: -1rem; opacity: 1; }
+  .hero h1 { padding-right: 7.2rem; }
+  .hero .lead { padding-right: 6rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hero-art .disc { animation: none; } }
+.m-y-quick .ico { background: #1BA39C; color: #fff; } .m-y-duel .ico { background: #C1272D; color: #fff; }
+.m-a-short .ico { background: #FDB913; color: #102A1E; } .m-a-layers .ico { background: #6E3FC4; color: #fff; } .m-a-quick .ico { background: #1BA39C; color: #fff; }

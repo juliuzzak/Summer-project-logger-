@@ -8,11 +8,11 @@ window.HK = window.HK || {};
   var esc = HK.esc;
 
   HK.AUDIO_MODES = {
-    'a-short': {name: 'Trumpiausias klipas', short: 'Klipas ilgėja po kiekvieno spėjimo: 0,5 → 1 → 2 → 4 → 8 → 16 s. Atspėk iš kuo trumpesnio.',
+    'a-short': {name: 'Trumpiausias klipas', short: 'Atpažink iš pusės sekundės',
       team: 'players', opts: ['rounds'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5}},
-    'a-layers': {name: 'Sluoksniai', short: 'Pirmiausia girdi tik bosą, tada instrumentus be vokalo, prislopintą ir galiausiai visą dainą.',
+    'a-layers': {name: 'Sluoksniai', short: 'Nuo boso iki visos dainos',
       team: 'players', opts: ['rounds'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5}},
-    'a-quick': {name: 'Greitas raundas', short: 'Skamba fragmentas – rink vieną iš 4 variantų. Kuo greičiau atsakai, tuo daugiau taškų.',
+    'a-quick': {name: 'Greitas raundas', short: 'Rink iš keturių',
       team: 'players', opts: ['rounds', 'time'], rounds: [5, 10, 15], roundsLabel: 'Dainų kiekvienam', times: [10, 15, 20], def: {rounds: 10, time: 15}}
   };
   HK.audioGames = {};
@@ -277,13 +277,13 @@ window.HK = window.HK || {};
     function libHtml() {
       var tr = lib.tracks;
       if (!lib.ready) return '<p class="empty">Kraunama…</p>';
-      if (!tr.length) return '<p class="empty">Biblioteka tuščia. Pridėk bent vieną dainą – geriausiai lietuviškų hitų MP3.</p>';
+      if (!tr.length) return '<p class="empty">Kol kas tuščia.</p>';
       var known = tr.filter(function (t) { return t.match; }).length;
-      return '<p class="lib-sum"><b>' + tr.length + '</b> ' + HK.plural(tr.length, 'daina', 'dainos', 'dainų') + ' · atpažinta iš sąrašo: ' + known +
-        (lib.persistent ? '' : ' · <span class="warn">failai neišsaugomi – po perkrovimo reikės įkelti iš naujo</span>') + '</p>' +
+      return '<p class="lib-sum"><b>' + tr.length + '</b> ' + HK.plural(tr.length, 'daina', 'dainos', 'dainų') + ' · atpažinta ' + known +
+        (lib.persistent ? '' : ' · <span class="warn">neišsaugoma – po perkrovimo įkelk iš naujo</span>') + '</p>' +
         '<ul class="lib-list">' + tr.map(function (t) {
           var s = songOf(t);
-          return '<li><div><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span><small>' + (t.match ? 'Atpažinta: yra faktų ir užuominų' : 'Nauja daina') + ' · ' + esc(t.name) + '</small></div>' +
+          return '<li><div><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span><small>' + (t.match ? 'Atpažinta' : 'Nauja') + ' · ' + esc(t.name) + '</small></div>' +
             '<button class="btn ghost" data-act="edit" data-id="' + t.id + '">Taisyti</button><button class="btn ghost x" data-act="del" data-id="' + t.id + '" aria-label="Pašalinti">×</button></li>';
         }).join('') + '</ul><div class="row"><button class="btn ghost" data-act="clear">Išvalyti biblioteką</button></div>';
     }
@@ -291,8 +291,8 @@ window.HK = window.HK || {};
       var n = lib.tracks.length;
       return Object.keys(HK.AUDIO_MODES).map(function (k) {
         var m = HK.AUDIO_MODES[k];
-        return '<button class="mode m-' + k + '" data-act="play" data-m="' + k + '"' + (n ? '' : ' disabled') + '><b>' + m.name + '</b><span>' + m.short + '</span>' +
-          '<em>' + (n ? 'Vienas arba kova' : 'Pirma pridėk dainų') + '</em></button>';
+        return '<button class="mode m-' + k + '" data-act="play" data-m="' + k + '"' + (n ? '' : ' disabled') + '>' + (HK.icon ? HK.icon(k) : '') + '<b>' + m.name + '</b><span>' + m.short + '</span>' +
+          (n ? '' : '<em>Pirma pridėk dainų</em>') + '</button>';
       }).join('');
     }
     function draw() {
@@ -311,12 +311,12 @@ window.HK = window.HK || {};
     return {
       title: 'Mano muzika',
       render: function () {
-        return '<section class="music"><div class="setup-head"><div><h1>Mano muzika</h1><p>Pridėk savo dainų failus ir žaisk tikrais garso fragmentais. Failai niekur nesiunčiami – jie lieka tik šioje naršyklėje.</p></div></div>' +
+        return '<section class="music"><div class="setup-head"><div><h1>Mano muzika</h1><p>Failai lieka tik šioje naršyklėje</p></div></div>' +
           '<label class="drop" id="drop"><input type="file" id="afiles" accept="audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac" multiple>' +
-          '<b>Pasirinkti garso failus</b><span>arba nutempk juos čia · MP3, M4A, OGG, WAV, FLAC</span></label>' +
-          '<h2 class="sec">Garso žaidimai</h2><div class="modes three" id="amodes">' + modesHtml() + '</div>' +
+          '<b>Pridėti dainų</b><span>arba nutempk failus čia</span></label>' +
+          '<h2 class="sec">Žaidimai</h2><div class="modes" id="amodes">' + modesHtml() + '</div>' +
           '<h2 class="sec">Biblioteka</h2><div id="lib">' + libHtml() + '</div>' +
-          '<p class="f-note">Patarimas: pavadink failus „Atlikėjas - Pavadinimas.mp3“ arba užpildyk žymas – tada daina bus atpažinta ir gaus faktų bei užuominų.</p>' +
+          '<p class="f-note">Failą pavadink „Atlikėjas - Pavadinimas“ – taip daina bus atpažinta.</p>' +
           '<div class="row"><button class="btn" data-act="home">Atgal</button></div></section>';
       },
       mount: function (v) {

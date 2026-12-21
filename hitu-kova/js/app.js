@@ -12,29 +12,62 @@ window.HK = window.HK || {};
     party: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>',
     listen: '<circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6-3.7z"/>',
     'y-short': '<path d="M3 10v4M6.5 7v10M10 4v16"/><path d="M13.5 9v6M17 11v2M20.5 11.5v1" opacity=".35"/>',
+    'y-quick': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    'y-duel': '<path d="M4 4l7 7M4 4h4M4 4v4"/><path d="M20 4l-7 7M20 4h-4M20 4v4"/><circle cx="12" cy="17" r="3.2"/><path d="M12 15.8v1.2"/>',
+    'a-layers': '<path d="M12 3.5l8.5 4.7L12 13 3.5 8.2z"/><path d="M3.5 12.2L12 17l8.5-4.8"/><path d="M3.5 16.2L12 21l8.5-4.8"/>',
+    'l-join': '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5M20.5 14v6.5H14"/>',
+    'l-songs': '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.1M4.5 12h.1M4.5 18h.1"/>',
+    'l-records': '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.5 4M16 6h2.5a2.5 2.5 0 0 1-2.5 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/>',
+    'l-rules': '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5"/><path d="M12 17.2v.1"/>',
     phones: '<rect x="7.5" y="2.5" width="9" height="19" rx="2.2"/><path d="M11 18.5h2"/><path d="M4.2 8.6a5.5 5.5 0 0 0 0 6.8M19.8 8.6a5.5 5.5 0 0 1 0 6.8"/>',
     music: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>'
   };
+  ICONS['a-short'] = ICONS['y-short']; ICONS['a-quick'] = ICONS['y-quick'];
+  HK.icon = function (k) { return ICONS[k] ? icon(k) : ''; }; // „Mano muzikos“ ekranui (audio.js)
   function icon(k) {
     return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>';
   }
 
   HK.MODES = {
-    listen: {name: 'Klausyk ir spėk', short: 'Tikros dainos skamba čia pat: rink teisingą iš 4 variantų arba kovok dvikovoje.', team: 'none'},
-    phones: {name: 'Kova telefonais', short: 'Iki 4 draugų prisijungia telefonais per QR kodą. Didžiajame ekrane – dainos, klausimai ar Laiko juosta, o atsakymai – telefonuose.',
+    listen: {name: 'Klausyk ir spėk', short: 'Greitas raundas ir dvikova', team: 'none'},
+    phones: {name: 'Kova telefonais', short: 'Draugai atsako telefonais',
       team: 'phones', opts: ['src', 'rounds', 'time', 'target', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], targets: [5, 8, 10],
       def: {src: 'songs', rounds: 10, time: 15, target: 10, packs: []}},
-    clue: {name: 'Atspėk dainą', short: 'Šeši užuominų sluoksniai: emodži, metai, du faktai, atlikėjas, pavadinimas kita kalba. Kuo anksčiau atspėji, tuo daugiau taškų.',
+    clue: {name: 'Atspėk dainą', short: 'Šešios užuominos',
       team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}},
-    trivia: {name: 'Viktorina', short: 'Klausimai apie atlikėjus, metus, faktus, Euroviziją ir M.A.M.A. Atsakai greičiau – gauni daugiau taškų.',
+    trivia: {name: 'Viktorina', short: 'Klausimai apie hitus',
       team: 'players', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų kiekvienam', times: [0, 10, 15, 20], def: {rounds: 10, time: 15, packs: []}},
-    timeline: {name: 'Laiko juosta', short: 'Įstatyk dainą į savo laiko juostą pagal metus. Kai dainos skamba, kortelė užversta – pavadinimą pamatai tik atvertęs.',
+    timeline: {name: 'Laiko juosta', short: 'Dėliok dainas pagal metus',
       team: 'players', opts: ['hide', 'target', 'packs'], targets: [5, 8, 10], def: {hide: true, target: 10, packs: []}},
-    duel: {name: 'Dvikova', short: 'Du žaidėjai prie vieno ekrano. Tas pats klausimas – kas pirmas paspaus teisingą atsakymą.',
+    duel: {name: 'Dvikova', short: 'Vienas prieš vieną',
       team: 'duel', opts: ['rounds', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', def: {rounds: 10, packs: []}},
-    party: {name: 'Vakarėlis', short: 'Komandos niūniuoja, aiškina ir rodo dainas, o kiti spėja. Laikmatis, taškai ir daug juoko.',
+    party: {name: 'Vakarėlis', short: 'Niūniuok, aiškink, rodyk',
       team: 'teams', opts: ['time', 'target', 'types', 'packs'], times: [45, 60, 90], def: {time: 60, target: 10, packs: [], types: ['hum', 'explain', 'act']}},
-    music: {name: 'Mano muzika', short: 'Įkelk savo MP3 failus ir žaisk tikrais garso fragmentais: trumpiausias klipas ir instrumentų sluoksniai.', team: 'none'}
+    music: {name: 'Mano muzika', short: 'Žaisk su savo MP3', team: 'none'}
+  };
+  /* Kaip žaisti: po tris trumpus žingsnius. Rodoma nustatymuose (mygtukas „?“) ir taisyklėse – vienas šaltinis abiem. */
+  HK.HOW = {
+    daily: ['Kasdien – viena daina, ta pati visiems.', 'Šeši bandymai: kiekvienas atveria naują užuominą.', 'Pasidalink rezultatu su draugais.'],
+    'y-short': ['Skamba pusė sekundės hito.', 'Neatspėji – tas pats gabalėlis skamba ilgiau, iki 15 s.', 'Atspėjus iš karto – 6 taškai, vėliau – mažiau.'],
+    'y-quick': ['Skamba daina.', 'Rink pavadinimą iš keturių.', 'Kuo greičiau atsakai, tuo daugiau taškų.'],
+    'y-duel': ['Du žaidėjai, vienas ekranas.', 'Skamba daina – spausk jos pavadinimą.', 'Suklydai – šioje dainoje nebespėji.'],
+    phones: ['Didysis ekranas parodo QR kodą.', 'Iki 4 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose, taškai už greitį.'],
+    clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
+    trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
+    timeline: ['Skamba daina, o jos kortelė užversta.', 'Įstatyk ją į savo juostą pagal metus.', 'Pataikei – kortelė lieka. Žetonai padeda, kai sunku.'],
+    duel: ['Du žaidėjai prie vieno ekrano.', 'Abu mato tą patį klausimą.', 'Kas pirmas atsako teisingai, gauna tašką.'],
+    party: ['Vienas mato dainą ir ją niūniuoja, aiškina arba rodo.', 'Kiti spėja, kol eina laikas.', 'Pirmoji surinkusi tikslą komanda laimi.'],
+    music: ['Įkelk savo MP3 – jie lieka tik šioje naršyklėje.', 'Rink režimą: klipas, sluoksniai ar greitas raundas.', 'Atspėk iš kuo trumpesnio gabalo.'],
+    packs: ['Nustatymuose pasirink, iš kokių dainų žaisti.', 'Galima pažymėti kelis paketus – dainos sudedamos.', 'Pirmiausia skamba tos, kurių seniausiai negirdėjai.'],
+    tv: ['Rodyklės – judėti, OK – spausti, Atgal – išeiti.', 'A+ viršuje padidina tekstą.', 'Kovoje telefonais televizorius – ekranas, telefonai – pultai.']
+  };
+  HK.HOW['a-short'] = HK.HOW['y-short']; HK.HOW['a-quick'] = HK.HOW['y-quick'];
+  HK.HOW['a-layers'] = ['Pirma girdi tik bosą ir ritmą.', 'Po kiekvieno spėjimo prisideda vis daugiau muzikos.', 'Kuo anksčiau atspėji, tuo daugiau taškų.'];
+  HK.howModal = function (k) {
+    var H = HK.HOW[k];
+    if (!H) return;
+    HK.modal('<h2>' + esc(HK.modeName(k)) + '</h2><ol class="how">' + H.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+      '<div class="row"><button class="btn pri" data-close autofocus>Aišku</button></div>');
   };
   HK.modeInfo = function (m) {
     return HK.MODES[m] || (HK.AUDIO_MODES && HK.AUDIO_MODES[m]) || (HK.YT_MODES && HK.YT_MODES[m]) || null;
@@ -81,51 +114,44 @@ window.HK = window.HK || {};
   /* ---------- Pradžia ---------- */
   function dailyCard() {
     var d = HK.dailyState(), r = d.results[HK.today()], n = HK.dayNumber();
-    var status = r ? (r.ok ? 'Atspėta per ' + r.marks.length + ' ' + HK.plural(r.marks.length, 'bandymą', 'bandymus', 'bandymų') : 'Šiandien neatspėta') : 'Nauja daina jau laukia';
     var squares = r ? r.marks.map(function (m) { return '<i class="pip ' + m + '"></i>'; }).join('') : '';
+    var status = r ? (r.ok ? 'Atspėta iš ' + r.marks.length + '-o karto' : 'Šiandien neatspėta') : '';
     return '<button class="daily" data-act="daily"><span class="kicker">Dienos daina #' + n + '</span>' +
-      '<b>' + (r ? 'Žiūrėti rezultatą' : 'Žaisti dabar') + '</b><span class="d-status">' + status + '</span>' +
+      '<b>' + (r ? 'Rezultatas' : 'Žaisti') + '</b>' +
+      (status ? '<span class="d-status">' + status + '</span>' : '') +
       (squares ? '<span class="pips">' + squares + '</span>' : '') +
-      '<span class="d-streak">Serija: ' + d.streak + ' d. · Rekordas: ' + d.best + ' d.</span></button>';
+      (d.best ? '<span class="d-streak">Serija ' + d.streak + ' d. · rekordas ' + d.best + ' d.</span>' : '') + '</button>';
   }
   /* Plokštelė – atskiras <svg>, kurį sukame CSS transformacija: naršyklė jį suka vaizdo plokštės (GPU)
      lygmeniu ir neperpiešia kiekviename kadre – svarbu silpnoms televizorių naršyklėms. */
-  var VINYL = '<div class="hero-art" aria-hidden="true">' + HK.discSvg() +
-    '<svg class="eqs" viewBox="0 0 320 52">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) {
-      return '<rect x="' + (18 + i * 42) + '" y="6" width="26" height="46" rx="6" style="animation-delay:' + (i * 0.13).toFixed(2) + 's"/>';
-    }).join('') + '</svg></div>';
+  var VINYL = '<div class="hero-art" aria-hidden="true">' + HK.discSvg() + '</div>';
+
+  /* Pradžios ekrano žaidimai, svarbiausi pirmi. Kai „YouTube“ negroja (claude.ai), muzikinių žaidimų nėra, o jų vietoje – Viktorina. */
+  function homeModes() {
+    var yt = ytOn() && !!HK.YT_MODES;
+    return [yt && 'y-short', 'timeline', yt && 'listen', partyOn() && 'phones', 'clue', !yt && 'trivia', 'duel', 'party', 'music']
+      .filter(function (k) { return !!k; });
+  }
+  HK.homeModes = homeModes;
 
   function home() {
-    function cards() {
-      // kai „YouTube“ veikia, Viktorinos vietoje – „Dainos gabalėlis“ (claude.ai „YouTube“ negroja, todėl ten lieka Viktorina)
-      return Object.keys(HK.MODES).map(function (k) { return k === 'trivia' && ytOn() && HK.YT_MODES ? 'y-short' : k; })
-        .filter(function (k) { return (k !== 'listen' || ytOn()) && (k !== 'phones' || partyOn()); }).map(function (k) {
-        var m = HK.modeInfo(k);
-        var tag = k === 'duel' ? '2 žaidėjai' : k === 'party' ? '2–4 komandos' : k === 'music' ? 'Su tavo MP3' : k === 'listen' ? 'Tikra muzika' :
-          k === 'phones' ? 'Iki 4 telefonų' : 'Vienas arba kova';
-        return '<button class="mode m-' + k + '" data-act="mode" data-m="' + k + '">' + icon(k) +
-          '<b>' + m.name + '</b><span>' + m.short + '</span><em>' + tag + '</em></button>';
-      }).join('');
+    function tile(k) {
+      var m = HK.modeInfo(k);
+      return '<button class="mode m-' + k + '" data-act="mode" data-m="' + k + '">' + icon(k) + '<b>' + m.name + '</b><span>' + m.short + '</span></button>';
     }
-    function intro() {
-      var n = HK.SONGS.length, songs = n + ' ' + HK.plural(n, 'lietuviška daina', 'lietuviškos dainos', 'lietuviškų dainų');
-      return ytOn() ?
-        'Nuo „Foje“ iki Eurovizijos: ' + songs + ', kurios skamba čia pat. Spėk iš pusės sekundės, iš užuominų ar laiko juostoje – vienas arba su draugais, telefone, kompiuteryje ar televizoriuje.' :
-        'Nuo „Foje“ iki Eurovizijos: ' + songs + ', šeši žaidimai. Žaisk vienas arba kovok su draugais – telefone, kompiuteryje ar televizoriuje.';
-    }
+    function link(act, label) { return '<button class="hl" data-act="' + act + '">' + icon('l-' + act) + '<span>' + label + '</span></button>'; }
     return {
       title: '',
       ytDep: true,
       partyDep: true,
       render: function () {
+        var n = HK.SONGS.length;
         return '<section class="home"><div class="hero"><div class="hero-txt"><h1>Atspėk lietuvišką hitą</h1>' +
-          '<p>' + intro() + '</p>' +
+          '<p class="lead">' + n + ' ' + HK.plural(n, 'daina', 'dainos', 'dainų') + ' – nuo „Foje“ iki Eurovizijos</p>' +
           dailyCard() + '</div>' + VINYL + '</div>' +
-          '<h2 class="sec">Žaidimai</h2><div class="modes">' + cards() + '</div>' +
-          '<div class="home-links">' + (partyOn() ? '<button class="btn ghost" data-act="join">Prisijungti prie kambario</button>' : '') +
-          '<button class="btn ghost" data-act="songs">Dainų sąrašas</button>' +
-          '<button class="btn ghost" data-act="records">Rekordai</button>' +
-          '<button class="btn ghost" data-act="rules">Kaip žaisti</button></div></section>';
+          '<div class="modes">' + homeModes().map(tile).join('') + '</div>' +
+          '<nav class="home-links" aria-label="Daugiau">' + (partyOn() ? link('join', 'Prisijungti') : '') +
+          link('songs', 'Dainos') + link('records', 'Rekordai') + link('rules', 'Taisyklės') + '</nav></section>';
       },
       acts: {
         daily: function () { HK.go('daily'); },
@@ -215,15 +241,16 @@ window.HK = window.HK || {};
       HK.$$('.plist input').forEach(function (el, i) { names[i] = el.value.trim() || (M.team === 'teams' ? 'Komanda ' : 'Žaidėjas ') + (i + 1); });
     }
     function body() {
-      var h = '<section class="setup"><div class="setup-head">' + (ICONS[mode] ? icon(mode) : '') + '<div><h1>' + M.name + '</h1><p>' + M.short + '</p></div></div>';
-      if (M.team === 'players') h += '<div class="field"><p class="f-lab">Kaip žaisite?</p>' + seg('multi', [false, true], ['Vienas', 'Kova su draugais']) + '</div>';
+      var h = '<section class="setup"><div class="setup-head">' + (ICONS[mode] ? icon(mode) : '') + '<div><h1>' + M.name + '</h1><p>' + M.short + '</p></div>' +
+        (HK.HOW[mode] ? '<button type="button" class="qbtn" data-act="how" aria-label="Kaip žaisti">?</button>' : '') + '</div>';
+      if (M.team === 'players') h += '<div class="field"><p class="f-lab">Žaidėjai</p>' + seg('multi', [false, true], ['Vienas', 'Su draugais']) + '</div>';
       h += playersBlock();
       var songsSrc = mode === 'phones' && cfg.src !== 'trivia' && ytOn();
       var tlPh = mode === 'phones' && cfg.src === 'timeline'; // Laiko juosta per telefonus: vietoj klausimų ir laiko – kortelių tikslas
       if (M.opts.indexOf('src') >= 0) {
         if (!ytOn() && cfg.src === 'songs') cfg.src = 'trivia';
-        h += '<div class="field"><p class="f-lab">Ką žaisite?</p>' + (ytOn() ? seg('src', ['songs', 'trivia', 'timeline'], ['Dainas iš klausos', 'Viktoriną', 'Laiko juostą']) :
-          seg('src', ['trivia', 'timeline'], ['Viktoriną', 'Laiko juostą'])) + '</div>';
+        h += '<div class="field"><p class="f-lab">Žaidimas</p>' + (ytOn() ? seg('src', ['songs', 'trivia', 'timeline'], ['Dainos', 'Viktorina', 'Laiko juosta']) :
+          seg('src', ['trivia', 'timeline'], ['Viktorina', 'Laiko juosta'])) + '</div>';
       }
       if (M.opts.indexOf('rounds') >= 0 && !(mode === 'timeline' && !cfg.multi) && !tlPh)
         h += '<div class="field"><p class="f-lab">' + (songsSrc ? 'Dainų' : M.roundsLabel) + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
@@ -231,22 +258,21 @@ window.HK = window.HK || {};
         h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Laikas komandai' : 'Laikas atsakyti') + '</p>' +
           seg('time', M.times, M.times.map(function (t) { return t ? t + ' s' : 'Be laiko'; })) + '</div>';
       if (M.opts.indexOf('hide') >= 0 && ytOn())
-        h += '<div class="field"><p class="f-lab">Kortelė</p>' + seg('hide', [true, false], ['Užversta – groja daina', 'Atversta – matai pavadinimą']) + '</div>';
+        h += '<div class="field"><p class="f-lab">Kortelė</p>' + seg('hide', [true, false], ['Užversta', 'Atversta']) + '</div>';
       if (M.opts.indexOf('target') >= 0 && (mode === 'timeline' ? cfg.multi : mode === 'phones' ? tlPh : true)) {
         var tg = M.targets || [10, 15, 20];
         h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Žaidžiama iki' : 'Laimi surinkęs') + '</p>' +
           seg('target', tg, tg.map(function (t) { return t + (mode === 'party' ? ' tšk.' : ' kort.'); })) + '</div>';
       }
       if (M.opts.indexOf('types') >= 0)
-        h += '<div class="field"><p class="f-lab">Užduotys (keičiasi kas ėjimą)</p><div class="seg multi">' +
+        h += '<div class="field"><p class="f-lab">Užduotys</p><div class="seg multi">' +
           Object.keys(HK.PARTY_TYPES).map(function (k) {
             var on = cfg.types.indexOf(k) >= 0;
             return '<button type="button" role="checkbox" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="type" data-t="' + k + '">' + HK.PARTY_TYPES[k].label + '</button>';
           }).join('') + '</div></div>';
       if (M.opts.indexOf('packs') >= 0) h += packsBlock(songsSrc);
       if (mode === 'phones') {
-        h += '<p class="f-note">Šis ekranas bus didysis: jame matysis klausimai' + (ytOn() ? ' ir skambės dainos' : '') +
-          '. Kiekvienas žaidėjas atsakinės savo telefone – užteks nuskenuoti QR kodą. Daugiausia 4 telefonai.</p>';
+        h += '<p class="f-note">Šis ekranas – didysis. Draugai jungiasi telefonais per QR kodą (iki 4).</p>';
       }
       if (extra && extra.note) h += '<p class="f-note">' + extra.note + '</p>';
       h += '<div class="row end"><button class="btn ghost" data-act="back">Atgal</button><button class="btn pri big" data-act="go" id="go">Pradėti</button></div></section>';
@@ -281,6 +307,7 @@ window.HK = window.HK || {};
         },
         add: function () { readNames(); names.push((M.team === 'teams' ? 'Komanda ' : 'Žaidėjas ') + (names.length + 1)); HK.rerender(); var l = HK.$$('.plist input'); if (l.length) l[l.length - 1].select(); },
         rm: function (el) { readNames(); names.splice(+el.getAttribute('data-i'), 1); HK.rerender(); },
+        how: function () { readNames(); HK.howModal(mode); },
         back: function () { leaveSetup(); },
         go: function () {
           readNames();
@@ -403,35 +430,31 @@ window.HK = window.HK || {};
 
   /* ---------- Taisyklės ---------- */
   function rules() {
-    var R = [
-      ['Dainos gabalėlis', ytOn, 'Kaip „Songless“: išgirsti vos pusę sekundės dainos. Neatspėjai ar spaudei „Praleisti“ – tas pats gabalėlis skamba ilgiau: 0,5 → 1 → 2 → 4 → 8 → 15 s. Atspėjus iš pirmo karto – 6 taškai, iš šešto – 1. ' +
-        'Dainos – tik hitai (bent milijonas peržiūrų „YouTube“ arba visiems žinomos), o gabalėlis visada ta pati vieta prie priedainio, nes iš pusės sekundės atpažįstamas tik jis. ' +
-        'Jei kurios nors dainos gabalėlis prasideda ne ten, „Dainų sąraše“ spausk „Kitas įrašas“ ir įklijuok nuorodą su laiku (pvz. …&t=62s).'],
-      ['Klausyk ir spėk', ytOn, 'Dainos skamba čia pat žaidime – be vaizdo, tik garsas ir besisukanti plokštelė. „Greitas raundas“: 4 variantai, kuo greičiau – tuo daugiau taškų. „Muzikinė dvikova“: du žaidėjai prie vieno ekrano, laimi greitesnis. Po kiekvienos dainos gali jos pasiklausyti: grotuve yra pauzė ir laiko juosta (spausk ją – peršoksi į tą vietą), o mygtukas „Vaizdas“ parodo vaizdo įrašą, jei jo prireiktų.'],
-      ['Kova telefonais', partyOn, 'Didysis ekranas (televizorius ar kompiuteris) sukuria kambarį ir parodo QR kodą. Iki 4 draugų jį nuskenuoja telefonais ir įrašo savo vardus. Dainos skamba ir klausimai rodomi didžiajame ekrane, o atsakymą kiekvienas spaudžia savo telefone. Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klausimas baigiasi, kai visi atsako arba baigiasi laikas. Jei telefono ryšys dingsta ar puslapis persikrauna, jis grįžta į žaidimą pats. Laiko juosta per telefonus: didysis ekranas groja dainą, eilė eina per telefonus – kieno eilė, tas savo telefone deda kortelę į juostą, o kiti per 7 sekundes gali mesti iššūkį (žetonas).'],
-      ['Dainų paketai', 'Nustatymuose pasirink, iš kokių dainų žaisti: Eurovizija, Lietuviški hitai, Iki 2000, Po 2000, Kalėdinės – arba visos dainos. Eilutėje „Žanrai“ – Pop, Rokas, Hiphopas, Elektronika, Folk, Estrada. Galima pažymėti kelis paketus – jų dainos sudedamos kartu (kalėdinės skamba tik pasirinkus jų paketą). Žaidimas atsimena, ką neseniai matei: pirmiau rodomos dainos, klausimai ir faktai, kurių seniausiai nebuvo.'],
-      ['Dienos daina', 'Kasdien viena paslaptinga daina, ta pati visiems. Turi 6 bandymus; kiekvienas klaidingas spėjimas ar „Praleisti“ atidaro naują užuominą. Rezultatą gali nukopijuoti ir pasigirti draugams. Nauja daina – po vidurnakčio.'],
-      ['Atspėk dainą', 'Užuominos atsiveria po vieną: emodži → metai ir žanras → faktas → dar vienas faktas → atlikėjas → pavadinimas kita kalba (latviškai, lenkiškai, ispaniškai arba vokiškai). Faktai kaskart parenkami kiti. Atspėjus po pirmos užuominos – 6 taškai, po paskutinės – 1. Spėjimą rink iš sąrašo (rašyk kelias raides arba spausk „Visos“). Kovoje žaidėjai spėja paeiliui, kiekvienas savo dainą.'],
-      ['Viktorina', 'Keturi atsakymai, vienas teisingas. Klausimai vis kitokie: kas atlieka, kurių metų daina, kuri seniausia ar naujausia, apie kurią dainą faktas, kuri daina Eurovizijoje buvo aukščiausiai, kuri joje visai neskambėjo… Teisingas atsakymas – 100 taškų ir iki 100 papildomų už greitį. Klaviatūroje gali spausti 1–4. Kovoje žaidėjai atsako paeiliui.' + (ytOn() ? ' Pradžios ekrane Viktorinos vietoje dabar „Dainos gabalėlis“, o jos klausimai liko „Dvikovoje“ ir „Kovoje telefonais“.' : '')],
-      ['Laiko juosta', 'Kaip „Muzikiniame žaidime“: kiekvienas turi savo juostą, pradžioje – viena kortelė su metais. Kai dainos skamba, nauja kortelė užversta: groja daina, o tu ją nutempi (arba spaudi „Čia“) į vietą pagal metus ir atverti. Teisingai – kortelė lieka. Žetonai – tai tavo „pinigai“ pagalbai (pradžioje 2, daugiausia 5; monetos ant mygtukų rodo kainą): už 1 praleidi sunkią dainą ir gauni kitą, už 3 kortelė be spėjimo pati atsistoja į vietą, o kovoje už 1 meti iššūkį – jei kitas padėjo ne ten, o tu parodai teisingą vietą, kortelė tavo. Žetoną gauni, kai garsiai pasakai atlikėją ir pavadinimą, o atvertus kortelę pasirodo, kad pataikei (spausk „Atspėjau…“). Paspaudus žetonus žaidimo viršuje, tai paaiškinama dar kartą. Kovoje laimi pirmas surinkęs 5, 8 ar 10 kortelių; vienam – 3 gyvybės ir tikslas 10.'],
-      ['Dvikova', 'Du žaidėjai mato tą patį klausimą. Kas pirmas paspaudžia teisingą atsakymą, gauna tašką; suklydęs tame klausime nebeatsako. Laiko limito nėra: jei niekas nežino – „Nežinom – toliau“. Telefoną padėkite ant stalo tarp savęs – kiekvienas slenka tik savo pusę. Klaviatūroje: 1–4 ir 7–0 (arba Q–R ir U–P).'],
-      ['Vakarėlis', 'Komandos keičiasi paeiliui. Vienas narys mato dainą ir per nustatytą laiką ją niūniuoja, aiškina arba rodo pantomima, kiti spėja. „Atspėjo!“ – taškas, „Praleisti“ – kita daina. Laimi pirmoji pasiekusi tikslą (po pilno rato).'],
-      ['Mano muzika', 'Įkelk savo garso failus (MP3, M4A, OGG, WAV) – jie lieka tik tavo naršyklėje. Režimai: „Trumpiausias klipas“ (0,5 → 16 s), „Sluoksniai“ (bosas → instrumentai → visas mišinys) ir „Greitas raundas“ (4 variantai, greitis = taškai).'],
-      ['Valdymas televizoriuje', 'Rodyklės juda tarp mygtukų, „OK“/Enter – paspaudimas, „Atgal“/Esc – išeiti. Viršuje esantis mygtukas „Didinti“ padidina tekstą, kai žiūrima iš toli.']
-    ];
+    /* Kiekvienas žaidimas – atsiveriantis langelis su trimis žingsniais (HK.HOW). Ilgesnio teksto čia nėra:
+       smulkmenos paaiškinamos pačiame žaidime (pvz. Laiko juostos žetonai – paspaudus juos). */
+    function item(k, name, sub, ico) {
+      return '<details class="rule m-' + k + '"><summary>' + (ico ? icon(ico) : '') + '<span><b>' + esc(name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></summary>' +
+        '<ol class="how">' + HK.HOW[k].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></details>';
+    }
+    function list() {
+      var ks = ['daily'];
+      homeModes().forEach(function (k) { if (k === 'listen') ks.push('y-quick', 'y-duel'); else ks.push(k); });
+      return ks.map(function (k) {
+        if (k === 'daily') return item(k, 'Dienos daina', 'Kasdien nauja', 'l-rules');
+        var M = HK.modeInfo(k);
+        return item(k, M.name, M.short, ICONS[k] ? k : /^y-/.test(k) ? 'listen' : null);
+      }).join('');
+    }
     return {
       title: 'Kaip žaisti',
       partyDep: true,
+      ytDep: true,
       render: function () {
-        // [pavadinimas, (kada rodyti,) tekstas]
-        return '<section class="rules"><h1>Kaip žaisti</h1>' + R.filter(function (r) { return r.length < 3 || r[1](); }).map(function (r) {
-          return '<div class="rule"><h3>' + r[0] + '</h3><p>' + r[r.length - 1] + '</p></div>';
-        }).join('') +
-          '<div class="rule about"><h3>Apie dainas ir garsą</h3><p>Dainų sąrašą sudaro žinomiausi lietuviški hitai: visos Lietuvos Eurovizijos dainos (1994–2026), M.A.M.A. ir „Radiocentro“ metų dainos, „YouTube“ ir „Spotify“ rekordininkės bei klasika. Faktai patikrinti pagal viešus šaltinius (2026 m. gruodis).</p>' +
-          (ytOn() ?
-            '<p>Dainos groja iš „YouTube“ įrašų (dažniausiai oficialių atlikėjų ar leidėjų) – nieko nesiunčiama į šį serverį. Jei kuri nors daina negroja (įrašo savininkas neleidžia jo įterpti) arba groja ne ta, atsidaryk ją „Dainų sąraše“, spausk „Klausyti“, tada „Kitas įrašas“ ir įklijuok tinkamo vaizdo įrašo nuorodą.</p></div>' :
-            '<p>Šis puslapis neleidžia groti muzikos iš kitų svetainių (pavyzdžiui, claude.ai saugumo taisyklės draudžia „YouTube“ grotuvą), o dainų įrašai saugomi autorių teisių. Todėl čia žaidimai remiasi užuominomis, o tikrą garsą gali įjungti per „Mano muziką“ su savo failais. ' +
-            'Su dainomis, kurios skamba čia pat, žaisk žaidimo svetainėje: <a href="' + HK.SITE + '" target="_blank" rel="noopener">' + esc(HK.SITE.replace(/^https?:\/\/|\/$/g, '')) + '</a>.</p></div>') +
+        return '<section class="rules"><h1>Kaip žaisti</h1>' + list() +
+          '<h2 class="sec">Kita</h2>' + item('packs', 'Dainų paketai', 'Iš kokių dainų žaisti') + item('tv', 'Televizoriuje', 'Pultelis ir didesnis tekstas') +
+          '<p class="about">' + (ytOn() ?
+            'Dainos groja iš „YouTube“. Jei kuri negroja ar groja ne ta – „Dainų sąraše“ spausk „Klausyti“, tada „Kitas įrašas“.' :
+            'Čia muzika negroja. Su muzika žaisk <a href="' + HK.SITE + '" target="_blank" rel="noopener">' + esc(HK.SITE.replace(/^https?:\/\/|\/$/g, '')) + '</a> arba su savo MP3.') + '</p>' +
           '<div class="row"><button class="btn pri" data-act="home" autofocus>Atgal</button></div></section>';
       },
       acts: { home: function () { HK.go('home'); } },
@@ -488,19 +511,15 @@ window.HK = window.HK || {};
       ytDep: true,
       render: function () {
         if (!ytOn()) {
-          return '<section class="music"><h1>Klausyk ir spėk</h1><p class="empty">Čia „YouTube“ grotuvas neveikia (pavyzdžiui, claude.ai puslapyje arba kai jį blokuoja naršyklės plėtinys). ' +
-            'Su dainomis, kurios skamba čia pat, žaisk žaidimo svetainėje <a href="' + HK.SITE + '" target="_blank" rel="noopener">' + esc(HK.SITE.replace(/^https?:\/\/|\/$/g, '')) + '</a>, ' +
-            'o čia tikrą garsą gali įjungti per „Mano muziką“ su savo failais.</p><div class="row"><button class="btn" data-act="home">Atgal</button></div></section>';
+          return '<section class="music"><h1>Klausyk ir spėk</h1><p class="empty">Čia muzika negroja. Su muzika žaisk <a href="' + HK.SITE + '" target="_blank" rel="noopener">' +
+            esc(HK.SITE.replace(/^https?:\/\/|\/$/g, '')) + '</a> arba su savo MP3.</p><div class="row"><button class="btn" data-act="home">Atgal</button></div></section>';
         }
-        return '<section class="music listen"><div class="setup-head">' + icon('listen') + '<div><h1>Klausyk ir spėk</h1>' +
-          '<p>Dainos skamba čia pat žaidime – jokio vaizdo, tik garsas ir besisukanti plokštelė. Po kiekvienos dainos gali jos pasiklausyti ilgiau.</p></div></div>' +
-          '<div class="modes three">' + Object.keys(M).filter(function (k) { return !M[k].home; }).map(function (k) {
-            return '<button class="mode m-' + k + '" data-act="play" data-m="' + k + '"><b>' + M[k].name + '</b><span>' + M[k].short + '</span>' +
-              '<em>' + (M[k].team === 'duel' ? '2 žaidėjai' : 'Vienas arba kova') + '</em></button>';
+        // ICONS[k] gali nebūti – tada plytelėje lieka tik pavadinimas
+        return '<section class="music listen"><div class="setup-head">' + icon('listen') + '<div><h1>Klausyk ir spėk</h1><p>' + HK.MODES.listen.short + '</p></div></div>' +
+          '<div class="modes">' + Object.keys(M).filter(function (k) { return !M[k].home; }).map(function (k) {
+            return '<button class="mode m-' + k + '" data-act="play" data-m="' + k + '">' + (ICONS[k] ? icon(k) : '') + '<b>' + M[k].name + '</b><span>' + M[k].short + '</span></button>';
           }).join('') + '</div>' +
-          '<p class="f-note">Jei pirmą kartą daina neprasideda, paspausk pasirodžiusį vaizdą – kai kurios naršyklės (ypač „iPhone“) to prašo. ' +
-          'Jei kuri nors daina negroja arba groja ne ta, ją pakeisti gali „Dainų sąraše“.</p>' +
-          '<div class="row"><button class="btn" data-act="home">Atgal</button><button class="btn ghost" data-act="songs">Dainų sąrašas</button></div></section>';
+          '<div class="row"><button class="btn" data-act="home">Atgal</button></div></section>';
       },
       mount: function () { if (ytOn()) HK.yt.warm(); },
       acts: {

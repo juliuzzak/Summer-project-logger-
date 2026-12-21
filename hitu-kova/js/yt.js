@@ -57,8 +57,8 @@ window.HK = window.HK || {};
    * tada naršyklės jo neįkelia ir negroja). Jis parodomas tik tada, kai be jo neišeina: naršyklė prašo paspausti ▶
    * (dažniausiai „iPhone“, tik pirmą kartą) arba rodoma reklama, kurią galima praleisti. Mygtukas „Vaizdas“ parodo jį ir ranka. */
   var MSG = {
-    tap: 'Daina dar neprasidėjo. Jei vaizde matai ▶ – paspausk jį (kai kurios naršyklės, ypač „iPhone“, pirmą kartą to prašo). Jei rodoma reklama – palauk arba praleisk ją.',
-    ad: '„YouTube“ rodo reklamą – palauk arba praleisk ją, daina prasidės po jos.'
+    tap: 'Daina neprasideda? Paspausk ▶ vaizde. Jei rodoma reklama – palauk arba praleisk.',
+    ad: 'Reklama – palauk arba praleisk, daina prasidės po jos.'
   };
   function dock() {
     var d = document.getElementById('ytdock');
@@ -429,11 +429,11 @@ window.HK = window.HK || {};
   /* „YouTube“ žaidimai (patys žaidimai – audio.js ir modes.js, nes jie bendri su „Mano muzika“) */
   HK.YT_MODES = {
     // home: true – rodomas pagrindiniame meniu (vietoj Viktorinos), o ne „Klausyk ir spėk“ sąraše
-    'y-short': {name: 'Dainos gabalėlis', short: 'Išgirsti vos pusę sekundės žinomo hito. Neatspėji – gabalėlis ilgėja: 0,5 → 1 → 2 → 4 → 8 → 15 s.',
+    'y-short': {name: 'Dainos gabalėlis', short: 'Atpažink iš pusės sekundės',
       team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}, home: true},
-    'y-quick': {name: 'Greitas raundas', short: 'Skamba daina – rink vieną iš 4 variantų. Kuo greičiau atsakai, tuo daugiau taškų.',
+    'y-quick': {name: 'Greitas raundas', short: 'Rink iš keturių',
       team: 'players', opts: ['rounds', 'time', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų kiekvienam', times: [10, 15, 20], def: {rounds: 10, time: 15, packs: []}},
-    'y-duel': {name: 'Muzikinė dvikova', short: 'Du žaidėjai prie vieno ekrano. Skamba daina – kas pirmas paspaus teisingą pavadinimą.',
+    'y-duel': {name: 'Muzikinė dvikova', short: 'Du žaidėjai, viena daina',
       team: 'duel', opts: ['rounds', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Dainų', def: {rounds: 10, packs: []}}
   };
 })(window.HK);
