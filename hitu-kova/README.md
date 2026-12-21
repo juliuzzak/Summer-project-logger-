@@ -42,15 +42,15 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **1128 songs**. The packs and how many songs each one has:
+The database has **1140 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
-| **Visos dainos** | 1079 | everything except the Christmas songs |
+| **Visos dainos** | 1091 | everything except the Christmas songs |
 | **Eurovizija** | 27 | Lithuania's Eurovision songs |
-| **Lietuviški hitai** | 1052 | songs that were not at Eurovision |
+| **Lietuviški hitai** | 1064 | songs that were not at Eurovision |
 | **Iki 2000** | 157 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
-| **Po 2000** | 880 | 2000–2026 |
+| **Po 2000** | 892 | 2000–2026 |
 | **Kalėdinės** | 49 | Christmas and winter-holiday songs (11 of them M1 radio's yearly Christmas songs), played only when this pack is chosen |
 
 The genre packs are switched off by default, to keep the setup short. The gear button at the top (**Nustatymai**) has a **Žanrai** switch; with it on, a second row called **Žanrai** appears below the packs:
@@ -201,7 +201,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 1128 songs: 61 with their own facts, 75 with an emoji rebus, 49 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 1140 songs: 61 with their own facts, 75 with an emoji rebus, 49 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips (where they start; which songs are hits for Dainos gabalėlis), ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -430,13 +430,14 @@ After the token button, the record that starts the song and the drag fix (21 Dec
 | Phone size, 13 cards, dragging the card | the page scrolls up as soon as the finger reaches the bottom of the card that stays at the top (1586 → 1106 px in 0.7 s; before, only right under the header, which a finger hardly reaches) and down at the bottom edge; letting go on the card itself cancels; dropping on a **Čia** places the card there |
 | Phones (big screen + 2 phones) | the big screen says "paleisk dainą telefone" and stays silent; the record on the phone starts and stops the song on the big screen; the phone's record follows without redrawing the page (text typed in the search stays); a token for naming the song (0 → 1) and a challenge (1 → 0) as before; played to a winner, 0 errors |
 | Everything else | full play-through 42/42, YouTube flows 54/54, Christmas pack, phone quiz, daily song pool (the same 43), data check, claude.ai version: all passed, 0 errors |
+| After the Garbanotas songs (1140 songs) | data check 0 problems, daily song pool the same 43, claude.ai version 0 errors, phone play-through 14/14 |
 
 ## Ideas for later
 
 - **Exact chorus starts** (`ys`) for the 380 hits, wherever the 30 % guess lands in a verse or an intro. A listening pass over the hits would be enough.
 - **A daily Dainos gabalėlis**: the same snippet for everyone each day, with a shareable result, like Songless and Dienos daina.
 
-- **Emoji and facts for the 1035 songs without any facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
+- **Emoji and facts for the 1034 songs without any facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
 - **Exact years** for the 97 songs with an approximate year and the 43 with an unknown period. (The 3 songs marked `Klasika` were removed in December 2026.) For older songs an upload date gives only the latest possible year, so they need record databases.
 - **Recordings for the 54 Muzikinis žaidimas cards** that are not in the game yet (see "Muzikinis žaidimas cards").
 - **The rest of the artist list.** 132 artists from the list are still not in the game (8 of them from the part already listened to). Some are only spelled differently in the list, so each name needs a check against the game first. The YouTube Data API key is now set up (a network secret of the cloud environment: the proxy adds it to requests to youtube.googleapis.com, so it is never in the code), and it can find them through their channels: `channels.list?forHandle=@…` (1 unit) → the uploads playlist → `playlistItems.list`, sorted by `statistics.viewCount`. A `search.list` costs 100 units of the 10,000 a day, so a channel lookup is the cheap way.
@@ -467,5 +468,7 @@ After the token button, the record that starts the song and the drag fix (21 Dec
 **M1 radio's Christmas songs** (21 December 2026). M1 has released a funny Christmas song almost every year since 2015. All 1,607 videos of the official M1 channel were listed through the YouTube Data API (33 quota units), and the yearly songs were taken from there: "Negers" (2015, with Saulėns), "Įsileisk Kūčinskus į savo namus" (2016), "Ir vėl Kalėdos" (2017), "Kalėdų dvasia" (2018), "Paskutinis besmegenis" (2020), "Kalėdų įtampėlė" (2021), "Geri iki Kalėdų" (2022), "Kalėdos už durų" (2023), "Arčiau (Per Kalėdas)" (2024, with Rokas Yan), "Gruodžio reikalų ministerija" (2025, the song of M1's December project) and "Apklota" (2026, with Gabrielius Vagelis, on his channel). No 2019 song was found on the channel or by search. "Negers" plays M1's own 2020 upload first, then a 2015 copy with more views. Left out: 30-second greetings, and the Čiulpuonėliai New Year songs (2011, 2012).
 
 **Justinas Jarutis and Gabrielė Vilkickytė** (21 December 2026, from a player's notes that their best-known songs were missing). Jarutis's official channel (81 videos) was read and YouTube was searched for both artists' most-watched videos (about 310 quota units). Added: 20 Jarutis songs with about a million views or more, or named as his hits in [LRT](https://www.lrt.lt/naujienos/muzika/680/1819202/nauja-albuma-isleides-justinas-jarutis-viskas-jame-sukasi-apie-meile) news: "Tavęs", "Savęs", "Tavo tavo", "Ten, kur noriu", "Kalbėsimės / mylėsimės", "Skambinau bažnyčiai" (with Rokas Yan), "Žaliai balti dievai" (written for Žalgiris's 80th anniversary), the English songs ("Angel", "Stay With Me", "Anymore", "It's My Fault", "Alright") and his songs with Leon Somov, Jovani and Radistai DJ's ("Before You", "Talk to Me", "Wildest Dreams", "At the Sun"); and 9 Vilkickytė songs, among them "Patalai", "Nusijuoksiu", "Milžinai", "Ramybė" (with Chris Metric) and "Švelnumas". Left out: covers (the "Shallow" duet; Vilkickytė's "Jausmai", a JUNIOR song), remixes, live and TV-show videos. Years are the upload dates on the official channels (all 2013 or later). "Stuku stuku" came out on 26 December 2025, but its video says nothing about Christmas, so it is not in the Christmas pack.
+
+**Garbanotas** (21 December 2026, a player's request). The band was called Garbanotas Bosistas until 2018, when it shortened its name to Garbanotas ([Wikipedia](https://en.wikipedia.org/wiki/Garbanotas_Bosistas), [MIC](https://www.mic.lt/en/database/pop/composers-artists/garbanotasbosistas/)); the band's own 2015 video descriptions still say "Music and lyrics by Garbanotas Bosistas", the 2018 album "Paskutinė saulė" says "GARBANOTAS", and the channel's address is still @garbanotasbosistasgb. All its songs carry one name, Garbanotas: two names for one band could give two right answers to "Kas atlieka?". The old name is the band's fact, worded without the band's name so that "Apie kurią dainą šis faktas?" stays a question. The two songs already in the game were renamed, and "Last Summer's Day" got its views and chorus start. The official channel (55 videos) and two YouTube searches (about 205 quota units) gave 12 more songs: from "Above Us" (2015), "Room for You" (2017) and "Paskutinė saulė" (3 December 2018), the 2022 songs "Upė" and "Tave visą", "Tu tyra" and "Kūnas dangaus" (released 23 February 2023), and "Burės burtas" with Jauti (2025). Left out: the filmed session "Oh, My Brother", "Should Your Name Be Love" (known since 2012 but on an album only in 2017, so its year would be unclear), a cover ("Jie išskrido į kosmosą"), live videos and full-album uploads.
 
 **The song facts.** LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava, G&G Sindikatas), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.
