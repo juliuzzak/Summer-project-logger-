@@ -477,6 +477,7 @@ window.HK = window.HK || {};
       HK.sawSong(tl.card);
       qid++;
       tl.phase = 'play'; tl.pos = null; tl.ch = null; tl.ok = null; tl.stolen = false; tl.bonus = false; tl.bought = false; tl.playing = false;
+      tl.guess = null; tl.guessOk = null; // „Žinai dainą?“ – vienas spėjimas iš eilės žaidėjo telefono
       tl.start = tl.hide ? HK.yt.clipStart(tl.card) : 0;
       tlSend(); draw(); tlPlay();
     }
@@ -500,6 +501,7 @@ window.HK = window.HK || {};
         ch: tl.ch ? {id: tl.ch.id, name: nameOf(tl.ch.id), pos: tl.ch.pos} : null,
         card: tl.card && (done || !tl.hide) ? {t: tl.card.t, a: tl.card.a, y: done ? tl.card.y : null} : null, // užverstos kortelės telefonams nesiunčiam
         ok: tl.ok, stolen: tl.stolen, bonus: tl.bonus, bought: tl.bought,
+        guessed: !!tl.guess, guessOk: done ? tl.guessOk : null, // ar spėjimas teisingas – tik atvertus, kad niekas nesužinotų anksčiau
         left: tl.until && (tl.phase === 'placed' || tl.phase === 'pick') ? Math.max(0, Math.round((tl.until - Date.now()) / 100) / 10) : null,
         tokens: tl.tokens, players: players()};
     }
@@ -533,8 +535,8 @@ window.HK = window.HK || {};
       } else if (d.t === 'tlc' && tl.phase === 'pick' && tl.ch && from === tl.ch.id) {
         if (typeof k !== 'number' || k !== Math.floor(k) || k < 0 || k > line.length || k === tl.pos) return;
         tl.ch.pos = k; tl.tokens[from] -= T.challenge; tlReveal();
-      } else if (d.t === 'tlg' && mine && tl.phase === 'done' && tl.hide && !tl.bought && !tl.bonus && tl.tokens[from] < T.max) {
-        tl.tokens[from]++; tl.bonus = true; HK.sfx('ok'); tlSend(); draw();
+      } else if (d.t === 'tlq' && mine && tl.phase === 'play' && tl.hide && !tl.guess && typeof d.s === 'string' && HK.byId[d.s]) {
+        tl.guess = d.s; tlSend(); // pats spėjimas lieka paslaptis iki atvertimo
       }
     }
     function tlReveal() {
@@ -544,6 +546,10 @@ window.HK = window.HK || {};
       tl.right = 0;
       for (var k = 0; k <= line.length; k++) if (HK.tlFits(line, k, y)) { tl.right = k; break; }
       tl.ok = HK.tlFits(line, tl.pos, y);
+      if (tl.hide && tl.guess) { // atpažinta daina – žetonas, nesvarbu, ar vieta teisinga
+        tl.guessOk = tl.guess === tl.card.id;
+        if (tl.guessOk && tl.tokens[tl.who] < HK.TL.max) { tl.tokens[tl.who]++; tl.bonus = true; }
+      }
       if (tl.ok) { line.splice(tl.pos, 0, tl.card); score[tl.who].right++; HK.sfx('ok'); }
       else {
         score[tl.who].wrong++; HK.sfx('bad');
@@ -797,6 +803,7 @@ window.HK = window.HK || {};
     }
     var nameV = HK.store.get('pname', '') || '';
     var me = null, es = null, st = null, view = pj ? 'joining' : 'form', err = '', shown = '';
+    var guessDraft = {}, guessLabel = {}, guessFocus = null; // „Žinai dainą?“ langelis: tekstas ir fokusas išlieka perpiešiant
     var hostOn = true, netOk = true, netT = null, retryT = null, cd = null, deadline = 0;
     var mine = {}, heard = {}, root = null, alive = true, sentTl = {};
 
@@ -917,7 +924,7 @@ window.HK = window.HK || {};
       });
     }
 
-    function tlSay(kind, k) { // Laiko juosta: ėjimas, praleidimas, pirkimas, iššūkis, „atspėjau“
+    function tlSay(kind, k, s) { // Laiko juosta: ėjimas, praleidimas, pirkimas, iššūkis, dainos spėjimas (s – dainos id)
       if (view !== 'live' || !st || st.t !== 'tl') return;
       var key = st.id + kind;
       if (sentTl[key]) return;
@@ -925,6 +932,7 @@ window.HK = window.HK || {};
       HK.sfx('tap'); buzz(25);
       var data = {t: kind, id: st.id};
       if (k != null) data.k = k;
+      if (s != null) data.s = s;
       api('api/room/' + me.room + '/send', {id: me.id, key: me.key, data: data}).then(null, function (e) {
         if (!alive || e.status === 429) return;
         delete sentTl[key];
@@ -1003,15 +1011,19 @@ window.HK = window.HK || {};
     function tlHtml() {
       var T = st.cost || {skip: 1, buy: 3, challenge: 1, max: 5}, tok = (st.tokens || {})[me.id] || 0, mineTurn = st.who === me.id;
       var sent = function (kind) { return !!sentTl[st.id + kind]; };
-      var head = '<div class="pj-top"><span class="kicker">Laiko juosta · iki ' + st.target + ' kort.</span>' + HK.tlStatHtml(tok, null, 'tlhelp') + '</div>';
+      var tokOn = st.hide || tok > 0; // be muzikos žetonų užsidirbti negalima – tada jų nerodom
+      var head = '<div class="pj-top"><span class="kicker">Laiko juosta · iki ' + st.target + ' kort.</span>' + HK.tlStatHtml(tokOn ? tok : null, null, 'tlhelp') + '</div>';
       if (st.ph === 'wait') return head + waitHtml('Laukiam žaidėjų…', '');
       if (st.ph === 'play') {
         if (!mineTurn) return head + waitHtml('Eilė: ' + esc(st.whoName), 'Klausyk dainos – gal pavyks mesti iššūkį.');
         if (sent('tlp')) return head + waitHtml('Padėta!', 'Žiūrėk į didįjį ekraną.');
         return head + '<h2 class="pj-turn">Tavo eilė! Kur ši daina?</h2>' + (st.card ? '<p class="pj-cardt">„' + esc(st.card.t) + '“ – ' + esc(st.card.a) + '</p>' : '') +
-          tlLine(st.line, -1, true) + '<div class="row">' +
+          (st.hide ? (st.guessed || sent('tlq') ? '<p class="pj-gsent">Tavo spėjimas: ' + esc(guessLabel[st.id] || 'išsiųstas') + '</p>' :
+            '<div class="tl-guess ac"><input id="pj-guess" type="text" autocomplete="off" spellcheck="false" placeholder="Žinai dainą? Rašyk pavadinimą…" ' +
+            'aria-label="Kokia tai daina? Atspėjus – 1 žetonas"><div class="ac-list" role="listbox"></div></div>') : '') +
+          tlLine(st.line, -1, true) + (tokOn ? '<div class="row">' +
           '<button class="btn ghost sm" data-act="tls"' + (tok >= T.skip ? '' : ' disabled') + '>Praleisti ' + HK.tokensHtml(T.skip, 'cost') + '</button>' +
-          (st.hide ? '<button class="btn ghost sm" data-act="tlb"' + (tok >= T.buy ? '' : ' disabled') + '>Be spėjimo ' + HK.tokensHtml(T.buy, 'cost') + '</button>' : '') + '</div>';
+          (st.hide ? '<button class="btn ghost sm" data-act="tlb"' + (tok >= T.buy ? '' : ' disabled') + '>Be spėjimo ' + HK.tokensHtml(T.buy, 'cost') + '</button>' : '') + '</div>' : '');
       }
       if (st.ph === 'placed') {
         if (mineTurn) return head + waitHtml('Padėta!', 'Kiti dar gali mesti iššūkį…');
@@ -1031,8 +1043,8 @@ window.HK = window.HK || {};
       good = mineTurn ? st.ok : iCh ? st.stolen : null;
       return head + '<div class="pj-res ' + (good === true ? 'ok' : good === false ? 'bad' : '') + '"><h2>' + title + '</h2>' +
         '<p><b class="pj-yr">' + c.y + '</b><br>„' + esc(c.t) + '“<br>' + esc(c.a) + '</p>' +
-        (mineTurn && st.hide && !st.bought ? (st.bonus ? '<p class="pj-gain">+1 žetonas</p>' :
-          '<button class="btn" data-act="tlg"' + (tok >= T.max || sent('tlg') ? ' disabled' : '') + '>Atspėjau atlikėją ir pavadinimą ' + HK.tokensHtml(1, 'cost') + '</button>') : '') + '</div>';
+        (mineTurn && st.hide && !st.bought && st.guessed ? (st.bonus ? '<p class="pj-gain">Atspėjai dainą: +1 žetonas</p>' :
+          st.guessOk ? '<p class="pj-gain">Atspėjai dainą (žetonų jau daugiausia)</p>' : '<p class="pj-miss">Daina buvo kita</p>') : '') + '</div>';
     }
     function liveHtml() {
       if (!st) return waitHtml('Prisijungei!', 'Laukiam, kol didysis ekranas pradės žaidimą…') + leaveRow();
@@ -1064,6 +1076,19 @@ window.HK = window.HK || {};
       paintNet();
       if (view === 'live' && st && st.t === 'q') { tickCd(); cd = setInterval(tickCd, 100); }
       if (view === 'live' && st && st.t === 'tl' && deadline) { tickTl(); cd = setInterval(tickTl, 250); }
+      var gi = view === 'live' && HK.$('#pj-guess', root);
+      if (gi) {
+        var sid = st.id;
+        gi.value = guessDraft[sid] || '';
+        gi.addEventListener('input', function () { guessDraft[sid] = gi.value; });
+        HK.autocomplete(gi, HK.$('.tl-guess .ac-list', root), HK.SONGS, function (s) {
+          if (!st || st.id !== sid) return;
+          guessLabel[sid] = '„' + s.t + '“ – ' + s.a; tlSay('tlq', null, s.id); draw();
+        });
+        if (guessFocus === sid) { HK.focus(gi); gi.setSelectionRange(gi.value.length, gi.value.length); }
+        gi.addEventListener('focus', function () { guessFocus = sid; });
+        gi.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== gi) guessFocus = null; }, 0); });
+      }
       if (view === 'form' && !HK.isTouch) HK.focus(HK.$(code.length === 4 ? '#pj-name' : '#pj-code', root));
     }
     function tickCd() {
@@ -1098,7 +1123,7 @@ window.HK = window.HK || {};
         },
         ans: function (el) { answer(+el.getAttribute('data-i')); },
         tlk: function (el) { if (st && st.t === 'tl') tlSay(st.ph === 'pick' ? 'tlc' : 'tlp', +el.getAttribute('data-i')); },
-        tls: function () { tlSay('tls'); }, tlb: function () { tlSay('tlb'); }, tlx: function () { tlSay('tlx'); }, tlg: function () { tlSay('tlg'); },
+        tls: function () { tlSay('tls'); }, tlb: function () { tlSay('tlb'); }, tlx: function () { tlSay('tlx'); },
         tlhelp: function () { HK.tlHelp({solo: false, hide: !!(st && st.hide)}); },
         leave: function () { this.back(); },
         again: function () { code = view === 'kicked' ? code : ''; err = ''; view = 'form'; draw(); },

@@ -54,7 +54,7 @@ window.HK = window.HK || {};
     phones: ['Didysis ekranas parodo QR kodą.', 'Iki 4 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose, taškai už greitį.'],
     clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
     trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
-    timeline: ['Skamba daina, o jos kortelė užversta.', 'Įstatyk ją į savo juostą pagal metus.', 'Pataikei – kortelė lieka. Žetonai padeda, kai sunku.'],
+    timeline: ['Skamba daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus – pataikei, kortelė lieka.', 'Žinai dainą? Pasirink ją ir gausi žetoną pagalbai.'],
     duel: ['Du žaidėjai prie vieno ekrano.', 'Abu mato tą patį klausimą.', 'Kas pirmas atsako teisingai, gauna tašką.'],
     party: ['Vienas mato dainą ir ją niūniuoja, aiškina arba rodo.', 'Kiti spėja, kol eina laikas.', 'Pirmoji surinkusi tikslą komanda laimi.'],
     music: ['Įkelk savo MP3 – jie lieka tik šioje naršyklėje.', 'Rink režimą: klipas, sluoksniai ar greitas raundas.', 'Atspėk iš kuo trumpesnio gabalo.'],

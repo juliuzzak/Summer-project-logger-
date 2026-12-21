@@ -651,3 +651,12 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 .sw[aria-checked="true"] i::after { transform: translateX(1.3rem); background: var(--pri-ink); }
 .sw:focus-visible { outline: 3px solid var(--pri); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .sw i, .sw i::after { transition: none; } }
+/* Laiko juosta: „Žinai dainą?“ – vienas spėjimas žetonui */
+.tl-guess { position: relative; width: 100%; max-width: 26rem; margin-top: .6rem; }
+.tl-guess input { width: 100%; min-height: 2.9rem; padding: .55rem .9rem; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--ink); font-size: 1rem; }
+.tl-guess input:focus { outline: 3px solid var(--pri); outline-offset: 2px; }
+.tl-guessed { margin: .6rem 0 0; color: var(--mute); }
+.tl-guessed b { color: var(--ink); }
+.tl-miss { font-weight: 800; color: var(--mute); align-self: center; }
+.pj-gsent { color: var(--mute); margin: .5rem 0; }
+.pj-miss { font-weight: 800; color: var(--mute); }
