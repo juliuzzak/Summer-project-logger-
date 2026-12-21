@@ -129,7 +129,7 @@ window.HK = window.HK || {};
       '<rect x="10" y="160" width="24" height="20" rx="4" fill="#4a554f" transform="rotate(24 22 170)"/></svg></div>';
   };
   /* Žaidimo svetainė, kurioje dainos skamba (claude.ai to neleidžia) */
-  HK.SITE = 'https://muzikinis-zaidimas.getlumos.com/';
+  HK.SITE = 'https://muzikinis-zaidimas.getlumous.com/';
 
   /* ---------- Dainų paketai (vietoj sunkumo lygių) ---------- */
   HK.packOf = function (k) {

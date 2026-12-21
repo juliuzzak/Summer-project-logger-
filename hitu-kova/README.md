@@ -11,7 +11,7 @@ A party and solo game built on Lithuanian hits. It mixes ideas from four games:
 
 Where it runs:
 
-- **Own website** (planned: https://muzikinis-zaidimas.getlumos.com): everything, including the real songs playing from YouTube inside the game and Kova telefonais. Setup: [deploy/README.md](deploy/README.md).
+- **Own website** (planned: https://muzikinis-zaidimas.getlumous.com): everything, including the real songs playing from YouTube inside the game and Kova telefonais. Setup: [deploy/README.md](deploy/README.md).
 - **claude.ai** (private to the owner until shared): https://claude.ai/artifact/7D7JPxbmJz3CZWWcPaKNqP. Everything except YouTube (the claude.ai sandbox blocks it) and Kova telefonais (it needs the rooms server). Those modes hide themselves there.
 
 ## Game modes

@@ -1,4 +1,4 @@
-# Putting Hitų kova on muzikinis-zaidimas.getlumos.com
+# Putting Hitų kova on muzikinis-zaidimas.getlumous.com
 
 On your own website the game plays the songs from YouTube **inside the game**. Nobody has to open YouTube.
 (On claude.ai that is impossible: the claude.ai page sandbox blocks other sites' players.)
@@ -6,7 +6,7 @@ On your own website the game plays the songs from YouTube **inside the game**. N
 You need:
 
 - A server, with SSH access and `sudo`: the free Oracle VM that runs kainuseklys, or a new free one ([Appendix D](#appendix-d-a-new-free-oracle-vm) shows how to create it).
-- Access to the DNS settings of getlumos.com: the place where `kainuseklys` is set up.
+- Access to the DNS settings of getlumous.com: the place where `kainuseklys` is set up.
 - About 20–30 minutes.
 
 Every command below is followed by what it does and what to look for in its output.
@@ -19,9 +19,9 @@ Commands that start with `sudo` run as the administrator (root); everything else
 ```
  phone / laptop / TV browser
    │
-   │ 1. "Where is muzikinis-zaidimas.getlumos.com?"  ──►  DNS answers: "at <your server's IP>"
+   │ 1. "Where is muzikinis-zaidimas.getlumous.com?"  ──►  DNS answers: "at <your server's IP>"
    │
-   │ 2. Request to that IP, with the header  Host: muzikinis-zaidimas.getlumos.com
+   │ 2. Request to that IP, with the header  Host: muzikinis-zaidimas.getlumous.com
    │    ──►  Nginx on your server reads the Host name, picks this site's "server block"
    │         and sends the game: ~200 KB of files, ~60 KB after compression
    │
@@ -44,7 +44,7 @@ Four things follow from this picture:
   - A phone sends its answer as an ordinary short request.
   - Rooms live only in memory. Nothing is written to disk, and restarting the program ends the games being played.
 - **One server can host many sites.** This is called *virtual hosting*: Nginx tells the sites apart by the `Host` name in each request.
-  - kainuseklys.getlumos.com keeps working untouched, because you only **add** a new file and never edit its config.
+  - kainuseklys.getlumous.com keeps working untouched, because you only **add** a new file and never edit its config.
 - **The address must be a real website (http/https).** YouTube's player refuses to work without knowing which site embeds it. Step 4 makes sure the browser tells it.
 
 ---
@@ -96,11 +96,11 @@ DNS is the internet's phone book.
 First find out where kainuseklys points. Run this on your own computer or on the server:
 
 ```bash
-dig +short kainuseklys.getlumos.com
+dig +short kainuseklys.getlumous.com
 ```
 
 - `dig` asks DNS. `+short` prints only the answer, without the technical details around it.
-- On Windows use `nslookup kainuseklys.getlumos.com`.
+- On Windows use `nslookup kainuseklys.getlumous.com`.
 - If Ubuntu says `dig: command not found`, install it with `sudo apt install -y dnsutils`.
 - The printed address is your server's public IP. The exception is when the site sits behind Cloudflare (see below).
 
@@ -114,14 +114,14 @@ curl -4 -s https://ifconfig.me; echo
 - `; echo` prints a line break so your prompt starts on a new line.
 - Why not `ip addr`? On Oracle Cloud the VM's network card only has a private address (10.0.0.x). The public IP lives on Oracle's network edge, which forwards traffic to the VM (this is called 1:1 NAT). The Oracle console shows the public IP on the instance page too.
 
-Now, in the DNS panel of getlumos.com (wherever the `kainuseklys` record is), add:
+Now, in the DNS panel of getlumous.com (wherever the `kainuseklys` record is), add:
 
 | Type | Name | Value | TTL |
 |---|---|---|---|
 | A | `muzikinis-zaidimas` | the same IP as kainuseklys | Auto (or 300) |
 
-- Most panels want only `muzikinis-zaidimas` in the Name field and add `.getlumos.com` themselves. If you type the full name, some panels create `muzikinis-zaidimas.getlumos.com.getlumos.com`.
-- Alternative: a **CNAME** `muzikinis-zaidimas` → `kainuseklys.getlumos.com`. If the IP ever changes, you then update only one record.
+- Most panels want only `muzikinis-zaidimas` in the Name field and add `.getlumous.com` themselves. If you type the full name, some panels create `muzikinis-zaidimas.getlumous.com.getlumous.com`.
+- Alternative: a **CNAME** `muzikinis-zaidimas` → `kainuseklys.getlumous.com`. If the IP ever changes, you then update only one record.
 - **Cloudflare**: if the kainuseklys record has an orange cloud ("Proxied"), `dig` shows Cloudflare's addresses (104.x / 172.x), not yours.
   - Take the IP from the kainuseklys record's edit dialog instead.
   - Set the new record to **DNS only** (grey cloud), at least until HTTPS (step 5) works.
@@ -129,7 +129,7 @@ Now, in the DNS panel of getlumos.com (wherever the `kainuseklys` record is), ad
 Check (usually works within minutes, sometimes up to an hour):
 
 ```bash
-dig +short muzikinis-zaidimas.getlumos.com
+dig +short muzikinis-zaidimas.getlumous.com
 ```
 
 The same IP printed back means the record is live. Empty output means it hasn't spread yet, or there is a typo in the name.
@@ -186,14 +186,14 @@ From now on the copy in `/opt` is the one to use, so you can delete the download
 ## 4. Tell Nginx about the new site
 
 ```bash
-sudo cp /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com
-sudo ln -s /etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com /etc/nginx/sites-enabled/
+sudo cp /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/sites-available/muzikinis-zaidimas.getlumous.com
+sudo ln -s /etc/nginx/sites-available/muzikinis-zaidimas.getlumous.com /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
 ```
 
 On Oracle Linux, the first two lines are replaced by a single one:
-`sudo cp /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/conf.d/muzikinis-zaidimas.getlumos.com.conf`
+`sudo cp /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/conf.d/muzikinis-zaidimas.getlumous.com.conf`
 
 - **`cp`** puts the site's config into `sites-available`. That folder only *stores* configs.
 - **`ln -s`** creates a *symbolic link* (a shortcut) in `sites-enabled`. Nginx loads only what is in `sites-enabled`.
@@ -208,7 +208,7 @@ On Oracle Linux, the first two lines are replaced by a single one:
 Test it right away. This works even before DNS is ready:
 
 ```bash
-curl -sI -H 'Host: muzikinis-zaidimas.getlumos.com' http://127.0.0.1/
+curl -sI -H 'Host: muzikinis-zaidimas.getlumous.com' http://127.0.0.1/
 ```
 
 - `-I` asks only for the headers (the response without the page). `127.0.0.1` means "this same machine".
@@ -219,7 +219,7 @@ curl -sI -H 'Host: muzikinis-zaidimas.getlumos.com' http://127.0.0.1/
 The same trick checks the road to the rooms server, through Nginx:
 
 ```bash
-curl -s -H 'Host: muzikinis-zaidimas.getlumos.com' http://127.0.0.1/api/ping; echo
+curl -s -H 'Host: muzikinis-zaidimas.getlumous.com' http://127.0.0.1/api/ping; echo
 ```
 
 `{"ok": true, "max": 4}` means Nginx passed the request on and the program answered. `max` is the most phones in one room.
@@ -229,7 +229,7 @@ What the config file does (it is short and commented, so reading it is worthwhil
 | Setting | Why |
 |---|---|
 | `root /var/www/muzikinis-zaidimas` | the folder to serve |
-| `Referrer-Policy: strict-origin-when-cross-origin` | The browser tells YouTube which site embeds the player (only the address `https://muzikinis-zaidimas.getlumos.com/`, never the full page path). Without it YouTube refuses with **error 153**. |
+| `Referrer-Policy: strict-origin-when-cross-origin` | The browser tells YouTube which site embeds the player (only the address `https://muzikinis-zaidimas.getlumous.com/`, never the full page path). Without it YouTube refuses with **error 153**. |
 | `gzip on` | Compresses text files. Measured: the whole game goes from 197 KB to 61 KB, and `modes.js` from 39.6 KB to 10.9 KB. This matters most on phones. |
 | `index.html`: `no-cache` | The browser asks "is the page still the same?" on every visit. If it is, the answer is a tiny "304 Not Modified" (about 300 bytes). |
 | CSS/JS: 7 days, images: 30 days | Repeat visits load these from the browser cache: 0 bytes over the network (measured). |
@@ -298,12 +298,12 @@ sudo certbot certificates
 - If it says `command not found`: `sudo apt install -y certbot python3-certbot-nginx`
 
 ```bash
-sudo certbot --nginx -d muzikinis-zaidimas.getlumos.com
+sudo certbot --nginx -d muzikinis-zaidimas.getlumous.com
 ```
 
 How it works:
 - Let's Encrypt (a free certificate authority) says: "prove you control this name".
-- certbot puts a temporary secret answer at `http://muzikinis-zaidimas.getlumos.com/.well-known/acme-challenge/…`.
+- certbot puts a temporary secret answer at `http://muzikinis-zaidimas.getlumous.com/.well-known/acme-challenge/…`.
 - Let's Encrypt's servers fetch it **over the internet**. That's why DNS (step 2) must work and port 80 must be open. It already is, if kainuseklys opens over plain `http://`.
 - certbot then adds `listen 443 ssl` and the certificate paths to our config file, plus a redirect from `http://` to `https://`.
 - If it asks whether to redirect, choose redirect.
@@ -320,7 +320,7 @@ systemctl list-timers | grep -i certbot
 - `--dry-run` simulates a renewal of every certificate and changes nothing. The goal is `Congratulations, all simulated renewals succeeded`.
 - The second command shows when the automatic renewal runs next. With a snap-installed certbot, the timer is named `snap.certbot.renew.timer`.
 
-> After certbot has edited `/etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com`, **do not copy the repository's version over it again**: that would delete the HTTPS lines.
+> After certbot has edited `/etc/nginx/sites-available/muzikinis-zaidimas.getlumous.com`, **do not copy the repository's version over it again**: that would delete the HTTPS lines.
 > `deploy.sh` never touches Nginx config, so updates are safe.
 
 Optional (HTTP/2: on the first visit the files arrive over one connection instead of several):
@@ -335,7 +335,7 @@ Optional (HTTP/2: on the first visit the files arrive over one connection instea
 
 ## 6. Check it
 
-On your phone, open **https://muzikinis-zaidimas.getlumos.com**:
+On your phone, open **https://muzikinis-zaidimas.getlumous.com**:
 
 - The first card on the home screen should be **Klausyk ir spėk** (listen and guess). It appears only when YouTube's player has loaded, so seeing it is already a good sign.
 - Open it, choose **Trumpiausias klipas**: the first clip should start within a second or two.
@@ -352,8 +352,8 @@ On your phone, open **https://muzikinis-zaidimas.getlumos.com**:
 From any computer:
 
 ```bash
-curl -sI https://muzikinis-zaidimas.getlumos.com/ | grep -iE '^(HTTP|cache-control|referrer-policy)'
-curl -s -H 'Accept-Encoding: gzip' -o /dev/null -w 'compressed: %{size_download} bytes\n' https://muzikinis-zaidimas.getlumos.com/js/modes.js
+curl -sI https://muzikinis-zaidimas.getlumous.com/ | grep -iE '^(HTTP|cache-control|referrer-policy)'
+curl -s -H 'Accept-Encoding: gzip' -o /dev/null -w 'compressed: %{size_download} bytes\n' https://muzikinis-zaidimas.getlumous.com/js/modes.js
 ```
 
 - `grep -iE '^(…)'` keeps only lines that start with one of those words. `-i` ignores upper/lower case and `-E` allows the `( | )` "or" syntax.
@@ -375,7 +375,7 @@ sudo bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh
 - deploy.sh never copies the Nginx config for you, because that would undo certbot's HTTPS lines. To see whether the repository's version gained something yours lacks:
 
   ```bash
-  diff /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com
+  diff /opt/hitu-kova-src/hitu-kova/deploy/nginx-muzikinis-zaidimas.conf /etc/nginx/sites-available/muzikinis-zaidimas.getlumous.com
   ```
 
   - `diff A B` prints only the lines that differ. `<` marks lines only in A (the repository), `>` lines only in B (yours, including certbot's).
@@ -404,12 +404,12 @@ Do steps 2–3 as written, then:
 
 ```bash
 sudo a2enmod headers expires deflate proxy proxy_http
-sudo cp /opt/hitu-kova-src/hitu-kova/deploy/apache-muzikinis-zaidimas.conf /etc/apache2/sites-available/muzikinis-zaidimas.getlumos.com.conf
-sudo a2ensite muzikinis-zaidimas.getlumos.com
+sudo cp /opt/hitu-kova-src/hitu-kova/deploy/apache-muzikinis-zaidimas.conf /etc/apache2/sites-available/muzikinis-zaidimas.getlumous.com.conf
+sudo a2ensite muzikinis-zaidimas.getlumous.com
 sudo apache2ctl configtest
 sudo systemctl reload apache2
 sudo apt install -y python3-certbot-apache      # if certbot has no Apache plugin yet
-sudo certbot --apache -d muzikinis-zaidimas.getlumos.com
+sudo certbot --apache -d muzikinis-zaidimas.getlumous.com
 ```
 
 - `a2enmod` switches on five Apache modules:
@@ -462,7 +462,7 @@ curl -sI http://127.0.0.1:8081/ | head -n 1
 Then add the name to your proxy:
 
 - **Nginx Proxy Manager** (web UI):
-  - Add a *Proxy Host*. Domain: `muzikinis-zaidimas.getlumos.com`. Forward: hostname `muzikinis-zaidimas`, port `80`.
+  - Add a *Proxy Host*. Domain: `muzikinis-zaidimas.getlumous.com`. Forward: hostname `muzikinis-zaidimas`, port `80`.
   - On the SSL tab, request a Let's Encrypt certificate.
 - **Other proxies**: forward the name to `http://muzikinis-zaidimas:80`.
 
@@ -505,7 +505,7 @@ Whatever serves the site, the game needs only five things:
 For Caddy (not tested by me), add this to the Caddyfile and run `sudo systemctl reload caddy`. Caddy gets the HTTPS certificate by itself.
 
 ```
-muzikinis-zaidimas.getlumos.com {
+muzikinis-zaidimas.getlumous.com {
 	root * /var/www/muzikinis-zaidimas
 	@api path /api/*
 	reverse_proxy @api 127.0.0.1:8787
@@ -617,7 +617,7 @@ sudo apt install -y nginx
 
 ### D4. Open ports 80 and 443
 
-On the kainuseklys server these ports are already open if kainuseklys works over http and https. Check from your computer: `curl -sI http://kainuseklys.getlumos.com | head -n 1`.
+On the kainuseklys server these ports are already open if kainuseklys works over http and https. Check from your computer: `curl -sI http://kainuseklys.getlumous.com | head -n 1`.
 
 A fresh Oracle VM blocks web traffic **twice**, and both layers must be opened:
 
@@ -677,7 +677,7 @@ If the public IP ever changes (for example when the VM is deleted and created ag
 | The game says YouTube refused with error 153 | YouTube got no Referer | Something strips it: a privacy extension, or another proxy/CDN layer setting `Referrer-Policy: no-referrer`. `curl -sI` must show our header. |
 | Ads before a song | The video's owner shows ads; you can't switch that off in an embed | The game shows the player with "wait or skip"; the clip starts after the ad. YouTube Premium accounts see no ads. |
 | A song never plays | The video was deleted or its owner forbids embedding (YouTube errors 100/101/150) | The game tries the song's next video, then swaps in another song, and remembers the dead video. Fix it as below. |
-| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumos.com/api/ping` must print `{"ok": true, "max": 4}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
+| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping` must print `{"ok": true, "max": 4}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
 | Phones join, but answers and scores show up late or in bursts | Something between the browser and the rooms server holds the live stream in a buffer | `proxy_buffering off` missing in `location /api/`. Or a CDN in front (Cloudflare's orange cloud): try the record as DNS only. |
 | All phones dropped out at once and the big screen shows a new code | The rooms server restarted (an update with a new `rooms.py`, or a crash). Rooms live in memory | Join again with the new code. `journalctl -u hitu-kova-rooms --since '1 hour ago'` shows why it restarted. |
 | A phone says the room is full (`kambarys pilnas`) | At most 4 phones per room | By design: `MAX_PLAYERS` in `server/rooms.py`. |
@@ -718,8 +718,8 @@ The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log` for
 |---|---|
 | Files visitors get | `/var/www/muzikinis-zaidimas` |
 | Git copy (only `hitu-kova/`) | `/opt/hitu-kova-src` |
-| Nginx site config | `/etc/nginx/sites-available/muzikinis-zaidimas.getlumos.com` (+ link in `sites-enabled/`) |
-| Certificate | `/etc/letsencrypt/live/muzikinis-zaidimas.getlumos.com/` |
+| Nginx site config | `/etc/nginx/sites-available/muzikinis-zaidimas.getlumous.com` (+ link in `sites-enabled/`) |
+| Certificate | `/etc/letsencrypt/live/muzikinis-zaidimas.getlumous.com/` |
 | Logs | `/var/log/nginx/access.log`, `/var/log/nginx/error.log` |
 | Rooms server service | `/etc/systemd/system/hitu-kova-rooms.service` (fingerprint of the running `rooms.py`: `/var/lib/hitu-kova/rooms.sha256`) |
 | Rooms server log | `journalctl -u hitu-kova-rooms` (kept by systemd's journal, not in a file of its own) |
@@ -727,9 +727,9 @@ The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log` for
 Removing the site completely:
 
 ```bash
-sudo rm /etc/nginx/sites-enabled/muzikinis-zaidimas.getlumos.com
+sudo rm /etc/nginx/sites-enabled/muzikinis-zaidimas.getlumous.com
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot delete --cert-name muzikinis-zaidimas.getlumos.com
+sudo certbot delete --cert-name muzikinis-zaidimas.getlumous.com
 sudo systemctl disable --now hitu-kova-rooms
 sudo rm /etc/systemd/system/hitu-kova-rooms.service && sudo systemctl daemon-reload
 sudo rm -rf /var/www/muzikinis-zaidimas /opt/hitu-kova-src /var/lib/hitu-kova

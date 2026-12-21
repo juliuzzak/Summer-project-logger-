@@ -23,13 +23,31 @@ WEB="${WEB:-/var/www/muzikinis-zaidimas}"   # the folder Nginx serves (its "root
 need() {
   command -v "$1" >/dev/null 2>&1 || { echo "Missing program '$1'. Install it with: sudo apt install -y $2   (Oracle Linux: sudo dnf install -y $2)" >&2; exit 1; }
 }
-# "Kova telefonais" needs the small rooms server (server/rooms.py) running as a systemd service.
+# "Kova telefonais" needs the small rooms server (server/rooms.py): a systemd service,
+# or the Docker container "muzikinis-rooms" when the websites run in Docker (deploy/README.md, Appendix B).
 rooms() {
+  local unit=/etc/systemd/system/hitu-kova-rooms.service new sum state=/var/lib/hitu-kova
+  sum="$(sha256sum "$SRC/hitu-kova/server/rooms.py" | cut -d' ' -f1)"
+  mkdir -p "$state"
+  if command -v docker >/dev/null 2>&1 && docker inspect muzikinis-rooms >/dev/null 2>&1; then
+    # Docker setup: the copy on the host is not needed, so it is switched off (if it was ever installed).
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-enabled --quiet hitu-kova-rooms.service 2>/dev/null; then
+      systemctl disable --now --quiet hitu-kova-rooms.service
+      echo "    The rooms server runs in Docker, so its copy on the host was switched off."
+    fi
+    # The container reads rooms.py from $SRC, but a running program keeps its old code: restart it when the file changed.
+    if [ "$sum" != "$(cat "$state/rooms.sha256" 2>/dev/null)" ]; then
+      echo "==> (Re)starting the rooms server container"
+      docker restart muzikinis-rooms >/dev/null
+      echo "$sum" > "$state/rooms.sha256"
+    fi
+    echo "    Rooms server runs in Docker (container muzikinis-rooms)."
+    return
+  fi
   if ! command -v systemctl >/dev/null 2>&1 || [ ! -d /run/systemd/system ]; then
     echo "    No systemd here: start the rooms server yourself (deploy/README.md). The rest of the game works without it."
     return
   fi
-  local unit=/etc/systemd/system/hitu-kova-rooms.service new sum state=/var/lib/hitu-kova
   # the service file with this install's source folder filled in
   new="$(sed "s#/opt/hitu-kova-src#$SRC#g" "$SRC/hitu-kova/deploy/hitu-kova-rooms.service")"
   if [ ! -f "$unit" ] || [ "$new" != "$(cat "$unit")" ]; then
@@ -39,8 +57,6 @@ rooms() {
   fi
   systemctl enable --quiet hitu-kova-rooms.service   # start at every boot
   # Restart only when the server program changed: a restart ends the games being played.
-  sum="$(sha256sum "$SRC/hitu-kova/server/rooms.py" | cut -d' ' -f1)"
-  mkdir -p "$state"
   if [ "$sum" != "$(cat "$state/rooms.sha256" 2>/dev/null)" ] || ! systemctl is-active --quiet hitu-kova-rooms.service; then
     echo "==> (Re)starting the rooms server"
     systemctl restart hitu-kova-rooms.service
@@ -94,7 +110,7 @@ main() {
   rooms
 
   echo "==> Done. Version $VER is live in $WEB"
-  echo "    Check: curl -sI http://localhost/ -H 'Host: muzikinis-zaidimas.getlumos.com' | head -n 1"
+  echo "    Check: curl -sI http://localhost/ -H 'Host: muzikinis-zaidimas.getlumous.com' | head -n 1"
 }
 
 # Bash reads a script piece by piece while it runs, and an update replaces this very file
