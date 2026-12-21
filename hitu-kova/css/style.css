@@ -639,3 +639,15 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 @media (prefers-reduced-motion: reduce) { .hero-art .disc { animation: none; } }
 .m-y-quick .ico { background: #1BA39C; color: #fff; } .m-y-duel .ico { background: #C1272D; color: #fff; }
 .m-a-short .ico { background: #FDB913; color: #102A1E; } .m-a-layers .ico { background: #6E3FC4; color: #fff; } .m-a-quick .ico { background: #1BA39C; color: #fff; }
+/* Nustatymų jungikliai */
+.sws { display: grid; gap: .5rem; margin: .4rem 0 1.1rem; }
+.sw { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 3.6rem; padding: .7rem .9rem; text-align: left; border-radius: 16px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.sw span { display: grid; gap: .1rem; }
+.sw b { font: 700 1rem var(--disp); }
+.sw small { color: var(--mute); font-size: .88rem; }
+.sw i { flex: none; margin-left: auto; width: 3.1rem; height: 1.8rem; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; }
+.sw i::after { content: ''; position: absolute; top: .2rem; left: .2rem; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+.sw[aria-checked="true"] i { background: var(--pri); }
+.sw[aria-checked="true"] i::after { transform: translateX(1.3rem); background: var(--pri-ink); }
+.sw:focus-visible { outline: 3px solid var(--pri); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .sw i, .sw i::after { transition: none; } }

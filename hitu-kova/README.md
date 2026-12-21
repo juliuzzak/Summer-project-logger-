@@ -18,6 +18,7 @@ Where it runs:
 
 - **One theme everywhere:** the dark green stage with the spinning vinyl, yellow and red as accents. The phone's or claude.ai's light/dark setting doesn't change it, so the game looks the same on a phone, a laptop and a TV.
 - **The home screen is a game menu:** a title, the vinyl, the daily song, then one tile per game (icon, name, 2–4 words) and four small links (join a room, songs, records, rules). About 60 words instead of 225.
+- **Rarely changed things sit behind the gear** (**Nustatymai**, top right): bigger text and the genre packs, which are off by default. The sound button stays in the header.
 - **Rules come when asked:** every game has three short steps (`HK.HOW` in `js/app.js`), shown by the **?** button on its setup screen and in **Kaip žaisti**, where each game opens on a tap. About 80 words instead of 820. Details stay where they are needed, e.g. the timeline's tokens explain themselves when tapped.
 
 ## Game modes
@@ -41,7 +42,7 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **1062 songs**. The packs and how many songs each one has:
+The database has **1088 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
@@ -50,9 +51,9 @@ The database has **1062 songs**. The packs and how many songs each one has:
 | **Lietuviški hitai** | 1023 | songs that were not at Eurovision |
 | **Iki 2000** | 157 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
 | **Po 2000** | 851 | 2000–2026 |
-| **Kalėdinės** | 12 | Christmas songs, played only when this pack is chosen |
+| **Kalėdinės** | 38 | Christmas and winter-holiday songs, played only when this pack is chosen |
 
-Below them, in a second row called **Žanrai**, are the genre packs:
+The genre packs are switched off by default, to keep the setup short. The gear button at the top (**Nustatymai**) has a **Žanrai** switch; with it on, a second row called **Žanrai** appears below the packs:
 
 | Genre pack | Songs | What is inside |
 |---|---|---|
@@ -110,7 +111,7 @@ Packs from both rows can be combined, and they add up. For example, **Iki 2000**
 
 - **Phone / tablet:** tap. Inputs are at least 16 px so iOS does not zoom.
 - **Computer:** mouse, or keyboard: trivia answers `1`–`4` or `A`–`D`; duel player 1 `1`–`4` / `Q W E R`, player 2 `7 8 9 0` / `U I O P`; party `→`/`Enter` = guessed, `←` = skip; `Space`/`P` plays the clip in audio modes; `Esc` = back / quit.
-- **TV (browser on a smart TV, or a laptop on HDMI):** arrow keys of the remote move focus between buttons (spatial navigation), `OK`/`Enter` presses. The **Didinti** button in the header makes all text bigger for sofa distance. **Visas ekranas** = full screen.
+- **TV (browser on a smart TV, or a laptop on HDMI):** arrow keys of the remote move focus between buttons (spatial navigation), `OK`/`Enter` presses. The gear button in the header (**Nustatymai**) has **Didesnis tekstas**, which makes all text bigger for sofa distance. **Visas ekranas** = full screen.
   On the own website any TV browser works without logging in. The claude.ai version needs the TV's browser to be logged in to claude.ai. Often easier: a laptop on HDMI or a Chrome tab cast to the TV, with the laptop's arrow keys as the remote.
 - **Kova telefonais:** the big screen is the "host" (TV, laptop or tablet), and each player's phone is their buzzer. The host can remove a player, change settings and start a new game in the same room; the phones follow.
 - **Install like an app:** on the website, "Add to Home Screen" (iPhone: Share menu; Android Chrome: ⋮ menu) opens the game full-screen with its own icon.
@@ -148,7 +149,7 @@ YouTube's rules expect embedded players to be visible. Playing them hidden is fi
 
 - **Near the chorus, not at the start.** Songless plays world hits from clean audio files, so even the first drum hit can give a song away. Here the sound comes from YouTube videos, which often open with silence, talking or a logo, and many Lithuanian songs are less famous than world hits. Half a second of an intro is rarely enough; half a second of a chorus often is. There is no data on where each chorus starts, so the game guesses: 30 % into the first video, at least 0:30 and at most 1:30 (`yh`). In a typical 3-minute pop song the first chorus comes a quarter to a third of the way in. The snippet always starts at the same place, and only its length grows, as in Songless.
 - **0.5 s, not 0.1 s.** Songless cuts its own audio files to the millisecond. The game cannot touch YouTube's sound: it can only tell the hidden player "play" and "pause", and it checks every 50 ms whether the time is up. A 0.1 s clip would come out anywhere between 0.1 and 0.25 s, but a 0.5 s clip stays close to half a second (0.52 s with the fake player in the tests; the real player adds a little delay). The ladder doubles like Songless and ends at 15 s like the LessGames version.
-- **Only hits.** A song counts as a hit if its most-watched video has at least 1 million views (`pv`), or it is marked as known to everyone (`d:1`), or as well known (`d:2`) with at least 300,000 views, because older hits have fewer YouTube views than new ones. That is 347 of the 1062 songs (Eurovizija 10, Iki 2000 46, Po 2000 297). The pack buttons in its setup count only hits. If the chosen packs have fewer hits than the game needs (Kalėdinės has 2), the most-watched other songs from those packs fill the gap, and the setup screen says so.
+- **Only hits.** A song counts as a hit if its most-watched video has at least 1 million views (`pv`), or it is marked as known to everyone (`d:1`), or as well known (`d:2`) with at least 300,000 views, because older hits have fewer YouTube views than new ones. That is 359 of the 1088 songs (Eurovizija 10, Iki 2000 46, Po 2000 297, Kalėdinės 14). The pack buttons in its setup count only hits. If the chosen packs have fewer hits than the game needs, the most-watched other songs from those packs fill the gap, and the setup screen says so.
 - **A bad start can be fixed.** If a snippet starts at a bad place, find the song in **Dainų sąrašas**, press **Kitas įrašas** and paste its YouTube link with the time (`…&t=62s`). That device then uses this start for the song. To fix it for everyone, write the second into `ys` in `js/data.js`.
 
 ## Muzikinis žaidimas cards
@@ -200,7 +201,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 1062 songs: 61 with their own facts, 75 with an emoji rebus, 12 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 1088 songs: 61 with their own facts, 75 with an emoji rebus, 38 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips (where they start; which songs are hits for Dainos gabalėlis), ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -413,7 +414,7 @@ After **Dainos gabalėlis** replaced Viktorina on the home screen (20 December 2
 
 ## Ideas for later
 
-- **Exact chorus starts** (`ys`) for the 347 hits, wherever the 30 % guess lands in a verse or an intro. A listening pass over the hits would be enough.
+- **Exact chorus starts** (`ys`) for the 359 hits, wherever the 30 % guess lands in a verse or an intro. A listening pass over the hits would be enough.
 - **A daily Dainos gabalėlis**: the same snippet for everyone each day, with a shareable result, like Songless and Dienos daina.
 
 - **Emoji and facts for the 710 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
@@ -421,7 +422,7 @@ After **Dainos gabalėlis** replaced Viktorina on the home screen (20 December 2
 - **Recordings for the 54 Muzikinis žaidimas cards** that are not in the game yet (see "Muzikinis žaidimas cards").
 - **The rest of the artist list.** 132 artists from the list are still not in the game (8 of them from the part already listened to). Some are only spelled differently in the list, so each name needs a check against the game first. The YouTube Data API key is now set up (a network secret of the cloud environment: the proxy adds it to requests to youtube.googleapis.com, so it is never in the code), and it can find them through their channels: `channels.list?forHandle=@…` (1 unit) → the uploads playlist → `playlistItems.list`, sorted by `statistics.viewCount`. A `search.list` costs 100 units of the 10,000 a day, so a channel lookup is the cheap way.
 - **Checking the new YouTube IDs** before a party without the key: play each song once in **Dainų sąrašas**.
-- **More Christmas songs** (Kalėdinės has 12). There are also more songs by artists who are in the game already, and 90s pop.
+- **Exact years for the 8 Christmas songs without one** (Krenta sniegas, Palinkėk man gerų Kalėdų, Laukiu Kalėdų and others): their videos were uploaded years after the songs came out. There are also more songs by artists who are in the game already, and 90s pop.
 - "Finish the lyric" round in the YouTube modes: the song stops, players pick the next line (needs short self-written paraphrases, not real lyrics, because lyrics are copyrighted).
 - Shared leaderboard between friends, kept on the server.
 
@@ -441,5 +442,7 @@ After **Dainos gabalėlis** replaced Viktorina on the home screen (20 December 2
 **How Songless works** (for Dainos gabalėlis, December 2026): [aqviz.com](https://aqviz.com/songless-game/) (which Songless site is which; the LessGames lanes and the 0.13 → 0.53 → 2 → 8 → 15 s ladder), [DEV Community](https://dev.to/songlessanswers/songless-hints-without-spoilers-how-the-daily-music-puzzle-actually-works-1jc8), [heardlegame.github.io](https://heardlegame.github.io/songless) and [dailydles.com](https://dailydles.com/games/songless) (clips from the start of the song), [songless.info](https://songless.info/) (a variant that takes the clip from anywhere in the song). [lessgames.com/songless](https://lessgames.com/songless) itself could not be opened from the build machine.
 
 **Views** (`pv`) and video lengths (for `yh`) come from the YouTube Data API answers saved when every video was checked (20 December 2026).
+
+**Christmas songs** (21 December 2026). 26 were added to the 12 already there. Candidates came from Lithuanian Christmas-song lists named in web search results (music.lt, tv3.lt and 15min.lt TOP 10 lists, the LRT OPUS Christmas playlist) and from 17 YouTube Data API searches (12 for named songs, 5 general ones such as "lietuviška kalėdinė daina"), about 1,700 quota units. Every chosen video may be embedded and plays in Lithuania. Left out: children's-channel songs (except Tele Bim-Bam's "Kalėdos"), karaoke and lyric copies where an official upload exists, covers (the TV3 stars' 2014 "Palinkėk man gerų Kalėdų", the 2017 charity "Kalėdų naktį tylią"), translated carols such as "Tyli naktis", and new uploads by unknown channels. Years: exact when an official channel premiered the song, a "Topic" upload gives "Released on" (Kardiofonas 1986, Agnė Petravičienė 2007) or the artist's own description says so ("Kalėdų naktį tylią" was recorded in 1990 by Tomas Augulis and other stars). "Velnias, man patinka Kalėdos" gets 1998 as approximate (lists say it was written then); 6 songs whose videos came years later have no year.
 
 **The song facts.** LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava, G&G Sindikatas), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.

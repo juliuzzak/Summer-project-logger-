@@ -82,7 +82,7 @@ window.HK = window.HK || {};
       try { window.localStorage.setItem('hk.' + k, JSON.stringify(v)); } catch (e) { /* tik atmintyje */ }
     }
   };
-  HK.settings = HK.store.get('settings', {sfx: true, big: false});
+  HK.settings = HK.store.get('settings', {sfx: true, big: false, genres: false});
 
   /* ---------- Dainos ---------- */
   HK.byId = {};

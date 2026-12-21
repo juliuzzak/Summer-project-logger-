@@ -59,7 +59,7 @@ window.HK = window.HK || {};
     party: ['Vienas mato dainą ir ją niūniuoja, aiškina arba rodo.', 'Kiti spėja, kol eina laikas.', 'Pirmoji surinkusi tikslą komanda laimi.'],
     music: ['Įkelk savo MP3 – jie lieka tik šioje naršyklėje.', 'Rink režimą: klipas, sluoksniai ar greitas raundas.', 'Atspėk iš kuo trumpesnio gabalo.'],
     packs: ['Nustatymuose pasirink, iš kokių dainų žaisti.', 'Galima pažymėti kelis paketus – dainos sudedamos.', 'Pirmiausia skamba tos, kurių seniausiai negirdėjai.'],
-    tv: ['Rodyklės – judėti, OK – spausti, Atgal – išeiti.', 'A+ viršuje padidina tekstą.', 'Kovoje telefonais televizorius – ekranas, telefonai – pultai.']
+    tv: ['Rodyklės – judėti, OK – spausti, Atgal – išeiti.', 'Krumpliaratis viršuje – didesnis tekstas.', 'Kovoje telefonais televizorius – ekranas, telefonai – pultai.']
   };
   HK.HOW['a-short'] = HK.HOW['y-short']; HK.HOW['a-quick'] = HK.HOW['y-quick'];
   HK.HOW['a-layers'] = ['Pirma girdi tik bosą ir ritmą.', 'Po kiekvieno spėjimo prisideda vis daugiau muzikos.', 'Kuo anksčiau atspėji, tuo daugiau taškų.'];
@@ -201,6 +201,8 @@ window.HK = window.HK || {};
     /* Dainų paketai: „Visos dainos“ arba vienas ar keli paketai (jų dainos sudedamos kartu) */
     if (!Array.isArray(cfg.packs)) cfg.packs = [];
     cfg.packs = HK.packKeys(cfg.packs);
+    // žanrai – tik įjungus nustatymuose (krumpliaratis viršuje); kitaip seni pasirinkimai nebegalioja
+    if (!HK.settings.genres) cfg.packs = cfg.packs.filter(function (k) { return HK.packOf(k).grp !== 'zanras'; });
     delete cfg.diff; // senų nustatymų sunkumo lygis nebenaudojamas
     // senų nustatymų likučiai (pvz. dvikova nebeturi laiko, Laiko juosta – ėjimų) išmetami, o nauji gauna numatytąsias reikšmes
     ['rounds', 'time', 'target', 'hide', 'src', 'types'].forEach(function (k) { if (!M.opts || M.opts.indexOf(k) < 0) delete cfg[k]; });
@@ -214,6 +216,7 @@ window.HK = window.HK || {};
       return list.length;
     }
     function packsBlock(songsSrc) {
+      if (!HK.settings.genres) cfg.packs = cfg.packs.filter(function (k) { return HK.packOf(k).grp !== 'zanras'; }); // žanrai išjungti nustatymuose
       var ks = cfg.packs, n = playable(ks, songsSrc);
       var hits = mode === 'y-short', nAll = hits ? playable(ks, songsSrc, true) : n; // „Dainos gabalėlis“ skaičiuoja hitus
       var chip = function (k, name, on, count) {
@@ -227,7 +230,7 @@ window.HK = window.HK || {};
           return c >= min || on ? chip(P.k, P.name, on, c) : ''; // paketas be tinkamų dainų šiam žaidimui (pvz. kalėdinės užuominų žaidime) nerodomas
         }).join('');
       };
-      var genres = chips('zanras');
+      var genres = HK.settings.genres ? chips('zanras') : '';
       return '<div class="field"><p class="f-lab">Dainų paketai</p><div class="seg multi packs">' +
         chip('', 'Visos dainos', !ks.length, null) + chips('') + '</div>' +
         (genres ? '<p class="f-lab f-sub">Žanrai</p><div class="seg multi packs">' + genres + '</div>' : '') +
@@ -536,25 +539,53 @@ window.HK = window.HK || {};
   var HDR = {
     on: SVG + '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
     off: SVG + '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
-    big: SVG + '<path d="M3 18l4.5-12L12 18M4.6 14h5.8"/><path d="M18 8v8M14 12h8"/></svg>',
+    set: SVG + '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.9 1.9M17.5 17.5l1.9 1.9M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.9-1.9M17.5 6.5l1.9-1.9"/><circle cx="12" cy="12" r="6.6"/></svg>',
     fs: SVG + '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>'
   };
   function applySettings() {
     document.documentElement.classList.toggle('big', !!HK.settings.big);
     var s = HK.$('#btn-sfx');
     if (s) { s.setAttribute('aria-pressed', HK.settings.sfx ? 'true' : 'false'); s.innerHTML = (HK.settings.sfx ? HDR.on : HDR.off) + '<span class="lg">Garsas</span>'; }
-    var b = HK.$('#btn-big');
-    if (b) { b.setAttribute('aria-pressed', HK.settings.big ? 'true' : 'false'); b.innerHTML = HDR.big + '<span class="lg">Didinti</span>'; }
+    var b = HK.$('#btn-set');
+    if (b && !b.innerHTML) b.innerHTML = HDR.set + '<span class="lg">Nustatymai</span>';
     var f = HK.$('#btn-fs');
     if (f && !f.innerHTML) f.innerHTML = HDR.fs + '<span class="lg">Visas ekranas</span>';
   }
+  /* Nustatymai: retai keičiami dalykai – vienoje vietoje, o ne ant kiekvieno ekrano */
+  var SETS = [
+    ['big', 'Didesnis tekstas', 'Kai žiūri iš toli, pvz. per televizorių'],
+    ['genres', 'Žanrai', 'Pop, rokas, hiphopas… prie dainų paketų']
+  ];
+  function settingsModal() {
+    function rows() {
+      return SETS.map(function (x) {
+        var on = !!HK.settings[x[0]];
+        return '<button type="button" class="sw" role="switch" aria-checked="' + on + '" data-set="' + x[0] + '"><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span><i></i></button>';
+      }).join('');
+    }
+    HK.modal('<h2>Nustatymai</h2><div class="sws">' + rows() + '</div><div class="row"><button class="btn pri" data-close autofocus>Gerai</button></div>', function () {
+      if (HK.$('#view .setup')) HK.rerender(); // nustatymų ekrane žanrų eilutė atsiranda (ar dingsta) iš karto
+    });
+    var box = HK.$('#modal-root .sws');
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-set]');
+      if (!b) return;
+      var k = b.getAttribute('data-set');
+      HK.settings[k] = !HK.settings[k];
+      HK.store.set('settings', HK.settings);
+      b.setAttribute('aria-checked', HK.settings[k] ? 'true' : 'false');
+      applySettings();
+      HK.sfx('tap');
+    });
+  }
+  HK.settingsModal = settingsModal;
   function bindHeader() {
     HK.$('#brand').addEventListener('click', function () {
       var c = HK.current();
       if (c && c.back && /game/.test(HK.view().innerHTML.slice(0, 40))) c.back(); else HK.go('home');
     });
     HK.$('#btn-sfx').addEventListener('click', function () { HK.settings.sfx = !HK.settings.sfx; HK.store.set('settings', HK.settings); applySettings(); HK.sfx('tap'); });
-    HK.$('#btn-big').addEventListener('click', function () { HK.settings.big = !HK.settings.big; HK.store.set('settings', HK.settings); applySettings(); });
+    HK.$('#btn-set').addEventListener('click', function () { settingsModal(); });
     var fs = HK.$('#btn-fs');
     var canFs = document.fullscreenEnabled || document.webkitFullscreenEnabled;
     if (!canFs) fs.hidden = true;
