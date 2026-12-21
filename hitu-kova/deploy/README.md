@@ -464,6 +464,22 @@ Then add the name to your proxy:
 - **Nginx Proxy Manager** (web UI):
   - Add a *Proxy Host*. Domain: `muzikinis-zaidimas.getlumous.com`. Forward: hostname `muzikinis-zaidimas`, port `80`.
   - On the SSL tab, request a Let's Encrypt certificate.
+- **Caddy** (the kainuseklys server: Caddy runs from Docker Compose in `~/kainos`, with its config mounted from `~/kainos/deploy/Caddyfile`). Start the game container on Caddy's network right away by adding `--network kainos_default \` to the `docker run` above. Then:
+
+  ```bash
+  sudo cp ~/kainos/deploy/Caddyfile ~/kainos/deploy/Caddyfile.bak
+  printf '\nmuzikinis-zaidimas.getlumous.com {\n\treverse_proxy muzikinis-zaidimas:80\n}\n' | sudo tee -a ~/kainos/deploy/Caddyfile >/dev/null
+  sudo docker exec caddy tail -n 4 /etc/caddy/Caddyfile
+  sudo docker exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+  sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+  ```
+
+  - `cp … .bak` keeps a copy. To undo everything: copy it back, then run the reload line again.
+  - `printf` writes the new site block. `\n` is a line break and `\t` a tab. `sudo tee -a` *appends* it to the end of the file as root.
+  - **Why append, and why check:** Docker mounted that one file into the container. Appending changes the same file, so Caddy sees it at once. `sed -i` and some editors (vim, for example) save a *new* file under the old name instead. A one-file mount keeps showing the old file then (tested), until `sudo docker restart caddy`. The `tail` line shows what Caddy really sees.
+  - `caddy validate` checks the config without applying it. `caddy reload` applies it **without stopping** kainuseklys. If the new config were wrong, Caddy would keep the old one.
+  - Caddy then gets the HTTPS certificate for the new name by itself (DNS must already point here). `sudo docker logs caddy 2>&1 | grep -i muzikinis | tail -n 3` should show `certificate obtained successfully`.
+  - Redeploying kainuseklys does not disturb the game, and the other way round. Tested: `docker compose up -d`, `up -d --force-recreate`, and `down` followed by `up -d`. `down` prints `Resource is still in use` for the network, because the game container is still attached to it; that is harmless.
 - **Other proxies**: forward the name to `http://muzikinis-zaidimas:80`.
 
 A proxy container reaches ours by its name only when both are on the same Docker network:
@@ -489,9 +505,11 @@ curl -s http://127.0.0.1:8081/api/ping; echo
 - `-v …/server:/srv:ro` shows the **folder**, not the single file. When deploy.sh updates `rooms.py`, git writes a brand-new file, and a single-file mount would keep showing the old one.
 - `python3 -I` is Python's isolated mode: it ignores Python settings from the environment and the user's folders.
 - `curl` should print `{"ok": true, "max": 4}`.
-- After an update that changed `rooms.py`: `sudo docker restart muzikinis-rooms`. After `docker restart muzikinis-zaidimas`, restart `muzikinis-rooms` too: it is attached to that container's network, which a restart recreates.
-- deploy.sh still starts the systemd copy on the host as well. In this setup nothing uses it, and it is harmless (about 21 MB, reachable only from the server itself).
-- This rooms container was **not tested**: Docker was not running on my build machine this time.
+- **Updates stay one command.** When this container exists, deploy.sh restarts it whenever `rooms.py` changed, and switches off the unused copy of the rooms service on the host.
+  - On the first install deploy.sh starts that host copy, because the container does not exist yet. Run deploy.sh once more after creating the containers, or switch the copy off yourself: `sudo systemctl disable --now hitu-kova-rooms`.
+- After `docker restart muzikinis-zaidimas`, restart `muzikinis-rooms` too: it is attached to that container's network, which a restart recreates. A reboot is different: Docker brings both back in the right order (tested).
+- Memory, measured: the game container about 5 MB, the rooms container about 15 MB.
+- **Tested** in December 2026 behind Caddy 2.8.4 in Docker, set up like the kainuseklys server: a whole game with a big screen and 4 phones, Laiko juosta over 2 phones, a Docker restart, and deploy.sh updates.
 
 ## Appendix C: Caddy or any other web server
 
@@ -754,7 +772,8 @@ sudo rm -rf /var/www/muzikinis-zaidimas /opt/hitu-kova-src /var/lib/hitu-kova
 | | Kova telefonais behind this Nginx config and behind the Apache one: a whole game with a big screen and 4 phones through `/api/`, with live updates, speed scoring, a phone reloading mid-game and a full room. |
 | | deploy.sh leaves the program out of the website: `/server/rooms.py` and `/deploy/deploy.sh` give 404. |
 | | The service file: `systemd-analyze verify` (no errors) and `systemd-analyze security` (3.0 OK), with systemd 255 as on Ubuntu 24.04. |
-| **Not tested** | Real DNS and certbot (they need your domain). |
+| | Docker + Caddy 2.8.4, set up like the kainuseklys server (a Docker Compose project; the Caddyfile mounted as one file; the game and rooms containers on its network): the site added by appending to the Caddyfile, `caddy validate` and `caddy reload` without downtime, HTTPS (with Caddy's local test certificates), the HTTP → HTTPS redirect, headers and compression through Caddy. Kova telefonais with 4 phones and Laiko juosta over 2 phones through Caddy, with live updates. A Docker restart (like a reboot) brought all four containers back. Redeploying the other site (`compose up -d`, `--force-recreate`, `down` + `up`) did not disturb the game. deploy.sh downloaded from GitHub: the first install, then updates (the rooms container restarted only when `rooms.py` changed). |
+| **Not tested** | Real DNS and certbot (they need your domain). Caddy's real Let's Encrypt certificate (same reason). |
 | | The rooms service really running under systemd. My build machine has no running systemd, so there deploy.sh printed "No systemd here". On your server it prints whether the service runs, and step 4b shows how to check. |
 | | The Oracle Linux commands, Caddy, and the Docker rooms container. |
 | | **Real YouTube playback.** YouTube is not reachable from the machine I built this on. The player was tested against a fake YouTube API that behaves like the real one: playing, buffering, errors, ads, the iPhone tap. The first real check happens on your server, in step 6. |
