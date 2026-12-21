@@ -42,7 +42,7 @@ Where it runs:
 
 In the settings of every mode you choose **which songs** to play with. Packs can be combined: choosing two gives the songs of both.
 
-The database has **1088 songs**. The packs and how many songs each one has:
+The database has **1099 songs**. The packs and how many songs each one has:
 
 | Pack | Songs | What is inside |
 |---|---|---|
@@ -51,7 +51,7 @@ The database has **1088 songs**. The packs and how many songs each one has:
 | **Lietuviški hitai** | 1023 | songs that were not at Eurovision |
 | **Iki 2000** | 157 | classics and the 90s (and any song known only to be from before 2000, `XX a.`) |
 | **Po 2000** | 851 | 2000–2026 |
-| **Kalėdinės** | 38 | Christmas and winter-holiday songs, played only when this pack is chosen |
+| **Kalėdinės** | 49 | Christmas and winter-holiday songs (11 of them M1 radio's yearly Christmas songs), played only when this pack is chosen |
 
 The genre packs are switched off by default, to keep the setup short. The gear button at the top (**Nustatymai**) has a **Žanrai** switch; with it on, a second row called **Žanrai** appears below the packs:
 
@@ -149,7 +149,7 @@ YouTube's rules expect embedded players to be visible. Playing them hidden is fi
 
 - **Near the chorus, not at the start.** Songless plays world hits from clean audio files, so even the first drum hit can give a song away. Here the sound comes from YouTube videos, which often open with silence, talking or a logo, and many Lithuanian songs are less famous than world hits. Half a second of an intro is rarely enough; half a second of a chorus often is. There is no data on where each chorus starts, so the game guesses: 30 % into the first video, at least 0:30 and at most 1:30 (`yh`). In a typical 3-minute pop song the first chorus comes a quarter to a third of the way in. The snippet always starts at the same place, and only its length grows, as in Songless.
 - **0.5 s, not 0.1 s.** Songless cuts its own audio files to the millisecond. The game cannot touch YouTube's sound: it can only tell the hidden player "play" and "pause", and it checks every 50 ms whether the time is up. A 0.1 s clip would come out anywhere between 0.1 and 0.25 s, but a 0.5 s clip stays close to half a second (0.52 s with the fake player in the tests; the real player adds a little delay). The ladder doubles like Songless and ends at 15 s like the LessGames version.
-- **Only hits.** A song counts as a hit if its most-watched video has at least 1 million views (`pv`), or it is marked as known to everyone (`d:1`), or as well known (`d:2`) with at least 300,000 views, because older hits have fewer YouTube views than new ones. That is 359 of the 1088 songs (Eurovizija 10, Iki 2000 46, Po 2000 297, Kalėdinės 14). The pack buttons in its setup count only hits. If the chosen packs have fewer hits than the game needs, the most-watched other songs from those packs fill the gap, and the setup screen says so.
+- **Only hits.** A song counts as a hit if its most-watched video has at least 1 million views (`pv`), or it is marked as known to everyone (`d:1`), or as well known (`d:2`) with at least 300,000 views, because older hits have fewer YouTube views than new ones. That is 361 of the 1099 songs (Eurovizija 10, Iki 2000 46, Po 2000 297, Kalėdinės 16). The pack buttons in its setup count only hits. If the chosen packs have fewer hits than the game needs, the most-watched other songs from those packs fill the gap, and the setup screen says so.
 - **A bad start can be fixed.** If a snippet starts at a bad place, find the song in **Dainų sąrašas**, press **Kitas įrašas** and paste its YouTube link with the time (`…&t=62s`). That device then uses this start for the song. To fix it for everyone, write the second into `ys` in `js/data.js`.
 
 ## Muzikinis žaidimas cards
@@ -201,7 +201,7 @@ hitu-kova/
   manifest.webmanifest  "Add to Home Screen" info (name, colours, icons)
   img/              app icons (SVG + PNG 180/192/512)
   css/style.css     all styles: flag colours (yellow/green/red), light + dark theme, phone/desktop/TV sizes, the YouTube player panel, the phone battle
-  js/data.js        song database (HK.SONGS, 1088 songs: 61 with their own facts, 75 with an emoji rebus, 38 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
+  js/data.js        song database (HK.SONGS, 1099 songs: 61 with their own facts, 75 with an emoji rebus, 49 Christmas songs), song packs and genre packs (HK.PACKS), artist facts (HK.AFX), hand-written trivia (HK.TRIVIA)
   js/core.js        helpers: storage, random, Lithuanian plurals, sounds, modal, screen router, arrow-key navigation, players/teams, packs, facts, the "recently seen" memory
   js/yt.js          YouTube player: loading the official API, timed clips (where they start; which songs are hits for Dainos gabalėlis), ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
@@ -414,7 +414,7 @@ After **Dainos gabalėlis** replaced Viktorina on the home screen (20 December 2
 
 ## Ideas for later
 
-- **Exact chorus starts** (`ys`) for the 359 hits, wherever the 30 % guess lands in a verse or an intro. A listening pass over the hits would be enough.
+- **Exact chorus starts** (`ys`) for the 361 hits, wherever the 30 % guess lands in a verse or an intro. A listening pass over the hits would be enough.
 - **A daily Dainos gabalėlis**: the same snippet for everyone each day, with a shareable result, like Songless and Dienos daina.
 
 - **Emoji and facts for the 710 songs without their own facts**, so they can also appear in Atspėk dainą, Dienos daina and the fact questions. Start with the best-known ones.
@@ -444,5 +444,7 @@ After **Dainos gabalėlis** replaced Viktorina on the home screen (20 December 2
 **Views** (`pv`) and video lengths (for `yh`) come from the YouTube Data API answers saved when every video was checked (20 December 2026).
 
 **Christmas songs** (21 December 2026). 26 were added to the 12 already there. Candidates came from Lithuanian Christmas-song lists named in web search results (music.lt, tv3.lt and 15min.lt TOP 10 lists, the LRT OPUS Christmas playlist) and from 17 YouTube Data API searches (12 for named songs, 5 general ones such as "lietuviška kalėdinė daina"), about 1,700 quota units. Every chosen video may be embedded and plays in Lithuania. Left out: children's-channel songs (except Tele Bim-Bam's "Kalėdos"), karaoke and lyric copies where an official upload exists, covers (the TV3 stars' 2014 "Palinkėk man gerų Kalėdų", the 2017 charity "Kalėdų naktį tylią"), translated carols such as "Tyli naktis", and new uploads by unknown channels. Years: exact when an official channel premiered the song, a "Topic" upload gives "Released on" (Kardiofonas 1986, Agnė Petravičienė 2007) or the artist's own description says so ("Kalėdų naktį tylią" was recorded in 1990 by Tomas Augulis and other stars). "Velnias, man patinka Kalėdos" gets 1998 as approximate (lists say it was written then); 6 songs whose videos came years later have no year.
+
+**M1 radio's Christmas songs** (21 December 2026). M1 has released a funny Christmas song almost every year since 2015. All 1,607 videos of the official M1 channel were listed through the YouTube Data API (33 quota units), and the yearly songs were taken from there: "Negers" (2015, with Saulėns), "Įsileisk Kūčinskus į savo namus" (2016), "Ir vėl Kalėdos" (2017), "Kalėdų dvasia" (2018), "Paskutinis besmegenis" (2020), "Kalėdų įtampėlė" (2021), "Geri iki Kalėdų" (2022), "Kalėdos už durų" (2023), "Arčiau (Per Kalėdas)" (2024, with Rokas Yan), "Gruodžio reikalų ministerija" (2025, the song of M1's December project) and "Apklota" (2026, with Gabrielius Vagelis, on his channel). No 2019 song was found on the channel or by search. "Negers" plays M1's own 2020 upload first, then a 2015 copy with more views. Left out: 30-second greetings, and the Čiulpuonėliai New Year songs (2011, 2012).
 
 **The song facts.** LRT (Muzikinis žaidimas; LRT English on Lithuania's Eurovision history; LRT music news on M.A.M.A., Jessica Shy, Justinas Jarutis, Šeškės, Foje, Kitava, G&G Sindikatas), Wikipedia (Lithuania in the Eurovision Song Contest, year by year; Foje, Skamp, Trys milijonai, Hiperbolė, Vytautas Kernagis, Stasys Povilaitis, Jurga Šeduikytė, Jessica Shy, The Roop, The Baltics Are Waking Up), eurovision.tv and eurovision.com, eurovisionworld.com, Eurovoix, Wiwibloggs, mic.lt (Lithuanian Music Information Centre), escxtra.com, 15min.lt (M.A.M.A. 2019/2020), music.lt, popdainos.lt, kworb.net, ytop.lt.

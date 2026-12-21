@@ -1265,7 +1265,19 @@ HK.SONGS = [
   {id:'elegantiskaisni', yt:['Hp4pJE0UkGg'], pv:137, yh:63, t:'Elegantiškai snigo', a:'Sheezzanova', y:null, g:'pop', l:'lt', d:3, p:['kaledos']},
   {id:'baltaziema', yt:['IIwRsV3EycQ','IjikbpJTWg0'], pv:672, yh:51, t:'Balta žiema', a:'Agnė Petravičienė', y:2007, g:'pop', l:'lt', d:3, p:['kaledos']},
   {id:'baltaziemadovi', yt:['MwS367W-ZdE'], pv:130, yh:61, t:'Balta žiema', a:'Dovi Mi', y:2024, g:'pop', l:'lt', d:3, p:['kaledos']},
-  {id:'kaledinedaina', yt:['wNceDtL8Qhs','M_eIgKnaV3g'], pv:120, yh:54, t:'Kalėdinė daina', a:'Popkultūra', y:2026, g:'pop', l:'lt', d:3, p:['kaledos']}
+  {id:'kaledinedaina', yt:['wNceDtL8Qhs','M_eIgKnaV3g'], pv:120, yh:54, t:'Kalėdinė daina', a:'Popkultūra', y:2026, g:'pop', l:'lt', d:3, p:['kaledos']},
+  // M1 radijo kalėdinės dainos (kasmet nuo 2015; 2019 m. dainos nėra)
+  {id:'m1negers', yt:['ttM4DK7m-cE','fIsCU5MbGV0'], pv:505, yh:52, t:'Negers', a:'M1 ir Saulėns', y:2015, g:'pop', l:'lt', d:2, p:['kaledos']},
+  {id:'m1kucinskai', yt:['0Njkp-9k-lM'], pv:835, yh:43, t:'Įsileisk Kūčinskus į savo namus', a:'M1', y:2016, g:'pop', l:'lt', d:2, p:['kaledos']},
+  {id:'m1irvelkaledos', yt:['5D5rODAag3w'], pv:219, yh:62, t:'Ir vėl Kalėdos', a:'M1 ir Saulėns', y:2017, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1kaledudvasia', yt:['lzGnRLKa7rc'], pv:106, yh:48, t:'Kalėdų dvasia', a:'M1', y:2018, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1besmegenis', yt:['KvLBCX3075Q'], pv:30, yh:46, t:'Paskutinis besmegenis', a:'M1', y:2020, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1itampele', yt:['jXe5WDCoYFc'], pv:62, yh:52, t:'Kalėdų įtampėlė', a:'M1', y:2021, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1geriikikaledu', yt:['pSOFac3O-1w'], pv:20, yh:58, t:'Geri iki Kalėdų', a:'M1', y:2022, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1kaledosuzduru', yt:['ToeLmeZ4i5I'], pv:18, yh:59, t:'Kalėdos už durų', a:'M1', y:2023, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1arciau', yt:['yRVQ9oLRO0w'], pv:339, yh:47, t:'Arčiau (Per Kalėdas)', a:'M1 ir Rokas Yan', y:2024, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1gruodzio', yt:['f_YUahA1MUk'], pv:11, yh:43, t:'Gruodžio reikalų ministerija', a:'M1', y:2025, g:'pop', l:'lt', d:3, p:['kaledos']},
+  {id:'m1apklota', yt:['utOP89q6CKs'], pv:265, yh:56, t:'Apklota', a:'Gabrielius Vagelis ir M1', y:2026, g:'pop', l:'lt', d:3, p:['kaledos']}
 ];
 
 /* Bendri atlikėjo faktai – tinka visoms jo dainoms (rodomi kaip papildomos užuominos) */
