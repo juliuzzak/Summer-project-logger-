@@ -136,7 +136,7 @@ window.HK = window.HK || {};
     for (var i = 0; i < (HK.PACKS || []).length; i++) if (HK.PACKS[i].k === k) return HK.PACKS[i];
     return null;
   };
-  /* daina pažymėta „solo“ paketu (pvz. kalėdinė): skamba tik tame pakete – ne „Visose dainose“, ne „Po 2000“ ir pan. */
+  /* daina pažymėta „solo“ paketu (pvz. kalėdinė): patenka į tą paketą ir į „Visas dainas“, bet ne į „Po 2000“ ir pan. */
   function onlySolo(s) {
     return (s.p || []).some(function (k) { var P = HK.packOf(k); return !!(P && P.solo); });
   }
@@ -149,11 +149,11 @@ window.HK = window.HK || {};
   HK.packKeys = function (packs) {
     return (Array.isArray(packs) ? packs : []).filter(function (k, i, a) { return HK.packOf(k) && a.indexOf(k) === i; });
   };
-  /* dainos iš pasirinktų paketų (sąjunga); tuščias sąrašas – visos dainos */
+  /* dainos iš pasirinktų paketų (sąjunga); tuščias sąrašas – visos dainos, ir kalėdinės („visos – tai visos“) */
   HK.pool = function (packs, extra) {
     var ks = HK.packKeys(packs);
     var list = HK.SONGS.filter(function (s) {
-      return ks.length ? ks.some(function (k) { return inPack(s, k); }) : !onlySolo(s);
+      return ks.length ? ks.some(function (k) { return inPack(s, k); }) : true;
     });
     if (extra) list = list.concat(extra);
     return list;
@@ -217,6 +217,81 @@ window.HK = window.HK || {};
   function songKey(s) { return 's' + s.id; }
   HK.freshSongs = function (list, rnd) { return HK.fresh(list, songKey, rnd); };
   HK.sawSong = function (s) { if (s && s.id) HK.saw(songKey(s)); };
+  HK.songSeen = function (s) { return seen[songKey(s)] || 0; }; // kada daina paskutinį kartą skambėjo (0 – dar niekada)
+  /* Laiko juostos kaladė. Naujausių dainų (2020–2026) – beveik pusė, o jas tankiai dėti sunku, todėl dešimtmečiai
+     traukiami pagal „suplotus“ svorius (kiekis^0,4; iki 1980 – perpus). Dešimtmečio viduje pirmiau nematytos,
+     tarp jų – dažniau žinomesnės (daugiau peržiūrų). Grąžina sąrašą, iš kurio imama nuo galo (pop). */
+  HK.spreadDeck = function (list, rnd) {
+    rnd = rnd || Math.random;
+    var b = {}, keys = [];
+    list.forEach(function (s) {
+      var k = s.y < 1980 ? 1970 : Math.floor(s.y / 10) * 10;
+      if (!b[k]) { b[k] = []; keys.push(k); }
+      var w = 1 + Math.log(1 + (s.pv || 0)) / Math.LN10;
+      b[k].push({s: s, t: HK.songSeen(s), r: Math.pow(rnd(), 1 / w)});
+    });
+    keys.forEach(function (k) { b[k].sort(function (x, y) { return x.t - y.t || y.r - x.r; }); });
+    var wt = {}; keys.forEach(function (k) { wt[k] = Math.pow(b[k].length, 0.4) * (k < 1980 ? 0.5 : 1); });
+    var out = [];
+    for (;;) {
+      var live = keys.filter(function (k) { return b[k].length; });
+      if (!live.length) break;
+      var sum = 0; live.forEach(function (k) { sum += wt[k]; });
+      var x = rnd() * sum, pick = live[live.length - 1];
+      for (var i = 0; i < live.length; i++) { x -= wt[live[i]]; if (x <= 0) { pick = live[i]; break; } }
+      out.push(b[pick].shift().s);
+    }
+    return out.reverse();
+  };
+  /* Kita kortelė žaidėjui: iš 8 viršutinių imama pirma, kurios metai bent 3 metais skiriasi nuo visų jo juostoje
+     (kad 2022 ir 2023 m. dainos nesikrautų viena šalia kitos); jei tokios nėra – labiausiai nutolusi. */
+  HK.drawSpread = function (deck, line) {
+    var best = deck.length - 1, bd = -1;
+    for (var at = deck.length - 1; at >= 0 && at >= deck.length - 8; at--) {
+      var y = deck[at].y, d = (line || []).reduce(function (m, c) { return Math.min(m, Math.abs(c.y - y)); }, 999);
+      if (d >= 3) { best = at; break; }
+      if (d > bd) { bd = d; best = at; }
+    }
+    return best < 0 ? undefined : deck.splice(best, 1)[0];
+  };
+  /* Laiko juosta: ar įrašytas pavadinimas ir atlikėjas tinka. Nesvarbu didžiosios raidės, diakritikai, skyryba ir skliaustai;
+     leidžiama smulki rašybos klaida. Atlikėjas – visas vardas, bet kuris iš kelių („X ir Y“, „X feat. Y“) arba jo pavardė. */
+  function lev(a, b) {
+    var p = [], i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var c = [i];
+      for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  }
+  function near(x, y) {
+    if (!x || !y) return false;
+    if (x === y) return true;
+    var tol = y.length >= 12 ? 2 : y.length >= 5 ? 1 : 0;
+    return tol > 0 && Math.abs(x.length - y.length) <= tol && lev(x, y) <= tol;
+  }
+  function artistParts(a) { // „Leon Somov, Kaia ir Justinas Jarutis“ → atskiri vardai (be „G&G“ tipo skaldymo)
+    return String(a || '').split(/\s*,\s*|\s+&\s+|\s+ir\s+|\s+feat\.?\s+|\s+ft\.?\s+|\s+x\s+|\s*\+\s*/i)
+      .map(HK.norm).filter(function (x) { return x.length >= 2; });
+  }
+  HK.artistParts = artistParts;
+  HK.guessMatch = function (s, t, a) {
+    var gt = HK.norm(t), ga = HK.norm(a);
+    var titles = [HK.norm(s.t), HK.norm(String(s.t).replace(/\([^)]*\)/g, ' '))];
+    var okT = titles.some(function (x) { return near(gt, x); });
+    var parts = artistParts(s.a), full = HK.norm(s.a);
+    function one(g) { // vienas įrašytas vardas tinka kuriam nors atlikėjui (visas vardas arba pavardė)
+      return parts.some(function (p) {
+        var w = p.split(' '), last = w[w.length - 1];
+        return near(g, p) || (w.length > 1 && last.length >= 4 && near(g, last));
+      });
+    }
+    var gp = artistParts(a);
+    var okA = !!ga && (near(ga, full) || one(ga) || (gp.length > 1 && gp.every(one)));
+    return {t: okT, a: okA, ok: okT && okA};
+  };
   HK.allSongs = function () { return HK.SONGS.concat(HK.customSongs || []); };
   HK.ytUrl = function (s) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.a + ' ' + s.t); };
   HK.spUrl = function (s) { return 'https://open.spotify.com/search/' + encodeURIComponent(s.a + ' ' + s.t); };
@@ -255,6 +330,7 @@ window.HK = window.HK || {};
       case 'win': [523, 659, 784, 1047].forEach(function (f, i) { tone(c, f, t + i * 0.11, 0.3, 'triangle', 0.15); }); break;
       case 'buzz': tone(c, 110, t, 0.6, 'square', 0.09); break;
       case 'tap': tone(c, 880, t, 0.05, 'sine', 0.06); break;
+      case 'coin': tone(c, 1320, t, 0.07, 'square', 0.05); tone(c, 1760, t + 0.07, 0.22, 'square', 0.05); break;
     }
   };
 
@@ -329,6 +405,7 @@ window.HK = window.HK || {};
   HK.show = function (screen) {
     if (HK.modalClose) HK.modalClose();
     if (HK.yt && HK.yt.close) HK.yt.close(); // naujas ekranas – muzika sustoja
+    var fx = document.getElementById('coinfx'); if (fx) fx.parentNode.removeChild(fx); // ir monetų animacija
     if (current && current.unmount) { try { current.unmount(); } catch (e) { console.error(e); } }
     current = screen;
     var v = HK.view();
@@ -392,6 +469,55 @@ window.HK = window.HK || {};
     };
   };
 
+  /* Sąrašo rikiavimas tempiant: box – sąrašas, item – eilutės, handle – rankenėlė eilutėje; paleidus kviečiama done(iš, į).
+     Tempiant eilutės tik pastumiamos (transform), o tikra tvarka keičiama paleidus – todėl pirštas „nepametamas“.
+     Klaviatūra: rankenėlė yra mygtukas, rodyklės aukštyn ir žemyn perkelia per vieną vietą. */
+  HK.GRIP = '<svg viewBox="0 0 12 20" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="9" cy="3" r="2"/>' +
+    '<circle cx="3" cy="10" r="2"/><circle cx="9" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="9" cy="17" r="2"/></g></svg>';
+  HK.dragSort = function (box, item, handle, done) {
+    if (!box) return;
+    var busy = false;
+    box.addEventListener('pointerdown', function (e) {
+      var h = e.target.closest ? e.target.closest(handle) : null;
+      if (!h || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var list = HK.$$(item, box), el = h.closest(item), from = list.indexOf(el), to = from;
+      if (from < 0 || list.length < 2) return;
+      var y0 = e.clientY, sy = window.pageYOffset, id = e.pointerId;
+      var c = list.map(function (r) { var q = r.getBoundingClientRect(); return (q.top + q.bottom) / 2; });
+      var step = Math.abs(c[from === 0 ? 1 : from] - c[from === 0 ? 0 : from - 1]); // eilutės aukštis su tarpu
+      e.preventDefault();
+      busy = true; box.classList.add('sorting'); el.classList.add('drag');
+      function move(ev) {
+        if (ev.pointerId !== id) return;
+        var dy = ev.clientY - y0 + window.pageYOffset - sy, y = c[from] + dy;
+        to = from;
+        c.forEach(function (m, i) { if (i < from && y < m + step * 0.4) to = Math.min(to, i); else if (i > from && y > m - step * 0.4) to = Math.max(to, i); });
+        el.style.transform = 'translateY(' + dy + 'px)';
+        list.forEach(function (r, i) {
+          if (r !== el) r.style.transform = i > from && i <= to ? 'translateY(' + -step + 'px)' : i < from && i >= to ? 'translateY(' + step + 'px)' : '';
+        });
+        if (ev.cancelable) ev.preventDefault();
+      }
+      function end(ev) {
+        if (ev.pointerId !== id) return;
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+        busy = false; box.classList.remove('sorting'); el.classList.remove('drag');
+        list.forEach(function (r) { r.style.transform = ''; });
+        if (ev.type === 'pointerup' && to !== from && box.contains(el)) { HK.sfx('tap'); done(from, to); } // sąrašas nepasikeitė, kol tempėm
+      }
+      window.addEventListener('pointermove', move, {passive: false}); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    });
+    box.addEventListener('keydown', function (e) {
+      var h = e.target.closest ? e.target.closest(handle) : null;
+      if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      var list = HK.$$(item, box), i = list.indexOf(h.closest(item)), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= list.length) return;
+      e.preventDefault(); e.stopPropagation();
+      done(i, j);
+      var g = HK.$$(item + ' ' + handle)[j]; if (g) HK.focus(g);
+    });
+  };
+
   /* ---------- Klaviatūra ir pulto navigacija ---------- */
   function focusables() {
     var root = HK.$('#modal-root.on') || document;
@@ -443,8 +569,9 @@ window.HK = window.HK || {};
   /* ---------- Žaidėjai ir eilės (vietinė kova) ---------- */
   HK.COLORS = ['#E23B4E', '#1E8F5A', '#2F6FE4', '#E39A0E', '#8A4FD8', '#0FA3A3'];
   HK.Match = function (names) {
+    var an = names.length > 1 ? HK.animalsOf(names) : []; // veikėjai – js/animals.js
     this.players = names.map(function (n, i) {
-      return {name: n, color: HK.COLORS[i % HK.COLORS.length], score: 0, right: 0, wrong: 0};
+      return {name: n, color: HK.COLORS[i % HK.COLORS.length], animal: an[i], score: 0, right: 0, wrong: 0};
     });
     this.turn = 0;
   };
@@ -457,10 +584,11 @@ window.HK = window.HK || {};
   HK.chip = function (p) {
     return '<span class="chip" style="--pc:' + p.color + '"><i></i>' + HK.esc(p.name) + '</span>';
   };
-  HK.scoreboard = function (match, activeIdx) {
+  /* gainIdx – kas ką tik gavo tašką/kortelę: jo langelis šoktelėja, o virš jo pakyla „+1“ */
+  HK.scoreboard = function (match, activeIdx, gainIdx) {
     if (match.solo()) return '';
     return '<div class="board">' + match.players.map(function (p, i) {
-      return '<div class="board-p' + (i === activeIdx ? ' on' : '') + '" style="--pc:' + p.color + '"><span>' +
+      return '<div class="board-p' + (i === activeIdx ? ' on' : '') + (i === gainIdx ? ' gain' : '') + '" style="--pc:' + p.color + '">' + HK.av(p) + '<span>' +
         HK.esc(p.name) + '</span><b>' + p.score + '</b></div>';
     }).join('') + '</div>';
   };
@@ -471,6 +599,7 @@ window.HK = window.HK || {};
     var box = document.createElement('div');
     box.className = 'splash';
     box.innerHTML = '<div class="splash-in" style="--pc:' + p.color + '"><p class="kicker">' + HK.esc(label || 'Dabar žaidžia') + '</p>' +
+      (p.animal ? '<div class="splash-av">' + HK.animalImg(p.animal) + '</div>' : '') +
       '<h2>' + HK.esc(p.name) + '</h2>' + HK.scoreboard(match, match.turn % match.players.length) +
       '<button class="btn pri big" data-go="1" autofocus>Pradėti</button></div>';
     root.appendChild(box);

@@ -216,7 +216,9 @@ window.HK = window.HK || {};
      (ten jau skamba daina, ne įžanga). Vis kita vieta – kad ta pati daina nebūtų atpažįstama iš to paties gabalėlio.
      kind 'hook' („Dainos gabalėlis“) – visada ta pati vieta prie priedainio (yh), nes iš pusės sekundės atpažįstamas tik priedainis. */
   Y.clipStart = function (s, kind) {
-    var o = override(s), base = o && o.s != null ? o.s : s.ys;
+    var o = override(s);
+    if (HK.settings.fromStart) return o && o.s != null ? o.s : 0; // „Nuo pirmos natos“ (savo įrašo pradžią žaidėjas parinko pats)
+    var base = o && o.s != null ? o.s : s.ys;
     if (kind === 'hook') return base != null ? base : s.yh != null ? s.yh : 45;
     if (base != null) return kind === 'quick' ? base + Math.floor(Math.random() * 10) : base;
     return 35 + Math.floor(Math.random() * 40);

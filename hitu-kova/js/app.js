@@ -54,7 +54,7 @@ window.HK = window.HK || {};
     phones: ['Didysis ekranas parodo QR kodą.', 'Iki 4 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose, taškai už greitį.'],
     clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
     trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
-    timeline: ['Spausk vinilą – pasigirs daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus – pataikei, kortelė lieka.', 'Žinai dainą? Spausk „Žinau dainą“ – atspėjęs gausi žetoną.'],
+    timeline: ['Spausk vinilą – pasigirs daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus: viršuje – senesnės, apačioje – naujesnės. Pataikei – kortelė lieka.', 'Žinai dainą? Spausk „Žinau dainą“ ir įrašyk pavadinimą bei atlikėją – atspėjęs gausi žetoną.'],
     duel: ['Du žaidėjai prie vieno ekrano.', 'Abu mato tą patį klausimą.', 'Kas pirmas atsako teisingai, gauna tašką.'],
     party: ['Vienas mato dainą ir ją niūniuoja, aiškina arba rodo.', 'Kiti spėja, kol eina laikas.', 'Pirmoji surinkusi tikslą komanda laimi.'],
     music: ['Įkelk savo MP3 – jie lieka tik šioje naršyklėje.', 'Rink režimą: klipas, sluoksniai ar greitas raundas.', 'Atspėk iš kuo trumpesnio gabalo.'],
@@ -173,6 +173,7 @@ window.HK = window.HK || {};
     var M = HK.modeInfo(mode);
     var backTo = extra && extra.back ? extra.back : HK.hub(mode);
     var cfg = HK.store.get('cfg.' + mode, null) || JSON.parse(JSON.stringify(M.def || {}));
+    var shown = []; // sąraše rodomi veikėjai (js/animals.js)
     var names = HK.store.get(M.team === 'teams' ? 'teams' : 'players', null);
     if (!names || !names.length) names = M.team === 'teams' ? ['Komanda 1', 'Komanda 2'] : ['Žaidėjas 1', 'Žaidėjas 2'];
     if (cfg.multi == null) cfg.multi = M.team === 'duel' || M.team === 'teams';
@@ -191,9 +192,13 @@ window.HK = window.HK || {};
       var max = M.team === 'duel' ? 2 : M.team === 'teams' ? 4 : 6;
       var min = 2;
       var list = names.slice(0, max);
+      shown = HK.animalsOf(list);
       return '<div class="field"><p class="f-lab">' + (M.team === 'teams' ? 'Komandos' : 'Žaidėjai') + '</p><div class="plist">' +
         list.map(function (n, i) {
-          return '<div class="prow" style="--pc:' + HK.COLORS[i] + '"><i></i><input id="pn' + i + '" type="text" maxlength="18" value="' + esc(n) + '" aria-label="Vardas ' + (i + 1) + '">' +
+          return '<div class="prow" style="--pc:' + HK.COLORS[i] + '">' +
+            (list.length > 1 ? '<button type="button" class="grip" aria-label="Perkelti: ' + esc(n) + ' (rodyklės aukštyn ir žemyn)">' + HK.GRIP + '</button>' : '') +
+            '<button type="button" class="avb" data-act="animal" data-i="' + i + '" aria-label="Veikėjas: ' + HK.animal(shown[i]).n + '. Pakeisti">' + HK.av({animal: shown[i], color: HK.COLORS[i]}) + '</button>' +
+            '<input id="pn' + i + '" type="text" maxlength="18" value="' + esc(n) + '" aria-label="Vardas ' + (i + 1) + '">' +
             (list.length > min ? '<button class="btn ghost x" data-act="rm" data-i="' + i + '" aria-label="Pašalinti">×</button>' : '') + '</div>';
         }).join('') + '</div>' +
         (list.length < max ? '<button class="btn ghost" data-act="add">+ Pridėti ' + (M.team === 'teams' ? 'komandą' : 'žaidėją') + '</button>' : '') + '</div>';
@@ -235,13 +240,17 @@ window.HK = window.HK || {};
         chip('', 'Visos dainos', !ks.length, null) + chips('') + '</div>' +
         (genres ? '<p class="f-lab f-sub">Žanrai</p><div class="seg multi packs">' + genres + '</div>' : '') +
         '<p class="f-note">' + (ks.length ? ks.map(function (k) { return HK.packOf(k).note; }).join(' + ') :
-          'visos dainos' + HK.PACKS.filter(function (P) { return P.solo; }).map(function (P) { return ', be „' + P.name + '“'; }).join('')) +
+          'visos dainos') +
         ' · ' + n + ' ' + (hits ? HK.plural(n, 'hitas', 'hitai', 'hitų') : HK.plural(n, 'daina', 'dainos', 'dainų')) +
         (hits && n < 10 && nAll > n ? ' (pritrūkus imamos daugiausiai žiūrėtos kitos)' : '') +
         (nAll < 5 ? ' – <b>per mažai šiam žaidimui, pridėk dar vieną paketą</b>' : '') + '</p></div>';
     }
     function readNames() {
-      HK.$$('.plist input').forEach(function (el, i) { names[i] = el.value.trim() || (M.team === 'teams' ? 'Komanda ' : 'Žaidėjas ') + (i + 1); });
+      HK.$$('.plist input').forEach(function (el, i) {
+        var n = el.value.trim() || (M.team === 'teams' ? 'Komanda ' : 'Žaidėjas ') + (i + 1);
+        if (HK.norm(n) !== HK.norm(names[i]) && shown[i]) HK.setAnimal(n, shown[i]); // pervadintas žaidėjas pasilieka matomą gyvūną
+        names[i] = n;
+      });
     }
     function body() {
       var h = '<section class="setup"><div class="setup-head">' + (ICONS[mode] ? icon(mode) : '') + '<div><h1>' + M.name + '</h1><p>' + M.short + '</p></div>' +
@@ -284,6 +293,14 @@ window.HK = window.HK || {};
     var scr = {
       title: M.name,
       render: body,
+      mount: function (v) { // žaidėjų eilę galima keisti tempiant (ar rodyklėmis ant rankenėlės)
+        HK.dragSort(HK.$('.plist', v), '.prow', '.grip', function (from, to) {
+          readNames();
+          var n = names.splice(from, 1)[0];
+          names.splice(to, 0, n);
+          HK.rerender();
+        });
+      },
       acts: {
         set: function (el) {
           readNames();
@@ -310,6 +327,17 @@ window.HK = window.HK || {};
         },
         add: function () { readNames(); names.push((M.team === 'teams' ? 'Komanda ' : 'Žaidėjas ') + (names.length + 1)); HK.rerender(); var l = HK.$$('.plist input'); if (l.length) l[l.length - 1].select(); },
         rm: function (el) { readNames(); names.splice(+el.getAttribute('data-i'), 1); HK.rerender(); },
+        animal: function (el) { // kitas laisvas gyvūnas
+          readNames();
+          var i = +el.getAttribute('data-i'), at = 0;
+          HK.ANIMALS.forEach(function (a, k) { if (a.k === shown[i]) at = k; });
+          for (var j = 1; j < HK.ANIMALS.length; j++) {
+            var k = HK.ANIMALS[(at + j) % HK.ANIMALS.length].k;
+            if (shown.indexOf(k) < 0) { HK.setAnimal(names[i], k); break; }
+          }
+          HK.sfx('tap'); HK.rerender();
+          var b = HK.$('.avb[data-i="' + i + '"]'); if (b && !HK.isTouch) HK.focus(b);
+        },
         how: function () { readNames(); HK.howModal(mode); },
         back: function () { leaveSetup(); },
         go: function () {
@@ -372,7 +400,7 @@ window.HK = window.HK || {};
           var tie = rank[1] && rank[1].score === rank[0].score;
           head = '<p class="kicker">' + HK.modeName(res.mode) + ' · ' + esc(detail) + '</p><h1>' + (tie ? 'Lygiosios!' : 'Laimėjo ' + esc(rank[0].name) + '!') + '</h1>' +
             '<ol class="podium">' + rank.map(function (p, i) {
-              return '<li style="--pc:' + p.color + '"><span class="place">' + (i + 1) + '</span><span class="pn">' + esc(p.name) + '</span><b>' + p.score + '</b></li>';
+              return '<li style="--pc:' + p.color + '"><span class="place">' + (i + 1) + '</span><span class="pn">' + HK.av(p) + esc(p.name) + '</span><b>' + p.score + '</b></li>';
             }).join('') + '</ol>';
         }
         return '<section class="results">' + head + '<div class="row"><button class="btn pri big" data-act="again" autofocus>Žaisti dar kartą</button>' +
@@ -554,7 +582,8 @@ window.HK = window.HK || {};
   /* Nustatymai: retai keičiami dalykai – vienoje vietoje, o ne ant kiekvieno ekrano */
   var SETS = [
     ['big', 'Didesnis tekstas', 'Kai žiūri iš toli, pvz. per televizorių'],
-    ['genres', 'Žanrai', 'Pop, rokas, hiphopas… prie dainų paketų']
+    ['genres', 'Žanrai', 'Pop, rokas, hiphopas… prie dainų paketų'],
+    ['fromStart', 'Nuo pirmos natos', 'Dainos skamba nuo pat pradžių. Išjungus vietą parenka žaidimas, dažniausiai arti priedainio']
   ];
   function settingsModal() {
     function rows() {

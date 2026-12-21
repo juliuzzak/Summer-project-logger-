@@ -46,7 +46,7 @@ HK.LANGS = {
 /* Dainų paketai: nustatymuose galima pasirinkti vieną ar kelis (nieko nepasirinkus – visos dainos).
  * Naujas paketas (pvz. kalėdinės dainos): dainoms pridėk p:['kaledos'], o čia –
  *   {k:'kaledos', name:'Kalėdinės', note:'…', solo:true, test:HK.tagged('kaledos')}
- * solo:true – tokio paketo dainos į „Visas dainas“ nepatenka, skamba tik pasirinkus paketą.
+ * solo:true – tokio paketo dainos patenka į patį paketą ir į „Visas dainas“, bet ne į kitus paketus (pvz. „Po 2000“).
  * grp:'zanras' – žanro paketas, nustatymuose rodomas atskiroje eilutėje „Žanrai“.
  * Pasirinkti keli paketai sudedami kartu (pvz. „Iki 2000“ + „Rokas“ – visos senos dainos ir visas rokas). */
 HK.tagged = function (k) { return function (s) { return (s.p || []).indexOf(k) >= 0; }; };
@@ -56,7 +56,7 @@ HK.PACKS = [
   {k:'hits', name:'Lietuviški hitai', note:'dainos ne iš Eurovizijos', test:function (s) { return !s.ev; }},
   {k:'old', name:'Iki 2000', note:'klasika ir 10-asis dešimtmetis', test:function (s) { var e = HK.era(s); return e != null && e < 2000; }},
   {k:'new', name:'Po 2000', note:'2000–2026 m. dainos', test:function (s) { var e = HK.era(s); return e != null && e >= 2000; }},
-  {k:'kaledos', name:'Kalėdinės', note:'kalėdinės dainos – skamba tik pasirinkus šį paketą', solo:true, test:HK.tagged('kaledos')},
+  {k:'kaledos', name:'Kalėdinės', note:'kalėdinės ir žiemos švenčių dainos', solo:true, test:HK.tagged('kaledos')},
   {k:'g-pop', grp:'zanras', name:'Pop', note:'pop dainos', test:HK.genre('pop')},
   {k:'g-rokas', grp:'zanras', name:'Rokas', note:'rokas, pankas ir metalas', test:HK.genre('rokas', 'metalas')},
   {k:'g-hiphop', grp:'zanras', name:'Hiphopas', note:'hiphopas ir repas', test:HK.genre('hiphopas')},
@@ -535,7 +535,9 @@ HK.SONGS = [
   {id:'stukustuku', yt:['fP9DKnJKtYw'], pv:248, yh:90, t:'Stuku stuku', a:'Gabrielė Vilkickytė', y:2025, g:'pop', l:'lt', d:3},
   {id:'meileamzina', yt:['UbCoWLWnJRU'], pv:18, yh:64, t:'Meilė amžina', a:'Jauti ir Gamka', y:2025, g:'rokas', l:'lt', d:3, e:'❤️∞', alb:'Meilė II'},
   {id:'kadakada', yt:['fIQbQfzCt1Q'], pv:102, yh:67, t:'Kada kada', a:'Biplan ir Gamka', y:2024, g:'pop', l:'lt', d:3},
-  {id:'flowcalle', yt:['DKFiZk8Wwr4'], pv:1, yh:45, t:'Flow calle', a:'Abii', y:2024, g:'elektronika', l:'en', d:3},
+  {id:'tetonai', yt:['Xs4JsWooFfM'], pv:18, yh:83, t:'Tetonai', a:'Abii', y:2023, l:'lt', d:3},
+  {id:'uzaugausibire', yt:['2Yyofl6ms0c'], pv:14, yh:65, t:'Užaugau Sibire', a:'Abii', y:2023, l:'lt', d:3},
+  {id:'egle1113', yt:['yJrnkUNVRtc'], pv:10, yh:78, t:'Eglė 1113 Karalienė', a:'Abii', y:2023, l:'lt', d:3},
   {id:'saknysnebevaikst', yt:['fAkM5UIkehI','BUQ7pZ5rN9k'], pv:52, yh:59, t:'Šaknys nebevaikšto', a:'Mėlyna', y:2020, ya:true, g:'rokas', l:'lt', d:3},
   {id:'aistesdaina', yt:['QofyrnwCEAQ'], pv:14, yh:90, t:'Aistės daina', a:'Kristijonas Ribaitis', y:2017, g:'rokas', l:'lt', d:3},
   {id:'dievuliskvieciat', yt:['UquUf-uSzAI'], pv:17, yh:77, t:'Dievulis kviečia taksą', a:'Kristijonas Ribaitis', y:2025, g:'rokas', l:'lt', d:3},
@@ -711,7 +713,7 @@ HK.SONGS = [
   {id:'keturiilgimetai', yt:['dnMGXOz6Dfg'], pv:0, yh:90, t:'Keturi ilgi metai', a:'Kontrabanda', y:null, g:'rokas', l:'lt', d:3},
   {id:'sestospalatosbli', yt:['I_Fjq_tIz4U'], pv:75, yh:89, t:'Šeštos palatos bliuzas', a:'Kontrabanda', y:null, g:'rokas', l:'lt', d:3},
   {id:'kaipasmamagyvena', yt:['HxkfDoPqI2o'], pv:5, yh:58, t:'Kai pas mamą gyvenau', a:'Sportas', y:2013, ya:true, g:'elektronika', l:'lt', d:3},
-  {id:'udra', yt:['4lk6ZggePl8'], pv:18, yh:84, t:'Ūdra', a:'Sportas ir Budulis', y:2007, g:'elektronika', l:'lt', d:3},
+  {id:'udra', yt:['wQjpEsFopsE','rkN7iOwRu8k'], pv:113, yh:53, t:'Ūdra', a:'Sportas', y:2007, g:'elektronika', l:'lt', d:3},
   {id:'sudiemotule', yt:['_4se8KDOw4I'], pv:101, yh:79, t:'Sudie, motule', a:'Kūjeliai', y:2015, g:'folk', l:'lt', d:3},
   {id:'svetimimanoju', yt:['p4jY-YcWxlQ'], pv:13, yh:80, t:'Svetimi', a:'Mano Juodoji Sesuo', y:2017, g:'rokas', l:'lt', d:3},
   {id:'she', yt:['H4D0Vm9CwH0'], pv:9, yh:78, t:'She', a:'Mano Juodoji Sesuo', y:2004, g:'rokas', l:'en', d:3},
@@ -1017,6 +1019,18 @@ HK.SONGS = [
   {id:'angelai', yt:['ENradsK36HQ','I46UyJIcAus'], pv:703, yh:65, t:'Angelai', a:'B\'Avarija', y:2003, g:'pop', l:'lt', d:2},
   {id:'ziburelis', yt:['GA0MhpDfCNw'], pv:8, yh:53, t:'Žiburėlis', a:'Nijolė Tallat-Kelpšaitė', y:1971, g:'estrada', l:'lt', d:2},
   {id:'kiauraisielas', yt:['3FVbXlXKaHU','ad3CIK41R28'], pv:1298, yh:52, t:'Kiaurai sielas', a:'Giedrė', y:2024, g:'pop', l:'lt', d:2},
+  {id:'siauresvejas', yt:['vdGjlWA5lJw'], pv:1716, yh:75, t:'Šiaurės vėjas', a:'Giedrė ir Marijonas Mikutavičius', y:2021, g:'pop', l:'lt', d:3},
+  {id:'uzgisikivestuviu', yt:['cdOPDsJ1BQ4'], pv:1715, yh:47, t:'Užgis iki vestuvių', a:'Giedrė', y:2020, g:'pop', l:'lt', d:3},
+  {id:'jeidievui', yt:['msmtHq7SJJI'], pv:685, yh:62, t:'Jei Dievui būtų gimusi dukra', a:'Giedrė', y:2025, g:'pop', l:'lt', d:3},
+  {id:'treciapara', yt:['62yF7kfTezI','8FTpHMM7fd8'], pv:572, yh:62, t:'Trečia para', a:'Giedrė', y:2022, g:'pop', l:'lt', d:3},
+  {id:'isdalinaugiedre', yt:['wPfv1ZebeSg','Xy126W9_AWg'], pv:463, yh:58, t:'Išdalinau', a:'Giedrė', y:2024, g:'pop', l:'lt', d:3},
+  {id:'tomasboo', yt:['TiGwnMBVQ2o','homlQFFW1KM'], pv:244, yh:56, t:'Tą naktį grojo Tomas Boo', a:'Giedrė', y:2024, g:'pop', l:'lt', d:3},
+  {id:'zemelapiokampe', yt:['yJh-XK_bB8M'], pv:146, yh:53, t:'Jokiam žemėlapio kampe', a:'Giedrė', y:2026, g:'pop', l:'lt', d:3},
+  {id:'kartojiman', yt:['Ea7T2ylAm4c'], pv:102, yh:65, t:'Kartoji man', a:'Giedrė', y:2020, g:'pop', l:'lt', d:3},
+  {id:'tiesaardrasa', yt:['OUkHrZanky4'], pv:94, yh:70, t:'Tiesa ar drąsa?', a:'Giedrė', y:2021, g:'pop', l:'lt', d:3},
+  {id:'dykumagiedre', yt:['SnCIE-vkf3M','JEAG56L8zdQ'], pv:90, yh:64, t:'Dykuma', a:'Giedrė', y:2020, g:'pop', l:'lt', d:3},
+  {id:'draugaineisduod', yt:['KRrsci6Bh8w'], pv:69, yh:64, t:'Draugai neišduoda', a:'Giedrė', y:2024, g:'pop', l:'lt', d:3},
+  {id:'prazuvoprazuvo', yt:['jnRSqSymZtk'], pv:68, yh:76, t:'Pražuvo pražuvo', a:'Giedrė ir Justinas Jarutis', y:2024, g:'pop', l:'lt', d:3},
   {id:'padovanokman', yt:['uE5qE30N9dc','m19SCmn-lUU'], pv:807, yh:68, t:'Padovanok man', a:'Dinamika', y:1995, g:'pop', l:'lt', d:2},
   {id:'kaisirpstavysnio', yt:['EI8_Fk_oMSc','K1EesZH0SkE'], pv:892, yh:46, t:'Kai sirpsta vyšnios Suvalkijoj', a:'Vytautas Kernagis', y:1985, g:'estrada', l:'lt', d:2},
   {id:'mylettavetaipbep', yt:['AAt9-eJ2lWE','S47FArkLxx4'], pv:1098, yh:88, t:'Mylėt tave taip beprotiška ir keista', a:'Lemon Joy', y:1999, g:'pop', l:'lt', d:2},
