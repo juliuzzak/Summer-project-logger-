@@ -375,17 +375,18 @@ window.HK = window.HK || {};
   function fmtSec(s) { return (s < 1 ? String(s).replace('.', ',') : s) + ' s'; }
   function modeOf(kind) { return kind.charAt(0) === 'y' ? HK.YT_MODES[kind] : HK.AUDIO_MODES[kind]; }
 
-  function guessGame(kind, opts) {
+  function guessGame(kind, opts, saved) {
     var yt = kind.charAt(0) === 'y';
     var steps = yt ? SHORT_YT : SHORT;
     var match = new HK.Match(opts.players || ['Tu']);
     var need = (opts.rounds || 5) * match.players.length;
     // „YouTube“ – tik hitai (iš pusės sekundės atpažįstama tik labai žinoma daina) ir 5 atsarginės, jei kuri negros
-    var deck = yt ? HK.freshSongs(HK.yt.hits(HK.yt.songs(opts.packs), need + 5)) : HK.shuffle(lib.songs());
-    var total = Math.min(deck.length, need);
+    var deck = saved ? HK.songsOf(saved.deck) : yt ? HK.freshSongs(HK.yt.hits(HK.yt.songs(opts.packs), need + 5)) : HK.shuffle(lib.songs());
+    var total = saved ? saved.total : Math.min(deck.length, need);
     var spare = deck.slice(total); // atsarginės dainos, jei kurios nors įrašas negroja
-    var done = 0, st = null, root = null, ac = null, raf = null;
+    var done = 0, st = null, root = null, ac = null, raf = null, wait = false; // wait – rodomas eilės ekranas
     var candidates = yt ? HK.SONGS : HK.SONGS.concat(HK.customSongs || []);
+    if (saved) { match.load(saved.match); done = saved.done; wait = saved.wait; st = saved.st && HK.fat(saved.st, 'song'); }
 
     function busy() { return yt ? HK.yt.busy() : !!player.src; }
     function halt() { if (yt) HK.yt.stop(); else player.stop(); }
@@ -469,6 +470,7 @@ window.HK = window.HK || {};
       }
       var f = st.over ? HK.$('[data-act="next"]', root) : HK.$('#play', root);
       if (f && !HK.isTouch) HK.focus(f);
+      HK.session.touch();
     }
     function step(mark, label) {
       halt();
@@ -490,6 +492,7 @@ window.HK = window.HK || {};
     }
     function newRound() {
       var song = deck[done];
+      wait = false;
       st = {song: song, att: 1, marks: [], labels: [], wrong: {}, over: false, ok: false, buf: null, start: 0, ready: false};
       if (yt) { // „YouTube“ nereikia iš anksto įkelti – klipas prasideda iš karto
         st.start = HK.yt.clipStart(song, 'hook'); // visada ta pati vieta prie priedainio, ilgėja tik klipas
@@ -511,17 +514,24 @@ window.HK = window.HK || {};
       done++;
       if (done >= total) { HK.finish({mode: kind, match: match, opts: opts}); return; }
       match.next();
-      if (match.solo()) newRound(); else { root.innerHTML = ''; HK.turnSplash(root, match, 'Klausosi', newRound); }
+      start();
     }
-    return {
+    function start() {
+      if (match.solo()) { newRound(); return; }
+      wait = true; root.innerHTML = '';
+      HK.turnSplash(root, match, 'Klausosi', newRound);
+      HK.session.touch();
+    }
+    var scr = {
       title: modeOf(kind).name,
       render: function () { return '<section class="game clue audio" id="g"></section>'; },
       mount: function (v) {
         root = HK.$('#g', v);
         if (!total) { HK.go(yt ? 'listen' : 'music'); return; }
-        if (match.solo()) newRound(); else HK.turnSplash(root, match, 'Klausosi', newRound);
+        if (st && !wait) draw(); else start(); // draw – tęsiamas žaidimas (dainą paleidžia pats žaidėjas)
       },
       unmount: function () { stopAnim(); halt(); },
+      info: function () { return match.info('Daina ' + (Math.floor(done / match.players.length) + 1) + ' iš ' + Math.ceil(total / match.players.length)); },
       acts: {
         playc: function () { playClip(st.over); },
         full: function () { playClip(true); },
@@ -535,19 +545,22 @@ window.HK = window.HK || {};
       },
       back: function () { HK.confirmQuit(); }
     };
+    if (yt) scr.pack = function () { return st || wait ? {deck: HK.ids(deck.slice(0, total).concat(spare)), total: total, match: match.pack(), done: done, wait: wait, st: st && HK.slim(st, 'song')} : null; };
+    return scr;
   }
   HK.audioGames['a-short'] = function (o) { return guessGame('a-short', o); };
   HK.audioGames['a-layers'] = function (o) { return guessGame('a-layers', o); };
-  HK.audioGames['y-short'] = function (o) { return guessGame('y-short', o); };
+  HK.audioGames['y-short'] = function (o, saved) { return guessGame('y-short', o, saved); };
 
-  function quickGame(kind, opts) {
+  function quickGame(kind, opts, saved) {
     var yt = kind.charAt(0) === 'y';
     var match = new HK.Match(opts.players || ['Tu']);
-    var songs = yt ? HK.freshSongs(HK.yt.songs(opts.packs)) : HK.shuffle(lib.songs());
-    var total = Math.min(songs.length, (opts.rounds || 10) * match.players.length);
+    var songs = saved ? HK.songsOf(saved.songs) : yt ? HK.freshSongs(HK.yt.songs(opts.packs)) : HK.shuffle(lib.songs());
+    var total = saved ? saved.total : Math.min(songs.length, (opts.rounds || 10) * match.players.length);
     var spare = songs.slice(total);
     var limit = opts.time || 15;
     var i = 0, st = null, root = null, timer = null;
+    if (saved) { match.load(saved.match); i = saved.i; }
     function clear() { if (timer) { clearInterval(timer); timer = null; } if (yt) HK.yt.stop(); else player.stop(); }
     function options(s) {
       var pool = HK.decoys(s).filter(function (o) { return o.id !== s.id; }); // jau sumaišyta (kalėdinei – pirmiau kalėdinės)
@@ -575,6 +588,7 @@ window.HK = window.HK || {};
     function draw() {
       var s = songs[i], p = match.cur(), q = options(s);
       var me = st = {q: q, done: false, live: false, t0: 0, s: s};
+      HK.session.touch();
       root.innerHTML = '<div class="g-top"><div><p class="kicker">Daina ' + (Math.floor(i / match.players.length) + 1) + ' iš ' + Math.ceil(total / match.players.length) + '</p>' +
         (match.solo() ? '' : HK.chip(p)) + '</div><div class="g-score"><b>' + p.score + '</b><span>tšk.</span></div></div>' + HK.scoreboard(match, match.turn % match.players.length) +
         '<div class="timer"><i id="tbar"></i></div><div class="quick-top">' + HK.vinyl(false, 'sm') +
@@ -610,19 +624,28 @@ window.HK = window.HK || {};
         '<div class="row">' + (yt && !st.void ? '<button class="btn" data-yt="' + esc(st.s.id) + '">▶ Klausyti dainos</button>' : '') +
         '<button class="btn pri big" data-act="next">' + (i + 1 >= total ? 'Rezultatai' : 'Toliau') + '</button></div>';
       var nb = HK.$('[data-act="next"]', root); if (nb && !HK.isTouch) HK.focus(nb);
+      HK.session.touch();
     }
     function next() {
       clear(); if (yt) HK.yt.close();
       i++;
       if (i >= total) { HK.finish({mode: kind, match: match, opts: opts}); return; }
       match.next();
-      if (match.solo()) draw(); else { root.innerHTML = ''; HK.turnSplash(root, match, 'Klausosi', draw); }
+      start();
     }
-    return {
+    function start() {
+      st = null;
+      if (match.solo()) { draw(); return; }
+      root.innerHTML = '';
+      HK.turnSplash(root, match, 'Klausosi', draw);
+      HK.session.touch();
+    }
+    var scr = {
       title: modeOf(kind).name,
       render: function () { return '<section class="game trivia audio" id="g"></section>'; },
-      mount: function (v) { root = HK.$('#g', v); if (!total) { HK.go(yt ? 'listen' : 'music'); return; } if (match.solo()) draw(); else HK.turnSplash(root, match, 'Klausosi', draw); },
+      mount: function (v) { root = HK.$('#g', v); if (!total) { HK.go(yt ? 'listen' : 'music'); return; } if (saved && saved.over) next(); else start(); },
       unmount: clear,
+      info: function () { return match.info('Daina ' + (Math.floor(i / match.players.length) + 1) + ' iš ' + Math.ceil(total / match.players.length)); },
       acts: { ans: function (el) { if (st && st.live) answer(+el.getAttribute('data-i')); }, next: function () { if (st && st.done) next(); } },
       key: function (e, typing) {
         if (typing || !st || st.done || !st.live) return false;
@@ -631,9 +654,11 @@ window.HK = window.HK || {};
       },
       back: function () { HK.confirmQuit(); }
     };
+    if (yt) scr.pack = function () { return {songs: HK.ids(songs.slice(0, total).concat(spare.slice(0, 10))), total: total, match: match.pack(), i: i, over: !!(st && st.done)}; }; // over – į šią dainą jau atsakyta
+    return scr;
   }
   HK.audioGames['a-quick'] = function (o) { return quickGame('a-quick', o); };
-  HK.audioGames['y-quick'] = function (o) { return quickGame('y-quick', o); };
+  HK.audioGames['y-quick'] = function (o, saved) { return quickGame('y-quick', o, saved); };
 
   // biblioteką paruošiame iš anksto, kad pasiūlymuose būtų ir tavo dainos
   lib.init();

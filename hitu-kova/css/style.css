@@ -283,7 +283,8 @@ body.tl-dragging { -webkit-user-select: none; user-select: none; cursor: grabbin
 /* Laiko juosta per telefonus */
 .pj-turn { font-size: 1.3rem; margin: .4rem 0; text-align: center; }
 .pj-cardt { text-align: center; font-weight: 800; margin: 0 0 .4rem; }
-.pj-left { text-align: center; font-weight: 800; margin: .5rem 0; } .pj-left b { font: 800 1.6rem var(--disp); }
+.pj-left { font-weight: 800; white-space: nowrap; } .pj-left b { font: 800 1.5rem/1 var(--disp); color: var(--pri); }
+.tl-msg .pj-left { margin-left: .5rem; } .pj-now { text-align: center; font-weight: 700; margin: 0; }
 .pj-yr { font: 800 2.2rem var(--disp); color: var(--pri); }
 .pj .tl { margin: .5rem 0; }
 .pj-top .tl-stat { margin-left: auto; }
@@ -775,3 +776,42 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
   .tl .slot-mark { width: 7.6rem; text-align: left; }
 }
 @keyframes nudge-l { 50% { transform: translateX(-.3rem); } } @keyframes nudge-r { 50% { transform: translateX(.3rem); } }
+
+/* ---------- „Atgal“ (atšaukti veiksmą) ir nebaigto žaidimo tęsimas ---------- */
+.tbtn.undo { gap: .4rem; padding: .25rem .95rem .25rem .75rem; border-color: var(--pri); color: var(--pri); font-size: .92rem; }
+.tbtn.undo:disabled { border-color: var(--line); color: var(--mute); opacity: .7; cursor: default; }
+.btn.undo svg { flex: none; width: 1.2rem; height: 1.2rem; }
+.splash-back { margin: 1.1rem 0 0; }
+.has-undo #toast, .toast-top #toast { top: calc(var(--hdr, 3.9rem) + .7rem); bottom: auto; transform: translate(-50%, -14rem); } /* apačioje – žaidimo mygtukai, jų pranešimas neuždengia */
+.has-undo #toast.on, .toast-top #toast.on { transform: translate(-50%, 0); }
+.tl-bar > .tl-msg { flex: 1 1 100%; min-height: 0; margin: 0; }
+.btn.chb { border-color: var(--pri); }
+.btn.chb .av { width: 1.7rem; height: 1.7rem; margin-right: .3rem; }
+.resume { display: flex; margin-bottom: 1.1rem; border: 3px solid var(--pri); border-radius: 20px; background: var(--card2); overflow: hidden; }
+.rs-go { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .85rem; padding: .7rem .9rem; border: 0; background: none; text-align: left; cursor: pointer; }
+.rs-go .ico { flex: none; width: 2.7rem; height: 2.7rem; padding: .45rem; border-radius: 14px; background: var(--pri); color: var(--pri-ink); }
+.rs-t { flex: 1 1 9rem; } .rs-t b { display: block; font: 800 1.12rem/1.2 var(--disp); color: var(--pri); }
+.rs-t small { font-size: .9rem; font-weight: 600; color: var(--mute); }
+.rs-p { display: flex; flex-wrap: wrap; gap: .3rem .8rem; } .rs-p > span { display: inline-flex; align-items: center; } .rs-p b { font: 800 1.05rem var(--disp); }
+.rs-x { flex: none; width: 3.1rem; border: 0; border-left: 2px solid var(--line); background: none; color: var(--mute); font-size: 1.1rem; cursor: pointer; }
+.rs-go:focus-visible, .rs-x:focus-visible { outline-offset: -6px; border-radius: 16px; }
+@media (max-width: 560px) { .has-undo .brand > span:last-child { display: none; } .tbtn.undo { padding: .2rem .8rem .2rem .6rem; } }
+
+/* ---------- Kova telefonais: iššūkių eilė ir pristabdytas žaidimas ---------- */
+.tl-queue { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .35rem .55rem; margin: 0 0 .5rem; font-weight: 700; }
+.tl-queue > span { display: inline-flex; align-items: center; gap: .4rem; padding: .2rem .8rem .2rem .3rem; border-radius: 999px; border: 2px solid var(--line); }
+.tl-queue i { font-style: normal; font-weight: 800; min-width: 1em; text-align: center; } .tl-queue em { font-style: normal; color: var(--mute); }
+.tl-queue .yes, .tl-queue .done { border-color: var(--pri); } .tl-queue .yes i, .tl-queue .done i { color: var(--pri); }
+.tl-queue .now { background: var(--pri); color: var(--pri-ink); } .tl-queue .now i { color: inherit; }
+.tl-queue .no { opacity: .5; }
+.pj-ch { align-items: stretch; } .pj-ch .btn { flex: 1 1 0; } .pj-ch .btn.pri { flex-grow: 1.5; }
+.tl-msg small .av { width: 1.5rem; height: 1.5rem; margin-right: .3rem; }
+@media (max-width: 899px) { /* iššūkio metu telefone – glausta juosta, kad kuo daugiau tilptų be slinkimo */
+  .tl.mini { gap: .3rem; }
+  .tl.mini .tl-card { display: flex; align-items: baseline; gap: .7rem; padding: .3rem .8rem; border-radius: 12px; }
+  .tl.mini .tl-card .yr { font-size: 1.15rem; }
+  .tl.mini .tl-card h4 { flex: 1; min-width: 0; margin: 0; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl.mini .tl-card p { display: none; }
+  .tl.mini .tl-ghost { align-items: center; } .tl.mini .tl-ghost .tm-q { font-size: 1.3rem; } .tl.mini .av { width: 1.8rem; height: 1.8rem; }
+}
+.ph-paused .board { justify-content: center; } .ph-paused .btn { margin-top: .3rem; }

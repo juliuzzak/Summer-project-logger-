@@ -84,9 +84,57 @@ window.HK = window.HK || {};
   };
   HK.settings = HK.store.get('settings', {sfx: true, big: false, genres: false});
 
+  /* ---------- Nebaigtas žaidimas ----------
+   * Kad uždarius ar perkrovus puslapį niekas nedingtų: po kiekvieno veiksmo žaidimas pasako HK.session.touch(), ir jo būsena
+   * (ekrano funkcija pack() – paprastas objektas, dainos tik pagal id) įrašoma į localStorage. Saugomas vienas, paskutinis žaidimas.
+   * Perkrovus skirtuką arba grįžus per 2 minutes žaidimas tęsiasi iš karto, vėliau (iki paros) – pradžios ekrano mygtuku „Tęsti“.
+   * Kova telefonais – iki 19 min.: paskui kambario serveryje nebėra. */
+  var SES = 1, SOON = 2 * 60000, DAY = 24 * 3600000, game = null;
+  function liveId(id) { // šiame skirtuke žaidžiamo žaidimo id (sessionStorage išlieka perkrovus, bet ne uždarius)
+    try {
+      var ss = window.sessionStorage;
+      if (id === undefined) return ss.getItem('hk.live');
+      if (id) ss.setItem('hk.live', id); else ss.removeItem('hk.live');
+    } catch (e) { /* */ }
+    return null;
+  }
+  HK.session = {
+    /* scr.ses = {m: žaidimas, c: jo nustatymai, id, n: kelintas įrašas} – priskiria HK.start; ekranai be ses (ar be pack) nesaugomi */
+    tag: function (scr, mode, cfg, old) { scr.ses = {m: mode, c: cfg, id: old ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 7), n: old ? old.n : 0}; },
+    use: function (scr) { game = scr.ses && scr.pack ? scr : null; },
+    on: function () { return !!(game && game.pack()); },
+    touch: function (away) { // away === 1: puslapis slepiamas ar uždaromas – tada neperrašom naujesnio žaidimo iš kito skirtuko
+      var st = game && game.pack(), o = game && game.ses, g;
+      if (!st) return;
+      if (away === 1) { g = HK.store.get('game', null); if (!g || g.id !== o.id || g.n > o.n) return; } else o.n++;
+      HK.store.set('game', {v: SES, id: o.id, n: o.n, m: o.m, c: o.c, s: st, i: game.info ? game.info() : null, t: Date.now(), x: away === 1 ? 1 : 0});
+      liveId(o.id);
+    },
+    off: function () { HK.session.touch(); game = null; liveId(''); }, // išeita iš žaidimo – jis lieka, galima tęsti
+    clear: function () { // sužaista iki galo arba atsisakyta (kito skirtuko žaidimo neliečiam)
+      var g = HK.store.get('game', null);
+      if (!game || !game.ses || !g || g.id === game.ses.id) HK.store.set('game', null);
+      game = null; liveId('');
+    },
+    get: function () {
+      var g = HK.store.get('game', null);
+      if (!g || g.v !== SES || !g.s || !HK.modeInfo(g.m)) return null;
+      var age = Date.now() - g.t;
+      return age > -60000 && age < (g.m === 'phones' ? 19 * 60000 : DAY) ? g : null;
+    },
+    soon: function (g) { return g.id === liveId() || (g.x === 1 && Date.now() - g.t < SOON); } // ar tęsti iš karto, nieko nespaudus
+  };
+  window.addEventListener('pagehide', function () { HK.session.touch(1); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') HK.session.touch(1); });
+
   /* ---------- Dainos ---------- */
   HK.byId = {};
   HK.SONGS.forEach(function (s) { HK.byId[s.id] = s; });
+  /* Išsaugojimui: dainų sąrašas ↔ id sąrašas (jei daina iš duomenų dingo – praleidžiama); slim/fat – objektas, kurio laukas k yra daina */
+  HK.ids = function (list) { return list.map(function (s) { return s.id; }); };
+  HK.songsOf = function (ids) { return (ids || []).map(function (k) { return HK.byId[k]; }).filter(Boolean); };
+  HK.slim = function (o, k) { var c = {}; for (var x in o) c[x] = o[x]; c[k] = o[k] ? o[k].id : null; return c; };
+  HK.fat = function (o, k) { var c = {}; for (var x in o) c[x] = o[x]; c[k] = (o[k] && HK.byId[o[k]]) || null; return c; };
   HK.exactYear = function (s) { return s.y != null && !s.ya; };
   /* Amžiaus etiketės („XXI a.“, „XX a.“) žaidime nerodomos – jos nieko nepasako. Tokios dainos be metų rodomos be laikotarpio,
      o dec lieka tik paketams „Iki 2000“ / „Po 2000“ (HK.era). */
@@ -406,19 +454,31 @@ window.HK = window.HK || {};
     if (HK.modalClose) HK.modalClose();
     if (HK.yt && HK.yt.close) HK.yt.close(); // naujas ekranas – muzika sustoja
     var fx = document.getElementById('coinfx'); if (fx) fx.parentNode.removeChild(fx); // ir monetų animacija
+    HK.session.off(); // ankstesnis žaidimas (jei buvo) lieka išsaugotas
     if (current && current.unmount) { try { current.unmount(); } catch (e) { console.error(e); } }
     current = screen;
+    HK.session.use(screen);
     var v = HK.view();
     v.innerHTML = screen.render();
     v.scrollTop = 0;
     window.scrollTo(0, 0);
     if (screen.mount) screen.mount(v);
     HK.setHeader(screen.title || '');
+    HK.undoBtn();
     var f = v.querySelector('[autofocus]');
     if (f && !HK.isTouch) HK.focus(f);
     else if (!HK.isTouch) { var b = v.querySelector('button, a[href], input, select'); if (b) HK.focus(b, {preventScroll: true}); }
   };
   HK.current = function () { return current; };
+  /* „Atgal“ antraštėje – atšaukia paskutinį veiksmą. Ekranas pats turi undo: {n: kiek veiksmų galima atšaukti (−1 – mygtuko nerodyti), go: atšaukti} */
+  HK.undoBtn = function () {
+    var b = HK.$('#btn-undo'), u = current && current.undo, n = u ? u.n() : -1;
+    if (!b) return;
+    b.hidden = n < 0; b.disabled = n < 1;
+    document.body.classList.toggle('has-undo', n >= 0);
+  };
+  HK.undo = function () { var u = current && current.undo; if (u && u.n() > 0) u.go(); };
+  HK.UNDO = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4 3.5 8.5 8 13"/><path d="M3.5 8.5H14a6 6 0 0 1 0 12h-3"/></svg>';
   HK.rerender = function () { // perpiešti tą patį ekraną
     if (!current) return;
     var v = HK.view();
@@ -560,6 +620,7 @@ window.HK = window.HK || {};
       if (current && current.back) { current.back(); e.preventDefault(); return; }
     }
     if (typing) return;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key).toLowerCase() === 'z' && !HK.modalClose) { HK.undo(); e.preventDefault(); return; }
     var map = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down'};
     if (map[e.key] && !e.altKey && !e.ctrlKey && !e.metaKey) {
       if (spatial(map[e.key])) e.preventDefault();
@@ -581,27 +642,37 @@ window.HK = window.HK || {};
   HK.Match.prototype.ranking = function () {
     return this.players.slice().sort(function (a, b) { return b.score - a.score; });
   };
+  /* būsena išsaugojimui ir trumpa santrauka pradžios ekranui (text – pvz. „Daina 4 iš 10“) */
+  HK.Match.prototype.pack = function () { return {t: this.turn, p: this.players.map(function (p) { return [p.score, p.right, p.wrong]; })}; };
+  HK.Match.prototype.load = function (o) {
+    this.turn = o.t;
+    this.players.forEach(function (p, i) { var q = o.p[i] || [0, 0, 0]; p.score = q[0]; p.right = q[1]; p.wrong = q[2]; });
+  };
+  HK.Match.prototype.info = function (text) {
+    return {t: text, p: this.solo() ? [] : this.players.map(function (p) { return {name: p.name, animal: p.animal, color: p.color, score: p.score}; })};
+  };
   HK.chip = function (p) {
     return '<span class="chip" style="--pc:' + p.color + '"><i></i>' + HK.esc(p.name) + '</span>';
   };
   /* gainIdx – kas ką tik gavo tašką/kortelę: jo langelis šoktelėja, o virš jo pakyla „+1“ */
-  HK.scoreboard = function (match, activeIdx, gainIdx) {
+  HK.scoreboard = function (match, activeIdx, gainIdx, coins) { // coins – rodyti turimus žetonus (Laiko juosta: kas gali mesti iššūkį)
     if (match.solo()) return '';
     return '<div class="board">' + match.players.map(function (p, i) {
       return '<div class="board-p' + (i === activeIdx ? ' on' : '') + (i === gainIdx ? ' gain' : '') + '" style="--pc:' + p.color + '">' + HK.av(p) + '<span>' +
-        HK.esc(p.name) + '</span><b>' + p.score + '</b></div>';
+        HK.esc(p.name) + '</span><b>' + p.score + '</b>' + (coins && p.tokens ? HK.tokensHtml(p.tokens, 'cost') : '') + '</div>';
     }).join('') + '</div>';
   };
 
   /* Tarpinis ekranas „Eilė: Vardas“ – kad būtų galima perduoti telefoną */
-  HK.turnSplash = function (root, match, label, onGo) {
+  HK.turnSplash = function (root, match, label, onGo, onBack) { // onBack – grįžti į ką tik baigtą ėjimą
     var p = match.cur();
     var box = document.createElement('div');
     box.className = 'splash';
     box.innerHTML = '<div class="splash-in" style="--pc:' + p.color + '"><p class="kicker">' + HK.esc(label || 'Dabar žaidžia') + '</p>' +
       (p.animal ? '<div class="splash-av">' + HK.animalImg(p.animal) + '</div>' : '') +
       '<h2>' + HK.esc(p.name) + '</h2>' + HK.scoreboard(match, match.turn % match.players.length) +
-      '<button class="btn pri big" data-go="1" autofocus>Pradėti</button></div>';
+      '<button class="btn pri big" data-go="1" autofocus>Pradėti</button>' +
+      (onBack ? '<p class="splash-back"><button class="btn ghost sm undo" data-back="1">' + HK.UNDO + ' Atgal</button></p>' : '') + '</div>';
     root.appendChild(box);
     var btn = box.querySelector('[data-go]');
     btn.addEventListener('click', function () {
@@ -609,6 +680,7 @@ window.HK = window.HK || {};
       box.parentNode.removeChild(box);
       onGo();
     });
+    if (onBack) box.querySelector('[data-back]').addEventListener('click', onBack);
     HK.focus(btn);
   };
 })(window.HK);
