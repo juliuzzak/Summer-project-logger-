@@ -40,9 +40,9 @@ Four things follow from this picture:
   - Nginx needs a few MB of memory to serve the files.
   - A party of 50 people downloads about 3 MB from your server in total. After that, their browsers keep the files.
 - **Why the phone battle needs a program on the server.** Browsers cannot reach each other directly, so the TV and the phones all talk to one meeting point:
-  - Each screen keeps **one** connection open, and the server pushes every change down it the moment it happens. This is called *Server-Sent Events* (SSE).
+  - Each screen asks "anything new?" again and again. The server holds the question until something happens (4 seconds at most) and then answers. This is called *long polling*. A dead connection is noticed within seconds, because an answer is always due.
   - A phone sends its answer as an ordinary short request.
-  - Rooms live only in memory. Nothing is written to disk, and restarting the program ends the games being played.
+  - Rooms live only in memory. Nothing is written to disk. When the program is restarted, the big screen asks for its old room back and the phones follow, so a game survives a restart of a few seconds.
 - **One server can host many sites.** This is called *virtual hosting*: Nginx tells the sites apart by the `Host` name in each request.
   - kainuseklys.getlumous.com keeps working untouched, because you only **add** a new file and never edit its config.
 - **The address must be a real website (http/https).** YouTube's player refuses to work without knowing which site embeds it. Step 4 makes sure the browser tells it.
@@ -222,7 +222,7 @@ The same trick checks the road to the rooms server, through Nginx:
 curl -s -H 'Host: muzikinis-zaidimas.getlumous.com' http://127.0.0.1/api/ping; echo
 ```
 
-`{"ok": true, "max": 4}` means Nginx passed the request on and the program answered. `max` is the most phones in one room.
+`{"ok": true, "max": 4, "api": 2}` means Nginx passed the request on and the program answered. `max` is the most phones in one room, `api` the version of the messages the server understands.
 
 What the config file does (it is short and commented, so reading it is worthwhile):
 
@@ -235,8 +235,8 @@ What the config file does (it is short and commented, so reading it is worthwhil
 | CSS/JS: 7 days, images: 30 days | Repeat visits load these from the browser cache: 0 bytes over the network (measured). |
 | hidden files (`.git` …) denied, `/.well-known/acme-challenge/` allowed | safety; the allowed folder is for Let's Encrypt in step 5 |
 | `location /api/` → `proxy_pass http://127.0.0.1:8787` | Hands the phone-battle addresses to the rooms server. This is a *reverse proxy*: browsers talk only to Nginx, and Nginx talks to the program on their behalf. |
-| `proxy_buffering off` | By default Nginx collects a program's answer in a buffer and sends it on in chunks. For a live stream, updates would then arrive late, in bursts. Off: each update goes through at once. |
-| `proxy_read_timeout 1h` | By default Nginx cuts a connection that stays silent for 60 s. The server sends a small keep-alive line every 15 s anyway; the long limit is a second safety net. |
+| `proxy_buffering off` | By default Nginx may collect a program's answer in a buffer before sending it on. Off: every answer goes through at once. |
+| `proxy_read_timeout 1h` | How long Nginx waits for the program's answer. The program answers within 5 s, so the usual 60 s would do too. The long limit does no harm. |
 | `client_max_body_size 8k` | The game's messages are tiny. Anything bigger is refused before it reaches the program. |
 
 ---
@@ -258,7 +258,7 @@ journalctl -u hitu-kova-rooms -n 30
 - **`systemctl status hitu-kova-rooms`** shows whether it runs.
   - Look for `Active: active (running)`, and for `enabled` on the `Loaded:` line, which means it starts at every boot.
   - The newest log lines are shown below. If the output opens in a pager, `q` closes it.
-- **`curl … :8787/api/ping`** asks the program directly, skipping Nginx. The same `{"ok": true, "max": 4}` as above means it answers.
+- **`curl … :8787/api/ping`** asks the program directly, skipping Nginx. The same `{"ok": true, "max": 4, "api": 2}` as above means it answers.
   - If the program answers here but not through Nginx, the problem is in Nginx's config, not in the program.
 - **`journalctl -u hitu-kova-rooms -n 30`** prints the last 30 lines of its log. `-u` means "only this unit". Add `-f` to keep watching new lines (Ctrl+C stops).
 
@@ -278,11 +278,11 @@ How it is locked in (the `[Service]` lines of the file):
 - `systemd-analyze security hitu-kova-rooms` grades all of this from 0 (locked) to 10 (open). Measured: **3.0 OK**. A service with no such lines gets 9.4 UNSAFE.
 
 How deploy.sh handles updates:
-- It restarts the server **only when `rooms.py` changed**. A restart ends the games being played, so it should not happen on every update.
+- It restarts the server **only when `rooms.py` changed**. Every room has to reconnect after a restart, so it should not happen on every update.
 - To notice a change, it keeps a **SHA-256 fingerprint** of the file in `/var/lib/hitu-kova/rooms.sha256`.
   - `sha256sum file` reads the whole file and prints a 64-character code. Change even one letter of the file and the code is completely different.
   - Try it: `sha256sum /opt/hitu-kova-src/hitu-kova/server/rooms.py`, and compare with `sudo cat /var/lib/hitu-kova/rooms.sha256`.
-- So don't update in the middle of a party: if the update brings a new `rooms.py`, the game in progress ends.
+- Still, don't update in the middle of a party: the screens that are open keep the old version of the game until they are reloaded, and an old page may not understand a new server.
 
 ---
 
@@ -417,7 +417,7 @@ sudo certbot --apache -d muzikinis-zaidimas.getlumous.com
   - `expires` sets the caching times.
   - `deflate` does the compression.
   - `proxy` and `proxy_http` pass `/api/` on to the rooms server (the `ProxyPass` lines in the file).
-    `flushpackets=on` there is Apache's version of Nginx's `proxy_buffering off`: send every update on at once.
+    `flushpackets=on` there is Apache's version of Nginx's `proxy_buffering off`: send every answer on at once.
 - `a2ensite` creates the `sites-enabled` link for you. It's the same idea as `ln -s` in step 4.
 - `configtest` is Apache's version of `nginx -t`. You want `Syntax OK`.
 
@@ -504,7 +504,7 @@ curl -s http://127.0.0.1:8081/api/ping; echo
 - `--user 65534:65534` runs it as the user "nobody". `--read-only` makes the container's own files unchangeable, `--cap-drop ALL` removes all special powers, `no-new-privileges` keeps it that way, and `--memory 128m` caps its memory.
 - `-v …/server:/srv:ro` shows the **folder**, not the single file. When deploy.sh updates `rooms.py`, git writes a brand-new file, and a single-file mount would keep showing the old one.
 - `python3 -I` is Python's isolated mode: it ignores Python settings from the environment and the user's folders.
-- `curl` should print `{"ok": true, "max": 4}`.
+- `curl` should print `{"ok": true, "max": 4, "api": 2}`.
 - **Updates stay one command.** When this container exists, deploy.sh restarts it whenever `rooms.py` changed, and switches off the unused copy of the rooms service on the host.
   - On the first install deploy.sh starts that host copy, because the container does not exist yet. Run deploy.sh once more after creating the containers, or switch the copy off yourself: `sudo systemctl disable --now hitu-kova-rooms`.
 - After `docker restart muzikinis-zaidimas`, restart `muzikinis-rooms` too: it is attached to that container's network, which a restart recreates. A reboot is different: Docker brings both back in the right order (tested).
@@ -740,9 +740,10 @@ If the public IP ever changes (for example when the VM is deleted and created ag
 | The game says YouTube refused with error 153 | YouTube got no Referer | Something strips it: a privacy extension, or another proxy/CDN layer setting `Referrer-Policy: no-referrer`. `curl -sI` must show our header. |
 | Ads before a song | The video's owner shows ads; you can't switch that off in an embed | The game shows the player with "wait or skip"; the clip starts after the ad. YouTube Premium accounts see no ads. |
 | A song never plays | The video was deleted or its owner forbids embedding (YouTube errors 100/101/150) | The game tries the song's next video, then swaps in another song, and remembers the dead video. Fix it as below. |
-| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping` must print `{"ok": true, "max": 4}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
-| Phones join, but answers and scores show up late or in bursts | Something between the browser and the rooms server holds the live stream in a buffer | `proxy_buffering off` missing in `location /api/`. Or a CDN in front (Cloudflare's orange cloud): try the record as DNS only. |
-| All phones dropped out at once and the big screen shows a new code | The rooms server restarted (an update with a new `rooms.py`, or a crash). Rooms live in memory | Join again with the new code. `journalctl -u hitu-kova-rooms --since '1 hour ago'` shows why it restarted. |
+| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping` must print `{"ok": true, "max": 4, "api": 2}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
+| The game says the rooms server is old (**Kambarių serveris dar senos versijos**) | The page is new, but the rooms program still runs its old code | `sudo docker restart muzikinis-rooms` (container), or `sudo systemctl restart hitu-kova-rooms` (service). The first command stops and starts the container, so Python reads the new `rooms.py`. |
+| **Silpnas ryšys – jungiamasi…** shows up again and again | That screen's questions to the server get no answer in time | Usually weak Wi-Fi: move the phone closer or switch it to mobile data. If every screen shows it at once, look at the server: `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping`. |
+| The big screen shows a new code | The rooms server restarted and the old room could not be brought back (the big screen was closed at that time) | Join again with the new code. `journalctl -u hitu-kova-rooms --since '1 hour ago'` shows why it restarted. |
 | A phone says the room is full (`kambarys pilnas`) | At most 4 phones per room | By design: `MAX_PLAYERS` in `server/rooms.py`. |
 | `systemctl status`: `failed`, or `activating (auto-restart)` over and over | The program stops right after starting | `journalctl -u hitu-kova-rooms -n 30` shows its last words. `Address already in use` = another program already uses port 8787: `sudo ss -ltnp \| grep 8787` names it. |
 
