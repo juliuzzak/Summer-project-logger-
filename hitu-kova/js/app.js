@@ -179,7 +179,12 @@ window.HK = window.HK || {};
         resume: function () { HK.sfx('tap'); if (!HK.resume()) HK.go('home'); },
         drop: function () {
           HK.modal('<h3>Ištrinti nebaigtą žaidimą?</h3><p>Jo tęsti nebegalėsi.</p><div class="row"><button class="btn" data-close autofocus>Ne</button><button class="btn pri" id="drop-yes">Ištrinti</button></div>');
-          HK.$('#drop-yes').addEventListener('click', function () { HK.session.clear(); HK.modalClose(); HK.rerender(); });
+          HK.$('#drop-yes').addEventListener('click', function () {
+            var g = HK.session.get();
+            HK.session.clear();
+            if (g && g.m === 'phones') HK.party.release(g); // telefonai nebelaukia
+            HK.modalClose(); HK.rerender();
+          });
         },
         daily: function () { HK.go('daily'); },
         mode: function (el) {

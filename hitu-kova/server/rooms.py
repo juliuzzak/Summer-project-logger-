@@ -34,9 +34,9 @@ from urllib.parse import parse_qs, urlsplit
 MAX_PLAYERS = 4
 MAX_ROOMS = 100
 MAX_BODY = 4096            # bytes; game messages are tiny
-ROOM_IDLE = 2 * 3600       # a room nobody is connected to disappears after 2 hours
-ROOM_MAX_AGE = 12 * 3600   # and every room after 12 hours
-HOST_GONE = 20 * 60        # a room whose big screen has been away this long closes
+HOST_GONE = 3 * 3600       # a room whose big screen has been away this long closes (ROOM in js/core.js is a minute shorter)
+ROOM_MAX_AGE = 12 * 3600   # any other room closes after 12 hours ...
+ROOM_QUIET = 3600          # ... but only once nothing has happened in it for an hour: a game being played never closes
 HEARTBEAT = 15             # seconds; an idle stream gets a comment line so proxies keep it open
 ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'   # no I and O: easy to read from a TV and to type
 ROUTE = re.compile(r'^/api/room/([A-Z]{4})/(join|events|send|leave)$')
@@ -78,6 +78,7 @@ class Room:
         self.players = {}       # id -> {'name', 'key', 'stream', 'hits'}
         self.order = []         # ids in the order they joined (decides the colours)
         self.state = None       # the host's last message to the phones, replayed on (re)connect
+        self.state_at = 0       # when it was sent: a phone that reconnects subtracts that from its countdown
         self.seq = 0
         self.created = self.touched = self.host_seen = time.time()   # host_seen: host last connected
 
@@ -97,8 +98,11 @@ class Room:
             if p['stream']:
                 p['stream'].put(msg)
 
-    def busy(self):
-        return self.host is not None or any(p['stream'] for p in self.players.values())
+    def expired(self, now):
+        """Is this room over? Never while people are playing in it."""
+        if self.host is None and now - self.host_seen > HOST_GONE:
+            return True
+        return now - self.created > ROOM_MAX_AGE and now - self.touched > ROOM_QUIET
 
     def drop(self, pid, msg=None):
         """Remove one phone from the room (it left, or the host removed it)."""
@@ -140,10 +144,8 @@ def sweep():
         now = time.time()
         with lock:
             for code in list(rooms):
-                r = rooms[code]
-                host_gone = r.host is None and now - r.host_seen > HOST_GONE
-                if now - r.created > ROOM_MAX_AGE or host_gone or (not r.busy() and now - r.touched > ROOM_IDLE):
-                    r.close()
+                if rooms[code].expired(now):
+                    rooms[code].close()
                     del rooms[code]
 
 
@@ -260,7 +262,7 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(msg, dict):
             return 400, {'error': 'nėra žinutės'}
         if who == 'host' and same(key, room.key):
-            room.state = msg
+            room.state, room.state_at = msg, time.time()
             room.to_players({'type': 'state', 'data': msg})
             return 200, {'ok': True}
         p = room.players.get(who) if isinstance(who, str) else None
@@ -281,6 +283,8 @@ class Handler(SimpleHTTPRequestHandler):
                     return 404, {'error': 'tokio žaidėjo nėra'}
                 room.drop(kick, {'type': 'kicked'})
                 return 200, {'ok': True}
+            if data.get('gone') and room.host:         # "close it if the big screen is away" – but it is here, in another tab
+                return 200, {'ok': False}
             room.close()                               # the host ends the game: the room closes
             del rooms[room.code]
             return 200, {'ok': True}
@@ -315,7 +319,7 @@ class Handler(SimpleHTTPRequestHandler):
                 p['stream'] = stream
                 stream.put({'type': 'hello', 'id': who, 'name': p['name'], 'host': room.host is not None})
                 if room.state is not None:
-                    stream.put({'type': 'state', 'data': room.state})
+                    stream.put({'type': 'state', 'data': room.state, 'age': round(time.time() - room.state_at, 1)})
                 room.to_host(room.roster())
             else:
                 refuse = (403, {'error': 'ne tavo kambarys'})

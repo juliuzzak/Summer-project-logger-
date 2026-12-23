@@ -88,8 +88,8 @@ window.HK = window.HK || {};
    * Kad uždarius ar perkrovus puslapį niekas nedingtų: po kiekvieno veiksmo žaidimas pasako HK.session.touch(), ir jo būsena
    * (ekrano funkcija pack() – paprastas objektas, dainos tik pagal id) įrašoma į localStorage. Saugomas vienas, paskutinis žaidimas.
    * Perkrovus skirtuką arba grįžus per 2 minutes žaidimas tęsiasi iš karto, vėliau (iki paros) – pradžios ekrano mygtuku „Tęsti“.
-   * Kova telefonais – iki 19 min.: paskui kambario serveryje nebėra. */
-  var SES = 1, SOON = 2 * 60000, DAY = 24 * 3600000, game = null;
+   * Kova telefonais – beveik 3 val.: tiek serveris laiko kambarį, kai didžiojo ekrano nėra (HOST_GONE faile server/rooms.py). */
+  var SES = 1, SOON = 2 * 60000, DAY = 24 * 3600000, ROOM = 179 * 60000, game = null;
   function liveId(id) { // šiame skirtuke žaidžiamo žaidimo id (sessionStorage išlieka perkrovus, bet ne uždarius)
     try {
       var ss = window.sessionStorage;
@@ -106,7 +106,11 @@ window.HK = window.HK || {};
     touch: function (away) { // away === 1: puslapis slepiamas ar uždaromas – tada neperrašom naujesnio žaidimo iš kito skirtuko
       var st = game && game.pack(), o = game && game.ses, g;
       if (!st) return;
-      if (away === 1) { g = HK.store.get('game', null); if (!g || g.id !== o.id || g.n > o.n) return; } else o.n++;
+      if (away === 1) { g = HK.store.get('game', null); if (!g || g.id !== o.id || g.n > o.n) return; }
+      else {
+        if (!o.n && (g = HK.store.get('game', null)) && g.m === 'phones' && g.s && g.s.room !== st.room) HK.party.release(g); // naujas žaidimas pakeičia nebaigtą kovą – jos telefonai nebelaukia
+        o.n++;
+      }
       HK.store.set('game', {v: SES, id: o.id, n: o.n, m: o.m, c: o.c, s: st, i: game.info ? game.info() : null, t: Date.now(), x: away === 1 ? 1 : 0});
       liveId(o.id);
     },
@@ -120,7 +124,7 @@ window.HK = window.HK || {};
       var g = HK.store.get('game', null);
       if (!g || g.v !== SES || !g.s || !HK.modeInfo(g.m)) return null;
       var age = Date.now() - g.t;
-      return age > -60000 && age < (g.m === 'phones' ? 19 * 60000 : DAY) ? g : null;
+      return age > -60000 && age < (g.m === 'phones' ? ROOM : DAY) ? g : null;
     },
     soon: function (g) { return g.id === liveId() || (g.x === 1 && Date.now() - g.t < SOON); } // ar tęsti iš karto, nieko nespaudus
   };

@@ -563,6 +563,8 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 .ph-board em { font-style: normal; font-weight: 800; }
 .ph-board em.up { color: var(--ok); } .ph-board em.no { color: var(--bad); }
 .ph-board b { font: 800 1.2rem var(--disp); min-width: 3ch; text-align: right; }
+.pj-net { display: flex; align-items: center; justify-content: center; gap: .7rem; }
+.pj-net .btn { flex: none; min-height: 2.2rem; margin: -.1rem -.5rem -.1rem 0; }
 .ph-net, .pj-net { position: fixed; left: 50%; top: calc(var(--hdr, 4rem) + .4rem); transform: translateX(-50%); z-index: 45; margin: 0; padding: .45rem 1rem; border-radius: 999px; background: var(--bad); color: #fff; font-weight: 800; font-size: .9rem; width: max-content; max-width: 92vw; text-align: center; box-shadow: 0 3px 0 var(--shadow); }
 @media (max-width: 760px) {
   .ph-lobby { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -580,6 +582,7 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 .pj-me b { font: 700 1.05rem var(--disp); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pj-me span { flex: 1; color: var(--mute); font-weight: 700; font-size: .85rem; white-space: nowrap; }
 .pj-me strong { font: 800 1.2rem var(--disp); white-space: nowrap; }
+.pj-me i { font-style: normal; } @media (max-width: 370px) { .pj-me i { display: none; } } /* siaurame telefone – tik kambario kodas */
 .pj-me small, .pj-big small { font-size: .6em; }
 .pj-card { padding: 1.3rem 1.1rem; border-radius: 22px; border: 3px solid var(--ink); background: var(--card); box-shadow: 0 5px 0 var(--shadow); }
 .pj-card.center, .pj-res { text-align: center; }
@@ -697,7 +700,7 @@ body.yt-open #toast { bottom: 12rem; bottom: calc(var(--dockh, 11rem) + .3rem); 
 .av { display: inline-grid; place-items: center; flex: none; width: 1.9rem; height: 1.9rem; margin-right: .4rem; vertical-align: middle; overflow: hidden; border-radius: 50%; border: 2px solid var(--pc); background: #FFF5D6; }
 .av img { display: block; width: 88%; height: 88%; }
 .av.big { width: 3.6rem; height: 3.6rem; margin: 0; border-width: 3px; }
-.who { display: inline-block; white-space: nowrap; }
+.who { display: inline-block; max-width: 100%; overflow-wrap: anywhere; } /* veidukas ir vardas laikosi kartu; laužiama tik kai vardas netelpa į visą eilutę */
 .board-p .av { margin: 0 -.2rem 0 -.55rem; }
 .pad-head .av { width: 2.2rem; height: 2.2rem; }
 .pj-me .av { flex: none; width: 2.4rem; height: 2.4rem; margin: 0; }

@@ -115,7 +115,8 @@ Packs from both rows can be combined, and they add up. For example, **Iki 2000**
 - **An unfinished game is kept in the browser** (localStorage key `game`), so closing the page by accident does not lose the cards and tokens. It is written after every step and once more when the page is hidden or closed.
   - Reloaded, or closed and opened again within 2 minutes: Laiko juosta, Atspėk dainą and Kova telefonais come back by themselves.
   - Later, up to 24 hours: the home screen shows **Tęsti žaidimą** with the players and their score (✕ throws the game away). The other games always come back this way, so a timer never starts while nobody is looking.
-  - Kova telefonais can be continued for 19 minutes, because the rooms server closes a room 20 minutes after the big screen has gone.
+  - Kova telefonais can be continued for almost 3 hours: the rooms server closes a room 3 hours after the big screen has gone. The time counts only while the big screen is away; during a game there is no limit.
+  - Throwing the game away (✕) or starting another one closes its room at once, so the phones do not wait for a big screen that will not come back. A game still running in another tab is left alone.
   - One unfinished game is kept; starting another one replaces it. **Mano muzika** games with your own files are not kept. The daily song remembers the tries already made.
   - It stays in that one browser: nothing is sent to the server, and another device does not see it.
 
@@ -201,7 +202,12 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
 - Every screen keeps one connection open (Server-Sent Events), and the server pushes each message down it at once. Answers go up as short POST requests.
 - The game itself runs on the big screen: it picks the questions, measures when each answer **arrives** and counts the points. A phone sends only its choice, so its clock does not matter and it cannot claim a faster time.
 - A phone that reloads, or loses the connection for a moment, comes back into the same room with its score and the text it was typing. The big screen comes back to the same game: after a reload, or when it was closed and opened again, it shows **Žaidimas išsaugotas** with one button, **Tęsti žaidimą** (browsers allow sound only after somebody presses something), and goes on from the same card or question. An unfinished challenge starts again from **Atversti**.
-- Limits: 4 phones per room, 100 rooms, messages up to 4 KB. A room closes when the host presses **Baigti**, when the big screen has been away for 20 minutes, when nobody has been connected for 2 hours, or after 12 hours at most.
+- Limits: 4 phones per room, 100 rooms, messages up to 4 KB. **A room never closes while people play.** It closes when the host presses **Baigti**, when the big screen has been away for 3 hours, or after 12 hours once nothing has happened in it for an hour.
+  - The times are at the top of `server/rooms.py` (`HOST_GONE`, `ROOM_MAX_AGE`, `ROOM_QUIET`). `ROOM` in `js/core.js` must stay a little shorter than `HOST_GONE`, so the big screen never offers a game whose room is gone.
+- **Made for a long evening.** A game of Laiko juosta to 10 cards with 4 players takes about 40–65 turns, well over an hour.
+  - A phone remembers its place for 12 hours after the last message from the room. Phone browsers often close a page left in the background; opened again, it comes back to the same place.
+  - A phone that was locked or showed another app opens a new connection as soon as it is back, because iPhones can drop the old one without telling the page. The server says how old the replayed message is, so the countdown on that phone stays right.
+  - While the big screen is away, the phones say so and offer **Išeiti**.
 - **Laiko juosta over the phones** (choose it under **Ką žaisite?**): the big screen plays the song and shows whose turn it is, that player's timeline and everyone's cards and coins. The player whose turn it is taps the record on their phone to start the song. **Čia** only puts the card down: it can still be moved, the song and artist can be typed or changed (**Žinau dainą +1**) and the song can be skipped. **Atversti** turns it. If others have a coin, their phones first show where the card was put and ask **Iššūkis!** or **Be iššūkio** (10 seconds, or less when everybody has answered). Everybody is asked at the same time, but they pick their places in turn order, starting from the next player: somebody who pressed early waits until the ones before them have decided. Each has 20 seconds, and the token is spent only when a place is chosen. The big screen shows the order and who has decided. The guess is sent as it is typed but shown to nobody before the card is turned (the big screen only says "spėjimas įrašytas"); **Įskaityti** / **Neįskaityti** is on the big screen. The title of a face-down card is never sent to the phones. Turns go in the order of the lobby list, which the host can change by dragging. A player who drops out is skipped; the big screen also has **Praleisti ėjimą**. **Atgal** is on the big screen (any step) and on the phone of the player whose turn it is (only the steps of this turn). Every undo raises a counter that travels with each message, so a press sent just before an undo is ignored instead of landing in the wrong place.
 - **Every player has a forest animal** (fox, wolf, bear, hare, moose, owl, boar, hedgehog, squirrel or beaver), shown with their name when their turn comes, on the scoreboard and in the results, in every game with turns. On one device the animal stays with the name (`HK.animalsOf`, saved in the browser); tapping it on the setup screen changes it. In Kova telefonais the big screen gives them out.
 - **The order of players** can be changed before the game by dragging the dots at the left of a name (or with the arrow keys on them), on the setup screen and in the phone lobby.
@@ -470,6 +476,18 @@ After **Atgal**, saved games and the challenge order (23 December 2026; YouTube 
 | Kova telefonais, big screen + 4 phones (73 checks) | the phone that pressed first still waits for the player before it; undo from the big screen and from the phone; an old press after an undo is ignored; the big screen reloaded, closed and opened again, also in the middle of a challenge; a player leaving during a challenge or on their turn; the largest message is 1.4 KB of the 4 KB allowed |
 | Kova telefonais, quiz with 4 phones | big screen reloaded in the middle of a question: same room, same question, same scores after **Tęsti žaidimą** |
 | Everything else | full play-through 42/42, YouTube flows 66/66 (all three sizes), Laiko juosta with 2 phones, Christmas pack, touch dragging, daily song pool (the same 43), data check, claude.ai version: all passed, 0 errors |
+
+A whole evening (23 December 2026; the clocks of the server and the browsers are moved forward, so hours take seconds):
+
+| Check | Result |
+|---|---|
+| When a room closes | 2, 5 and 13 hours of play: stays open; big screen away for 21 minutes and 2 h 59 min: stays; 3 h 1 min: closes; 13 hours old and untouched for 61 minutes: closes |
+| Laiko juosta to 10 cards, big screen + 4 phones, played by a script to the end (3 games) | 34–46 turns with challenges and **Atgal**; largest message 1.5 KB of 4 KB; memory of the big screen's page stays at 10 MB |
+| Phone page closed and opened again 3 h 25 min after joining | same place, same cards (before this change the phone lost its place after 3 hours) |
+| Phone locked, its connection dead without any error | connects again when unlocked and shows its turn (before: stuck until reloaded); the seconds left are the same as on the big screen |
+| Big screen closed for 2.5 hours | **Tęsti žaidimą**: same song, cards and tokens, all 4 phones still there |
+| Unfinished game thrown away or replaced by another one | the phones are told at once; a game running in another tab goes on |
+| Long names (16 letters) on a 320 px phone and on the big screen | nothing runs over the edge |
 
 ## Ideas for later
 

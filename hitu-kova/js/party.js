@@ -134,9 +134,10 @@ window.HK = window.HK || {};
   function chip(p) { return '<span class="chip" style="--pc:' + esc(p.color) + '"><i></i>' + esc(p.name) + '</span>'; }
 
   /* ---------- Paleidimas: ar šis puslapis turi grįžti į kambarį? ---------- */
+  var PLACE = 12 * 3600 * 1000; // tiek telefonas prisimena savo vietą po paskutinės žinios iš kambario (o ar kambarys dar yra, pasako serveris)
   function savedJoin() {
     var j = HK.store.get('pj', null);
-    return j && j.room && j.id && j.key && Date.now() - (j.t || 0) < 3 * 3600 * 1000 ? j : null;
+    return j && j.room && j.id && j.key && Date.now() - (j.t || 0) < PLACE ? j : null;
   }
   P.urlCode = function () { var m = /[?&]k=([A-Za-z]{4})(?:[&#]|$)/.exec(location.search); return m ? m[1].toUpperCase() : ''; };
   P.boot = function () {
@@ -158,6 +159,11 @@ window.HK = window.HK || {};
     ss.set('host', null);
     forget();
     api('api/room/' + h.room + '/leave', {id: 'host', key: h.key}).then(null, function () { /* */ });
+  };
+  /* Nebaigtos kovos atsisakyta arba ją pakeitė kitas žaidimas: kambarys uždaromas, kad telefonai nelauktų grįžtančio ekrano.
+     gone – tik jei didžiojo ekrano ten tikrai nėra (gal ta kova dar vyksta kitame skirtuke). */
+  P.release = function (g) {
+    api('api/room/' + g.s.room + '/leave', {id: 'host', key: g.s.key, gone: true}).then(null, function () { /* */ });
   };
   function cleanUrl() {
     if (!/[?&]k=/.test(location.search) || !window.history || !history.replaceState) return;
@@ -1040,6 +1046,8 @@ window.HK = window.HK || {};
     var nameV = HK.store.get('pname', '') || '';
     var me = null, es = null, st = null, view = pj ? 'joining' : 'form', err = '', shown = '';
     var guessOpen = {}, guessDraft = {}, gState = {}, gTimer = null, guessFocus = null, myTok = null; // „Žinau dainą“: atidaryta, tekstas, siuntimas, fokusas
+    var hidden = 0; // kada puslapis paslėptas (telefonas užrakintas ar atidaryta kita programėlė)
+    var lag = 0; // prisijungus iš naujo: prieš kiek sekundžių išsiųsta ši būsena – tiek mažiau liko ir laiko
     var hostOn = true, netOk = true, netT = null, retryT = null, cd = null, deadline = 0;
     var mine = {}, heard = {}, root = null, alive = true, sentTl = {}, tlSeen = '', rv = null; // rv – kiek kartų vedėjas atšaukė veiksmą
     var pg = HK.store.get('pg', null); // perkrovus telefoną savo rašytas spėjimas nedingsta
@@ -1078,6 +1086,14 @@ window.HK = window.HK || {};
         gone: function () { es = null; net(false); recheck(); }
       });
     }
+    /* Telefonas atrakintas: ryšys galėjo nutrūkti, nors naršyklė to dar nepastebėjo (taip nutinka „iPhone“ telefonuose).
+       Prisijungiam iš naujo – serveris iškart atsiunčia dabartinę būseną. */
+    function onWake(e) {
+      if (document.visibilityState === 'hidden') { hidden = Date.now(); return; }
+      var away = hidden && Date.now() - hidden > 3000;
+      hidden = 0;
+      if ((away || e.persisted) && alive && view === 'live' && es) open();
+    }
     function recheck() { // serveris neįleido: gal kambarys uždarytas, o gal mus pašalino?
       if (!alive || view !== 'live') return;
       api('api/room/' + me.room + '/join', {name: me.name, id: me.id, key: me.key}).then(function (r) {
@@ -1098,20 +1114,21 @@ window.HK = window.HK || {};
     function paintNet() {
       var el = root && HK.$('#pj-net', root);
       if (!el) return;
-      var msg = view !== 'live' ? '' : !netOk ? 'Ryšys nutrūko – jungiamasi iš naujo…' : !hostOn ? 'Didysis ekranas atsijungė – palauk, kol jis vėl prisijungs.' : '';
-      el.textContent = msg;
+      var msg = view !== 'live' ? '' : !netOk ? 'Ryšys nutrūko – jungiamasi iš naujo…' : !hostOn ? 'Didysis ekranas atsijungė – palauk' : '';
+      el.innerHTML = '<span>' + esc(msg) + '</span>' + (msg && netOk ? '<button class="btn sm" data-act="leave">Išeiti</button>' : '');
       el.hidden = !msg;
     }
     function onMsg(m) {
+      if (me && Date.now() - me.t > 60000) { me.t = Date.now(); HK.store.set('pj', me); } // kol žaidžiama, vieta nepasensta
       if (m.type === 'hello') { hostOn = !!m.host; paintNet(); }
       else if (m.type === 'host') { hostOn = !!m.online; paintNet(); }
-      else if (m.type === 'state' && m.data) { st = m.data; onState(); }
+      else if (m.type === 'state' && m.data) { st = m.data; lag = m.age || 0; onState(); }
       else if (m.type === 'closed') ended('closed');
       else if (m.type === 'kicked') ended('kicked');
     }
     function onState() {
       if (st.t === 'q') {
-        deadline = Date.now() + (typeof st.left === 'number' ? st.left : st.dur) * 1000;
+        deadline = Date.now() + ((typeof st.left === 'number' ? st.left : st.dur) - lag) * 1000;
         var did = (st.done || []).indexOf(me.id) >= 0;
         if (did && mine[st.id] == null) mine[st.id] = -1; // atsakyta prieš perkraunant – kuris, nebežinom
         // tas pats klausimas (kažkas atsakė): nepiešiam iš naujo, kad nepradingtų paspaudimas
@@ -1119,7 +1136,7 @@ window.HK = window.HK || {};
         if (!heard['q' + st.id]) { heard['q' + st.id] = 1; buzz(30); }
       }
       if (st.t === 'tl') {
-        deadline = st.left != null ? Date.now() + st.left * 1000 : 0;
+        deadline = st.left != null ? Date.now() + (st.left - lag) * 1000 : 0;
         if (st.rv !== rv) { // kažkas paspaudė „Atgal“ – parodom, kas pasikeitė; grąžintos monetos nekrinta
           if (rv != null && st.um) HK.toast('↶ ' + st.um);
           rv = st.rv; myTok = null;
@@ -1231,7 +1248,7 @@ window.HK = window.HK || {};
     function meHtml() {
       var p = self();
       return '<div class="pj-me" id="pj-me" style="--pc:' + (p ? esc(p.color) : 'var(--line)') + '">' + (p ? HK.av(p) : '') + '<b>' + esc(me.name) + '</b>' +
-        '<span>Kambarys ' + esc(me.room) + '</span><strong>' + (p ? p.score : 0) + ' <small>' + (st && (st.t === 'tl' || st.unit === 'kort.') ? 'kort.' : 'tšk.') + '</small></strong></div>';
+        '<span><i>Kambarys </i>' + esc(me.room) + '</span><strong>' + (p ? p.score : 0) + ' <small>' + (st && (st.t === 'tl' || st.unit === 'kort.') ? 'kort.' : 'tšk.') + '</small></strong></div>';
     }
     function paintMe() { var el = root && HK.$('#pj-me', root); if (el) el.outerHTML = meHtml(); }
     function waitHtml(title, text) {
@@ -1408,6 +1425,8 @@ window.HK = window.HK || {};
       mount: function (v) {
         root = HK.$('#pj', v);
         document.body.classList.add('toast-top'); // mygtukai apačioje – pranešimas jų neuždengia
+        document.addEventListener('visibilitychange', onWake);
+        window.addEventListener('pageshow', onWake);
         if (pj && view === 'joining' && !me) { draw(); join(pj.name, pj); return; } // grįžtam į tą patį kambarį
         draw();
       },
@@ -1416,6 +1435,8 @@ window.HK = window.HK || {};
         clearInterval(cd); clearTimeout(netT); clearTimeout(retryT);
         if (es) { es.close(); es = null; }
         document.body.classList.remove('toast-top');
+        document.removeEventListener('visibilitychange', onWake);
+        window.removeEventListener('pageshow', onWake);
         wake(false);
       },
       acts: {
