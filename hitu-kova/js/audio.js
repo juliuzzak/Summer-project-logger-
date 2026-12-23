@@ -452,7 +452,7 @@ window.HK = window.HK || {};
       } else {
         side = '<div class="reveal ' + (st.ok ? 'ok' : 'bad') + '"><p class="kicker">' + (st.ok ? 'Atspėta! +' + HK.pts(7 - st.marks.length) : st.void ? 'Daina neįskaityta' : 'Neatspėta') + '</p>' +
           '<h3>' + esc(s.t) + '</h3><p class="by">' + esc(s.a) + (s.y ? ' · ' + esc(HK.yearLabel(s)) : '') + '</p>' +
-          (st.void ? '<p class="fact">' + esc(st.void) + '</p>' : (st.fact == null ? (st.fact = HK.fact(s)) : st.fact) ? '<p class="fact">' + esc(st.fact) + '</p>' : '') +
+          (st.void ? '<p class="fact">' + esc(st.void) + '</p>' : '') +
           '<div class="row">' + (st.void ? '' : '<button class="btn" data-act="full">' + (yt ? '▶ Klausyti dainos' : 'Klausyti 30 s') + '</button>') +
           '<button class="btn pri big" data-act="next" autofocus>' + (done + 1 >= total ? 'Rezultatai' : 'Kita daina') + '</button></div></div>';
       }

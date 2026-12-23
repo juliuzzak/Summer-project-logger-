@@ -56,7 +56,7 @@ rooms() {
     systemctl daemon-reload            # systemd re-reads its service files
   fi
   systemctl enable --quiet hitu-kova-rooms.service   # start at every boot
-  # Restart only when the server program changed: a restart ends the games being played.
+  # Restart only when the server program changed: every room has to reconnect after a restart.
   if [ "$sum" != "$(cat "$state/rooms.sha256" 2>/dev/null)" ] || ! systemctl is-active --quiet hitu-kova-rooms.service; then
     echo "==> (Re)starting the rooms server"
     systemctl restart hitu-kova-rooms.service

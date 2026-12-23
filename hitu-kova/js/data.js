@@ -1471,3 +1471,33 @@ HK.TR = {
   kaipbus: ['Kā būs?', 'Jak będzie?', '¿Cómo será?', 'Wie wird es sein?'],
   beprociaibalandz: ['Trakie baloži', 'Szalone gołębie', 'Palomas locas', 'Verrückte Tauben']
 };
+/* Jaustukų mįslės Viktorinai (id → jaustukai) toms dainoms, kurios neturi savo „e“. Atskirai, kad nesikeistų užuominų žaidimas ir dienos daina
+   (jiems reikia ir faktų). Tik jaustukai iki 13.1 versijos – naujesnių senesni įrenginiai nerodo. */
+HK.EMO = {
+  inmymind: '👉🧠💭', walkingwithele2: '🚶🐘🐘', juodaorchideja: '🖤🌺', melynamelyna: '🔵🔵', d39: '3️⃣9️⃣', ruduo: '🍂🍁🌧️', panelevertamilij: '👩💰💰💰', panelevertamil3: '👩💰💰💰', norimsokti: '🙋💃🕺',
+  zmogusvelniskaib: '🧍😈😱✨', tuprivalaiskambe: '👉❗🔔', melodramos: '🎭😭🎬', pasilikpraeity: '✋⏪📅', jeigupasaulispri: '🌍🤲🙋', sivasara: '☀️🏖️🍉', manjauviskoperda: '📦📦📦🤯',
+  vaziuojukursirdi: '🚗➡️❤️', atsukimlaika: '⏪🕐', nepabaigtaistori: '📖🚧', lauzai: '🔥🏕️🎸', lauzai2: '🔥🏕️🎸', d1000vetru: '1️⃣0️⃣0️⃣0️⃣🌪️', tiktok2: '⏰⏱️', lupusaldumo: '👄🍬',
+  micasatucasa: '🏠🤝🏠🇪🇸', melage: '🤥👩', melagis: '🤥👨', tavomeilemeluoja: '💔🤥', veidrodziaimeluo: '🪞🤥', ikvepk: '👃🌬️', breathein: '👃🌬️', voras2: '🕷️🕸️', saltosnaktys: '🥶🌙🌙',
+  prieezerelio: '🏞️🎣', nenoriugriztnamo: '🙅‍♀️🔙🏠', zvaigzdes: '⭐🌟✨', mantrukstadienu: '📆❌😩', ugnis: '🔥🔥', paleidom: '🕊️👐', deltopasaulisnes: '🌍🔄🚫🛑', ieskau: '🔍👀', roze: '🌹', patogu: '🛋️😌',
+  ikliuvau: '🪤😱', karaliai: '👑👑👑', karaliai2: '👑👑👑', kolvakarasilgas: '🌆⏳', seniaiseniai: '📜🏰🐉', stadionai: '🏟️🏟️', bumajajai: '💥🙈', notafraid: '😱❌💪', atidaviautauvisk: '📦📦➡️👉',
+  jimano: '👩🔐🙋‍♂️', dalismanes: '🧩🙋', ismokykmanesypso: '👩‍🏫😄', taveradau: '🔍👉🎉', cirkas: '🎪🤡', cirkas2: '🎪🤡', kodel: '❓🤔❓', geles: '💐🌷🌼', sirdisantbalto2: '❤️❄️⬜', padovanojau: '🎁🤲',
+  padovanokman: '🎁👉🙋‍♀️', suraskmane: '🗺️🔍🙋‍♂️', kelysustojalaika: '🛣️✋🕐', superstar2: '🦸⭐', tyloj: '🤫🔇', vakarvakare: '🌆⏪', alyvos: '💜🌸🌳', nezaisk: '🚫🎮', ivenesuela: '✈️🇻🇪',
+  raudonojsviesoj: '🔴💡', needyourlove: '🙏👉❤️', marsokanjonai: '🔴🪐🏜️', tellmeyourstory: '🗣️📖👂', ikiausros: '🌙➡️🌅', prisimink: '🧠💭', jura: '🌊🐚⛵', tuktuk: '🚪✊✊', mazule: '🤏👧',
+  grazausiaeglute: '😍🎄🥇', wildestdreams: '🐆💤💭', omespriejuros: '👫🏖️🌊', isletoleidzias2: '🐌🌇', milijonasnaktu: '1️⃣0️⃣0️⃣0️⃣0️⃣0️⃣0️⃣🌙', raudonivakarai2: '🔴🌆🌆', atthesun: '😎👉☀️',
+  ateinasenis: '🚶👴🎅', antdebesu: '☁️🧘☁️', vienas: '1️⃣🧍‍♂️', amore: '🇮🇹❤️', nusiplaunirankas: '🧼👐💦', sleepingalone: '😴🛏️1️⃣', imariasivalias: '🌊⛵🕊️', nervai2: '😤⚡🧠', kaledoskartu: '🎄🤝',
+  izinuteatsakyk2: '💬📱↩️', labasrytas: '👋🌅☕', mangai: '🥭🥭', dealas: '🤝💼', ziemosdaina: '❄️🎵', siampasauly2: '🌍📍', jeigyvenciaumenu: '🏠🌙👩‍🚀', d17: '1️⃣7️⃣', parasykmanlaiska: '✍️✉️🗼',
+  cempionai: '🏆🥇', zaliaibaltidiev: '💚🤍🏀', skambinaubaznyc: '📞⛪', saugoksirdi: '🛡️❤️', tenkursapnai: '📍💤💭', begantisviesa: '🏃💡', tupareigunas: '👉👮', pauksciai: '🐦🕊️🐦', tevelis: '👨‍👧❤️',
+  teciai: '👨‍👦👨‍👧', salta: '🥶🧊', asziuriuitavepas: '👀🌍', tinginiovasara: '🦥☀️', juodajuodajuodaj: '⚫⚫⚫⚫🌙', seasons: '❄️🌷☀️🍂', visizenklai: '🛑🚸⚠️', mantra: '🧘🕉️', geriausimusuvaka: '🥇🌆🍻',
+  nesastikvejas: '🙋‍♂️💨', vandenyne: '🌊🐋', messiandienger2: '🍻📅👥', sirdis: '❤️', krentasniegas: '🌨️⬇️❄️', meilesmasina: '❤️🤖', nemirtingi: '♾️💪💀🚫', simplejoy: '😊👌', neiseikdarpabuk: '🚪✋🥺',
+  lighton: '💡✅', lietuvamusukai2: '🇱🇹🏡🐄', berzas: '🌳🤍🖤', berniukams: '👦👦🎁', patalai: '🛏️🛌', siauresvejas: '🧭⬆️💨', uzgisikivestuviu: '🩹➡️💒', loveisallwegot: '❤️💯🤲', sianaktgriztu: '🌃🔙🏠',
+  eskalatoriusidan: '🏬↗️☁️😇', laukugele2: '🌾🌼', rytasperone: '🌅🚉', rytasperone2: '🌅🚉', liudnoskaledos: '😢🎄', tubuciavai2: '👉💋', buciuokbuciuok: '💋💋', ufonautai: '🛸👽👽', kaledunaktityl: '🎄🌙🤫',
+  didziojopirstote: '👍📚🤓', greicio: '🏎️💨', mintyse: '💭🧠💭', skauda: '🤕💔', palinkekgeruk: '💌🎄😊', varnaalbertina: '🐦🖤👒', perkunas: '⚡⛈️🔨', meilesnenusipirk: '❤️🚫💳', aerobika: '🤸‍♀️🏋️‍♀️🎽',
+  aspakeliui: '🙋‍♂️🚗📍', plikiudaina: '👨‍🦲👨‍🦲🎵', akys: '👁️👁️', oisermuksnio: '🌳🔴🐦', saule: '☀️🌞', muzikakurisaugo: '🎵🛡️', gerosziemos: '👍❄️⛷️', tavospalvos: '🎨🌈👉', sauksmas: '📢😫',
+  isaukstai: '🏔️👇👀', nekaledosbetaves: '🚫🎄💔', meileslaivas: '❤️🚢', kaisirpstavysnio: '🍒🍒🌾', d9danguj: '9️⃣☁️😇', m1kucinskai: '🚪👨‍👩‍👧‍👦🏠🎄', nebetylisirgalia: '📣🏀🙌', makemehuman: '🤖➡️🧍',
+  vandenszenklai: '💧♒', velniasmanpatin: '😈👍🎄', saldijuodanaktis: '🍬⚫🌙', angelai: '👼👼', menulis: '🌕🌙', margarita2: '🍸🧂🍋', lyja2: '🌧️☔', lietauslasai2: '🌧️💧💧', lietauskambarys: '🌧️🚪🛋️',
+  palangamociuciu: '🏖️👵👵', kiemas2: '🏘️⚽👦', juodasgarvezys: '⚫🚂', uzrakintasurakin: '🔒🔐⛓️', saulesmiestas: '☀️🏙️', eilinedienaroj2: '📅🌴😇', sokiukarstligeas: '💃🤒🌡️', meilessimfonija: '❤️🎻🎼',
+  neliudekliute: '🚫😢🦁', sombrero2: '🇲🇽🌵🎩', keturiasdesimtka: '4️⃣0️⃣🌰', paskutinissoki2: '🔚💃🕺', kaledueglute: '🎄✨🎁', koloradovabalai: '🥔🐞🇺🇸', geltonazaliaraud: '🟡🟢🔴', meilesnera: '❤️🚫',
+  pasaulisgrazus: '🌍😍', riesutuzydejim2: '🥜🌸', sportas: '⚽🏀🏃', aspeduneradau: '👣🔍❌', svajoklis3: '💭😴🌈', tryskanados: '3️⃣🇨🇦', simtaspavasariu: '💯🌷', kaboom: '💥💣', tupalinkekmang2: '👋💨⛵',
+  miskudukra: '🌲👧🌲', lopsine2: '👶🎵😴', santechnikasisuk: '🔧🚽📍', debesys2: '☁️☁️☁️', myliukina: '❤️🎬🍿', wecamefromthesun: '👥⬅️☀️', omanosaule: '😮🙋‍♂️☀️', talktome: '🗣️👂🙋‍♀️', alright: '👌😎',
+  chicachico: '👧👦🇪🇸', freelove: '🆓❤️', youandi: '👉➕🙋', wheredyouwannago: '🗺️❓✈️', yesido: '✅💍👰', leadingmehome: '🧭🏠', daromehiphop: '🎤🧢✌️', demonay: '👹💵'
+};

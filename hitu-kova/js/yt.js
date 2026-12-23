@@ -4,7 +4,7 @@
  * Vaizdo nerodom: girdisi tik garsas, o ekrane sukasi plokštelė.
  *   clip(daina, {start, dur, onplay, onend, onerr}) – paslėptas klipas spėjimui; onplay – kai daina TIKRAI skamba
  *   show(daina, {start})                            – grotuvas be vaizdo: plokštelė, laiko juosta, pauzė
- *   stop() – sustabdo klipą, close() – sustabdo viską ir paslepia grotuvą */
+ *   stop() – sustabdo klipą, close() – sustabdo viską ir paslepia grotuvą, hold(true/false) – pristabdo klipą ir tęsia nuo tos pačios vietos */
 window.HK = window.HK || {};
 (function (HK) {
   'use strict';
@@ -251,12 +251,18 @@ window.HK = window.HK || {};
     if (!loop) loop = setInterval(tick, 50); // kas 50 ms – kad pusės sekundės klipas nenusitęstų
   }
   function go(j) {
+    if (j.held) return; // pauzė – paleis hold(false)
     var v = j.ids[j.idx];
     j.asked = Date.now(); j.phase = 'wait'; j.playEvt = false; j.lastT = -1; j.heard = false; j.moved = 0;
     if (j.kind === 'show' && j.help) setDock('show', j.song, ''); // kitas įrašas – vaizdą vėl slepiam
     j.help = null;
     try {
       if (P.isMuted && P.isMuted()) P.unMute();
+      if (j.go && loadedId && j.ids.indexOf(loadedId) >= 0 && P.getPlayerState() > 0) { // ta pati daina dar skamba (ar sustabdyta) – groja toliau nuo tos pačios vietos
+        j.idx = j.ids.indexOf(loadedId); j.go = false;
+        if (P.getPlayerState() === 2) P.playVideo();
+        return;
+      }
       if (loadedId === v) {
         if (P.getPlayerState() === 1) P.pauseVideo();
         P.seekTo(j.start || 0, true); P.playVideo();
@@ -293,6 +299,7 @@ window.HK = window.HK || {};
     if (!j) { if (loop) { clearInterval(loop); loop = null; } return; }
     if (j.kind === 'show') { showTick(j); return; }
     if (j.kind !== 'clip' || !P || !P.getPlayerState || j.phase === 'done') return;
+    if (j.held) { if (P.getPlayerState() === 1) { try { P.pauseVideo(); } catch (e) { /* */ } } return; } // įrašas, kuris kraunasi per pauzę, irgi laukia
     var s = P.getPlayerState(), t = P.getCurrentTime ? (P.getCurrentTime() || 0) : 0, n = Date.now();
     if (j.phase === 'wait') {
       // daina skamba, kai grotuvas sako „groja“ ir laikas jau ties mūsų pradžia (o ne reklama nuo nulio)
@@ -360,17 +367,27 @@ window.HK = window.HK || {};
     startJob({kind: 'clip', song: s, start: o.start || 0, dur: o.dur || 5, acc: 0, run: false,
       onplay: o.onplay, onend: o.onend, onerr: o.onerr});
   };
-  Y.show = function (s, o) {
+  Y.show = function (s, o) { // o.go – jei ta daina jau skamba, tęsti ją, o ne pradėti iš naujo
     if (!s) return;
     o = o || {};
     var st = o.start != null ? o.start : (override(s) && override(s).s != null ? override(s).s : 0);
-    startJob({kind: 'show', song: s, start: st});
+    startJob({kind: 'show', song: s, start: st, go: !!o.go});
     setDock('show', s, '');
     nowUi(false, st, 0);
     keep(o.from || document.activeElement); // „iPhone“ Safari paspausto mygtuko nefokusuoja, todėl pirmiausia – o.from
   };
   Y.busy = function () { return !!job && job.kind === 'clip'; };
   Y.elapsed = function () { return job && job.kind === 'clip' && job.phase === 'play' ? elapsed(job) : 0; };
+  Y.hold = function (on) { // žaidimo pauzė
+    var j = job;
+    if (!j || j.kind !== 'clip' || !!j.held === !!on) return;
+    if (j.run) { j.run = false; j.acc += (Date.now() - j.t0) / 1000; }
+    j.held = !!on;
+    if (on) { try { if (P && P.pauseVideo) P.pauseVideo(); } catch (e) { /* */ } return; }
+    if (!j.asked || !loadedId) { ensurePlayer().then(function () { if (job === j && (!j.asked || !loadedId)) go(j); }, function () { /* klaidą praneš startJob */ }); return; }
+    j.asked = Date.now(); j.lastT = -1;
+    try { P.playVideo(); } catch (e) { /* */ }
+  };
   Y.stop = function () {
     if (!job || job.kind !== 'clip') return;
     try { if (P && P.pauseVideo) P.pauseVideo(); } catch (e) { /* */ }

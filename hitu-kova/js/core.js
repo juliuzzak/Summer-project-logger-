@@ -89,7 +89,7 @@ window.HK = window.HK || {};
    * (ekrano funkcija pack() – paprastas objektas, dainos tik pagal id) įrašoma į localStorage. Saugomas vienas, paskutinis žaidimas.
    * Perkrovus skirtuką arba grįžus per 2 minutes žaidimas tęsiasi iš karto, vėliau (iki paros) – pradžios ekrano mygtuku „Tęsti“.
    * Kova telefonais – beveik 3 val.: tiek serveris laiko kambarį, kai didžiojo ekrano nėra (HOST_GONE faile server/rooms.py). */
-  var SES = 1, SOON = 2 * 60000, DAY = 24 * 3600000, ROOM = 179 * 60000, game = null;
+  var SES = 2, SOON = 2 * 60000, DAY = 24 * 3600000, ROOM = 179 * 60000, game = null;
   function liveId(id) { // šiame skirtuke žaidžiamo žaidimo id (sessionStorage išlieka perkrovus, bet ne uždarius)
     try {
       var ss = window.sessionStorage;
@@ -107,10 +107,7 @@ window.HK = window.HK || {};
       var st = game && game.pack(), o = game && game.ses, g;
       if (!st) return;
       if (away === 1) { g = HK.store.get('game', null); if (!g || g.id !== o.id || g.n > o.n) return; }
-      else {
-        if (!o.n && (g = HK.store.get('game', null)) && g.m === 'phones' && g.s && g.s.room !== st.room) HK.party.release(g); // naujas žaidimas pakeičia nebaigtą kovą – jos telefonai nebelaukia
-        o.n++;
-      }
+      else o.n++;
       HK.store.set('game', {v: SES, id: o.id, n: o.n, m: o.m, c: o.c, s: st, i: game.info ? game.info() : null, t: Date.now(), x: away === 1 ? 1 : 0});
       liveId(o.id);
     },
@@ -383,6 +380,9 @@ window.HK = window.HK || {};
       case 'buzz': tone(c, 110, t, 0.6, 'square', 0.09); break;
       case 'tap': tone(c, 880, t, 0.05, 'sine', 0.06); break;
       case 'coin': tone(c, 1320, t, 0.07, 'square', 0.05); tone(c, 1760, t + 0.07, 0.22, 'square', 0.05); break;
+      case 'join': tone(c, 523, t, 0.1, 'triangle', 0.14); tone(c, 784, t + 0.09, 0.2, 'triangle', 0.14); break;             // prisijungė žaidėjas
+      case 'intro': [392, 523, 659].forEach(function (f, i) { tone(c, f, t + i * 0.09, 0.16, 'triangle', 0.11); }); break;   // naujas klausimas
+      case 'pop': tone(c, 700, t, 0.05, 'sine', 0.12); tone(c, 1050, t + 0.04, 0.08, 'sine', 0.1); break;                    // kas nors atsakė
     }
   };
 
@@ -426,6 +426,33 @@ window.HK = window.HK || {};
     fallback();
   };
 
+  /* ---------- Šventinės smulkmenos ---------- */
+  var calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false}; // telefone ar kompiuteryje animacijos išjungtos
+  HK.confetti = function () {
+    var old = document.getElementById('confetti'), d = document.createElement('div'), h = '';
+    if (old) old.parentNode.removeChild(old);
+    if (calm.matches) return;
+    d.id = 'confetti'; d.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 48; i++) {
+      h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + ['#FDB913', '#2FBF71', '#E23B4E', '#fff'][i % 4] + ';animation-delay:' + (Math.random() * 0.9).toFixed(2) + 's;animation-duration:' +
+        (2.2 + Math.random() * 1.6).toFixed(2) + 's;--sx:' + Math.round(Math.random() * 160 - 80) + 'px;--rz:' + Math.round(360 + Math.random() * 900) + 'deg"></i>';
+    }
+    d.innerHTML = h;
+    document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 5000);
+  };
+  HK.countUp = function (el, from, to, wait, ms) { // skaičius suskaičiuojamas akyse: po wait ms, per ms
+    if (calm.matches || from === to || !window.requestAnimationFrame) { el.textContent = to; return; }
+    var t0 = Date.now() + wait;
+    el.textContent = from;
+    (function step() {
+      var k = Math.max(0, Math.min(1, (Date.now() - t0) / ms));
+      if (!document.body.contains(el)) return;
+      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) window.requestAnimationFrame(step);
+    })();
+  };
+
   /* ---------- Modalinis langas ---------- */
   HK.modal = function (html, onClose) {
     var root = HK.$('#modal-root');
@@ -456,13 +483,15 @@ window.HK = window.HK || {};
   HK.view = function () { return HK.$('#view'); };
   HK.show = function (screen) {
     if (HK.modalClose) HK.modalClose();
-    if (HK.yt && HK.yt.close) HK.yt.close(); // naujas ekranas – muzika sustoja
+    if (HK.yt && HK.yt.close) HK.yt.close(); // naujas ekranas – daina ir foninė muzika sustoja
+    if (HK.music) HK.music.stop();
     var fx = document.getElementById('coinfx'); if (fx) fx.parentNode.removeChild(fx); // ir monetų animacija
     HK.session.off(); // ankstesnis žaidimas (jei buvo) lieka išsaugotas
     if (current && current.unmount) { try { current.unmount(); } catch (e) { console.error(e); } }
     current = screen;
     HK.session.use(screen);
     var v = HK.view();
+    v.className = screen.wide ? 'wide' : ''; // kova telefonais užima visą ekrano plotį
     v.innerHTML = screen.render();
     v.scrollTop = 0;
     window.scrollTo(0, 0);
@@ -496,12 +525,13 @@ window.HK = window.HK || {};
 
   HK.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
-  /* veiksmai per data-act */
+  /* veiksmai per data-act; ko nėra ekrano acts, atiduodama jo act(vardas, elementas) – pvz. kambariui, kuris perduoda žaidimui */
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el || !current || !current.acts) return;
-    var fn = current.acts[el.getAttribute('data-act')];
+    var name = el.getAttribute('data-act'), fn = current.acts[name];
     if (fn) { e.preventDefault(); fn.call(current, el, e); }
+    else if (current.act) { e.preventDefault(); current.act(name, el); }
   });
 
   /* Bakstelėjimas kiekvienam pirštui atskirai (dvikovoje du žaidėjai liečia ekraną vienu metu).
@@ -535,30 +565,31 @@ window.HK = window.HK || {};
 
   /* Sąrašo rikiavimas tempiant: box – sąrašas, item – eilutės, handle – rankenėlė eilutėje; paleidus kviečiama done(iš, į).
      Tempiant eilutės tik pastumiamos (transform), o tikra tvarka keičiama paleidus – todėl pirštas „nepametamas“.
-     Klaviatūra: rankenėlė yra mygtukas, rodyklės aukštyn ir žemyn perkelia per vieną vietą. */
+     Klaviatūra: rankenėlė yra mygtukas, rodyklės perkelia per vieną vietą. Kai kortelės stovi viena šalia kitos – tempiama į šonus. */
   HK.GRIP = '<svg viewBox="0 0 12 20" aria-hidden="true" focusable="false"><g fill="currentColor"><circle cx="3" cy="3" r="2"/><circle cx="9" cy="3" r="2"/>' +
     '<circle cx="3" cy="10" r="2"/><circle cx="9" cy="10" r="2"/><circle cx="3" cy="17" r="2"/><circle cx="9" cy="17" r="2"/></g></svg>';
   HK.dragSort = function (box, item, handle, done) {
     if (!box) return;
     var busy = false;
+    function row(list) { return list.length > 1 && list[1].getBoundingClientRect().left >= list[0].getBoundingClientRect().right - 2; } // šalia vienas kito
     box.addEventListener('pointerdown', function (e) {
       var h = e.target.closest ? e.target.closest(handle) : null;
       if (!h || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
       var list = HK.$$(item, box), el = h.closest(item), from = list.indexOf(el), to = from;
       if (from < 0 || list.length < 2) return;
-      var y0 = e.clientY, sy = window.pageYOffset, id = e.pointerId;
-      var c = list.map(function (r) { var q = r.getBoundingClientRect(); return (q.top + q.bottom) / 2; });
-      var step = Math.abs(c[from === 0 ? 1 : from] - c[from === 0 ? 0 : from - 1]); // eilutės aukštis su tarpu
+      var side = row(list), y0 = side ? e.clientX : e.clientY, sy = window.pageYOffset, id = e.pointerId, shift = side ? 'translateX(' : 'translateY(';
+      var c = list.map(function (r) { var q = r.getBoundingClientRect(); return side ? (q.left + q.right) / 2 : (q.top + q.bottom) / 2; });
+      var step = Math.abs(c[from === 0 ? 1 : from] - c[from === 0 ? 0 : from - 1]); // eilutės aukštis (kortelės plotis) su tarpu
       e.preventDefault();
       busy = true; box.classList.add('sorting'); el.classList.add('drag');
       function move(ev) {
         if (ev.pointerId !== id) return;
-        var dy = ev.clientY - y0 + window.pageYOffset - sy, y = c[from] + dy;
+        var dy = side ? ev.clientX - y0 : ev.clientY - y0 + window.pageYOffset - sy, y = c[from] + dy;
         to = from;
         c.forEach(function (m, i) { if (i < from && y < m + step * 0.4) to = Math.min(to, i); else if (i > from && y > m - step * 0.4) to = Math.max(to, i); });
-        el.style.transform = 'translateY(' + dy + 'px)';
+        el.style.transform = shift + dy + 'px)';
         list.forEach(function (r, i) {
-          if (r !== el) r.style.transform = i > from && i <= to ? 'translateY(' + -step + 'px)' : i < from && i >= to ? 'translateY(' + step + 'px)' : '';
+          if (r !== el) r.style.transform = i > from && i <= to ? shift + -step + 'px)' : i < from && i >= to ? shift + step + 'px)' : '';
         });
         if (ev.cancelable) ev.preventDefault();
       }
@@ -573,9 +604,9 @@ window.HK = window.HK || {};
     });
     box.addEventListener('keydown', function (e) {
       var h = e.target.closest ? e.target.closest(handle) : null;
-      if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-      var list = HK.$$(item, box), i = list.indexOf(h.closest(item)), j = i + (e.key === 'ArrowUp' ? -1 : 1);
-      if (j < 0 || j >= list.length) return;
+      if (!h) return;
+      var list = HK.$$(item, box), keys = row(list) ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'], at = keys.indexOf(e.key), i = list.indexOf(h.closest(item)), j = i + (at ? 1 : -1);
+      if (at < 0 || j < 0 || j >= list.length) return;
       e.preventDefault(); e.stopPropagation();
       done(i, j);
       var g = HK.$$(item + ' ' + handle)[j]; if (g) HK.focus(g);

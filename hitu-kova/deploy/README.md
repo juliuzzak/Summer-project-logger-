@@ -264,7 +264,7 @@ journalctl -u hitu-kova-rooms -n 30
 
 | Other commands | What they do |
 |---|---|
-| `sudo systemctl restart hitu-kova-rooms` | Stops and starts it. Games being played end, because rooms live in memory. |
+| `sudo systemctl restart hitu-kova-rooms` | Stops and starts it. Rooms live in memory, but every big screen brings its own room back in a few seconds, so games go on. |
 | `sudo systemctl stop hitu-kova-rooms`, `… start …` | Stop or start it by hand. A stop lasts until the next boot or the next deploy.sh run. |
 | `sudo systemctl disable --now hitu-kova-rooms` | Stops it and keeps it from starting at boot. The **Kova telefonais** card then disappears from the game; the rest keeps working. deploy.sh switches it on again at the next update. |
 | `sudo systemctl daemon-reload` | Makes systemd re-read service files after one was edited. deploy.sh does this for you when the file changed. |
@@ -344,7 +344,7 @@ On your phone, open **https://muzikinis-zaidimas.getlumous.com**:
   - iPhone: Share → Add to Home Screen.
   - Android Chrome: ⋮ → Add to Home screen / Install.
 - TV: open the address in the TV's browser, or cast a Chrome tab. The remote's arrow keys move between buttons and OK presses.
-- **Kova telefonais**: on the computer or TV choose **Kova telefonais** → **Pradėti**. A QR code and a 4-letter room code appear.
+- **Kova telefonais**: on the computer or TV choose **Kova telefonais**. A QR code and a 4-letter room code appear, with the games to choose from next to them.
   - Scan the QR code with the phone's camera. Or open the site on the phone, press **Prisijungti prie kambario** and type the code.
   - The phones do not have to be on the same Wi-Fi: they reach the server through the internet, like any website.
   - The card is shown only when `/api/ping` answers. If it is missing, see [Troubleshooting](#troubleshooting).
@@ -371,7 +371,7 @@ sudo bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh
 - It downloads the newest commit of the branch, copies the game and stamps the new version.
 - **No Nginx reload is needed**: Nginx reads the files from disk on every request. Only *config* changes need `reload`.
 - Players get the new version the next time they open or refresh the page.
-- The rooms server is restarted only if its program changed ([step 4b](#4b-the-rooms-server-for-kova-telefonais)). That ends the phone battles being played, so update between parties.
+- The rooms server is restarted only if its program changed ([step 4b](#4b-the-rooms-server-for-kova-telefonais)). The rooms come back by themselves, but the pages that are already open still run the old version, so update between parties and then reload the page on the big screen and on the phones.
 - deploy.sh never copies the Nginx config for you, because that would undo certbot's HTTPS lines. To see whether the repository's version gained something yours lacks:
 
   ```bash
