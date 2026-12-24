@@ -10,6 +10,7 @@
   --back: #17573F repeating-linear-gradient(45deg, transparent 0, transparent .5rem, rgba(255, 255, 255, .055) .5rem, rgba(255, 255, 255, .055) 1rem); /* kortelės nugarėlė */
   --pri: #FFC93C; --pri-ink: #102A1E; /* dabar – spausk čia */
   --ok: #43D18A; --ok-bg: #0B6B43; --bad: #FF6B78; --bad-bg: #6E1F2B; --skip: #8FA398; /* teisinga; klaida ar baigiasi laikas; praleista */
+  --g-short: #D0620A; --g-timeline: #8563D7; --g-listen: #347EDB; --g-phones: #D04188; --g-clue: #049088; --g-duel: #D6483E; --g-party: #A94DB8; --g-music: #0F8DB3; /* žaidimų spalvos – tik jų ikonų pagrindas */
   --shadow: #000; --sh: 0 3px 0 var(--shadow); --sh2: 0 6px 0 var(--shadow); /* mygtukai ir kortelės; dideli skydeliai */
   --r1: 10px; --r2: 16px; --r3: 24px; --ri: 13px; /* smulkmenos; mygtukai, laukai, kortelės, eilutės; plokštės ir langai; kortelės vidus (r2 be 3 px rėmelio) */
   --hop: cubic-bezier(.3, 1.5, .5, 1); /* judesys, kuris truputį atšoka */
@@ -88,8 +89,11 @@ main#view.wide { max-width: 112rem; } /* Kova telefonais ir Laiko juosta: ekrana
 .mode b { font: 700 1.15rem var(--disp); }
 .mode span { color: var(--mute); font-size: .95rem; }
 .mode em { font-style: normal; font-weight: 800; font-size: .8rem; justify-self: start; padding: .1rem .6rem; border-radius: 999px; background: var(--card2); border: 2px solid var(--line); }
-/* žaidimo ženklas – visur toks pat: kaip mažutė kortelė su žalia nugarėle */
-.mode .ico, .setup-head .ico, .ph-game .ico, .rule summary .ico, .rs-go .ico { flex: none; border: 2px solid var(--pap); border-radius: var(--r2); background: var(--band); color: var(--pap); }
+/* žaidimo ženklas – visur toks pat: kaip mažutė kortelė, o jos spalva pasako, kuris tai žaidimas */
+.mode .ico, .setup-head .ico, .ph-game .ico, .rule summary .ico, .rs-go .ico { flex: none; border: 2px solid var(--pap); border-radius: var(--r2); background: var(--ic, var(--band)); color: var(--pap); }
+/* ji visur ta pati: meniu, pranešimuose, kambaryje, taisyklėse. Be savo spalvos (Viktorina) – žalia kaip juostelė */
+.i-y-short, .i-a-short { --ic: var(--g-short); } .i-timeline { --ic: var(--g-timeline); } .i-listen, .i-y-quick, .i-a-quick { --ic: var(--g-listen); } .i-phones { --ic: var(--g-phones); }
+.i-clue { --ic: var(--g-clue); } .i-duel, .i-y-duel { --ic: var(--g-duel); } .i-party { --ic: var(--g-party); } .i-music, .i-a-layers { --ic: var(--g-music); }
 .mode .ico { width: 2.6rem; height: 2.6rem; padding: .45rem; }
 .home-links { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.6rem; }
 @media (max-width: 760px) {
@@ -142,8 +146,8 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .daily .pip.skip { background: transparent; border-color: currentColor; }
 
 /* Tarpinis „Eilė“ */
-.splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 1rem; background: var(--bg); }
-.splash-in { text-align: center; width: 100%; max-width: 34rem; padding: 2rem 1.5rem; border-radius: var(--r3); border: 3px solid var(--ink); background: var(--card); box-shadow: var(--sh2); }
+.splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; display: flex; padding: 1rem; overflow-y: auto; background: var(--bg); }
+.splash-in { margin: auto; text-align: center; width: 100%; max-width: 34rem; padding: 2rem 1.5rem; border-radius: var(--r3); border: 3px solid var(--ink); background: var(--card); box-shadow: var(--sh2); }
 .splash-in h2 { font-size: clamp(2rem, 7vw, 3.4rem); color: var(--ink); margin-bottom: .6em; }
 .splash-in .board { justify-content: center; }
 
@@ -167,7 +171,8 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .trl { display: flex; flex-direction: column; gap: .1rem; }
 .trl small { font-size: .85rem; font-weight: 700; color: var(--pap-mute); } .trl small::first-letter { text-transform: uppercase; }
 .trl b { font: 800 1.15rem var(--disp); }
-.clue-side { display: grid; gap: .8rem; position: sticky; top: calc(var(--hdr, 4.4rem) + .2rem); }
+.clue-side { display: grid; gap: .8rem; }
+@media (min-width: 821px) { .clue-side { position: sticky; top: calc(var(--hdr, 4.4rem) + .2rem); } } /* prilimpa tik šalia užuominų; telefone stulpelis vienas, tad užuominos pavažiuotų po atsakymu */
 .guess label { font: 700 1.25rem/1.2 var(--disp); font-size: clamp(1.2rem, 1.9vw, 1.9rem); display: block; margin-bottom: .6rem; } .guess .row { gap: .6rem 1.2rem; } .guess .hint { margin: 0; }
 .ac { position: relative; display: flex; gap: .45rem; }
 .ac input { flex: 1; }
@@ -1000,7 +1005,7 @@ button.board-p { color: inherit; cursor: pointer; }
 #modal-root { display: none; }
 #modal-root.on { display: block; }
 .modal-bg { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; background: rgba(16, 42, 30, .55); display: flex; align-items: center; justify-content: center; padding: 1rem; }
-.modal { width: 100%; max-width: 28rem; padding: 1.4rem; border-radius: var(--r3); background: var(--card); border: 3px solid var(--ink); box-shadow: var(--sh2); }
+.modal { width: 100%; max-width: 28rem; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 1.4rem; border-radius: var(--r3); background: var(--card); border: 3px solid var(--ink); box-shadow: var(--sh2); } /* netelpa į ekraną – slenka pats langas */
 #toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translate(-50%, calc(100% + 2rem)); visibility: hidden; z-index: 70; padding: .7rem 1.1rem; border-radius: var(--r2); background: var(--ink); color: var(--bg); font-weight: 800; transition: transform .25s, visibility .25s; max-width: 90vw; text-align: center; }
 #toast.on { transform: translate(-50%, 0); visibility: visible; }
 

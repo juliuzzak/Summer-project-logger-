@@ -483,6 +483,7 @@ window.HK = window.HK || {};
     });
     var f = root.querySelector('[autofocus]') || root.querySelector('button, a, input');
     if (f) HK.focus(f);
+    root.querySelector('.modal').scrollTop = 0; // aukštas langas mažame telefone prasideda nuo pavadinimo, nors pažymėtas mygtukas apačioje
     return close;
   };
 

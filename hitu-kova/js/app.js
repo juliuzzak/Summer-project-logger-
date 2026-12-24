@@ -24,8 +24,8 @@ window.HK = window.HK || {};
   };
   ICONS['a-short'] = ICONS['y-short']; ICONS['a-quick'] = ICONS['y-quick'];
   HK.icon = function (k) { return ICONS[k] ? icon(k) : ''; }; // „Mano muzikos“ ekranui (audio.js)
-  function icon(k) {
-    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>';
+  function icon(k) { // i-… – žaidimo spalva (style.css), todėl ikona visur tos pačios spalvos: meniu, pranešimuose, kambaryje
+    return '<svg class="ico i-' + k + '" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[k] + '</svg>';
   }
 
   HK.MODES = {

@@ -11,7 +11,7 @@ Stilius paimtas iš „Laiko juostos“: ten kortelės ir vinilas atrodė geriau
 ## 1. Trys taisyklės
 
 1. **Daina visur yra ta pati kortelė.** Popierius, viršuje ar šone žalia juostelė su metais. Kol dainos nežinai – ta pati kortelė užversta.
-2. **Spalva ką nors reiškia.** Jei spalva nieko nepasako, jos nereikia. Todėl beveik viskas žalia ir kreminė, o geltona, žalia ir raudona pasilieka signalams.
+2. **Spalva ką nors reiškia.** Jei spalva nieko nepasako, jos nereikia. Todėl beveik viskas žalia ir kreminė, geltona, žalia ir raudona pasilieka signalams, o ikonos spalva pasako, kuris tai žaidimas.
 3. **Viename ekrane – vienas geltonas mygtukas.** Akis pirmiausia nueina ten, kur ryškiausia, tad geltona visada rodo, ką spausti toliau.
 
 ## 2. Iš ko sudėtas ekranas
@@ -70,6 +70,26 @@ Skliaustuose – kontrastas su fonu, ant kurio spalva dažniausiai būna. Papras
 - **Žaidėjo spalva** – tik žiedas aplink gyvūną. Vardai ir eilutės ja nedažomi.
 - **„Tiesa ar netiesa?“** – vienintelis klausimas, kur variantai spalvoti visu plotu: „Tiesa“ žalia, „Netiesa“ raudona. Čia spalva ir yra atsakymas.
 - Savo spalvas turi tik daiktai: Lietuvos vėliava antraštėje ir vinilo etiketėje, žetono auksas, gyvūnai, baltas QR kodo fonas (kitaip telefonas jo nenuskaito).
+
+**Žaidimų spalvos**
+
+Kiekvienas žaidimas turi savo spalvą, kad jį atpažintum neskaitydamas. Ji nudažo tik ikonos pagrindą, o pati ikona ir jos rėmelis visur kreminiai (kontrastas bent 3,4).
+Spalva keliauja kartu su ikona: meniu plytelė, pranešimai „Kambarys“ ir „Tęsti žaidimą“, žaidimo pasirinkimas kambaryje, nustatymai, taisyklės.
+
+| Žaidimas | Spalva | Vardas | Reikšmė |
+| --- | --- | --- | --- |
+| Dainos gabalėlis | oranžinė | `--g-short` | `#D0620A` |
+| Laiko juosta | violetinė | `--g-timeline` | `#8563D7` |
+| Klausyk ir spėk, Greitas raundas, Dainų spėjimas | mėlyna | `--g-listen` | `#347EDB` |
+| Kova telefonais ir jos kambarys | rožinė | `--g-phones` | `#D04188` |
+| Atspėk dainą | jūros žalia | `--g-clue` | `#049088` |
+| Dvikova, Muzikinė dvikova | koralinė | `--g-duel` | `#D6483E` |
+| Vakarėlis | purpurinė | `--g-party` | `#A94DB8` |
+| Mano muzika | žydra | `--g-music` | `#0F8DB3` |
+| Viktorina, Dienos daina | žalia, kaip juostelė | `--band` | `#0B6B43` |
+
+- Žaidimo spalva nedažo mygtukų, kortelių ir teksto: ten galioja signalai.
+- Naujas žaidimas gauna savo `--g-…`, o ikona – klasę `i-…` (ją prideda `HK.icon`).
 
 ## 4. Raidės
 
@@ -143,7 +163,8 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 | Užuomina `.layer` | atverta – popierinė kortelė; naujausia – geltonas rėmelis; neatverta – brūkšniuota vieta su taškais |
 | Laiptai `HK.stairs` | kuo trumpiau klausei, tuo aukščiau; dabartinis geltonas, praleistas užgęsęs, spėta neteisingai – ✗ |
 | Žaidėjas `.board-p` | gyvūnas žiede, vardas, taškai; kieno eilė – geltonas |
-| Meniu plytelė `.mode` | ženklas, pavadinimas, 2–4 žodžiai |
+| Meniu plytelė `.mode` | ikona savo žaidimo spalva, pavadinimas, 2–4 žodžiai |
+| Pranešimas `.resume` | „Kambarys“, „Tęsti žaidimą“: ta pati ikona ir spalva kaip meniu, geltonas rėmelis, ✕ dešinėje |
 | Langas `.modal` | plokštė su kreminiu rėmeliu ir vienu geltonu mygtuku |
 | Žetonas `.tok` | auksinė moneta; tuščia vieta – brūkšniuotas ratukas |
 
@@ -165,8 +186,10 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 
 - **Žaidimas telpa į vieną ekraną.** Kompiuteryje (nuo 900 px) ir televizoriuje slinkti nereikia; vieta atsakymui palikta iš anksto, todėl atsakius niekas nepašoka.
 - **Telefone** atsakymas ir „Toliau“ svarbiau už viską: arba jie viršuje, arba puslapis pats pavažiuoja iki jų (`HK.intoView`).
+- **Prilipti (`position: sticky`) gali tik tai, kas stovi šalia.** Kompiuteryje atsakymas prilimpa šalia užuominų. Telefone stulpelis vienas, todėl prilipęs blokas liktų vietoje, o kiti pavažiuotų po juo.
+- **Langas aukštesnis už ekraną slenka pats** (`.modal`, `.splash`): centruojama `margin: auto`, nes `align-items: center` nukerpa viršų, ir iki jo nebenuslinksi.
 - Aukštis skaičiuojamas `vh` su mažiausia ir didžiausia riba (`clamp`), nes nešiojamo kompiuterio ekranas platus, bet žemas.
-- Tikrinti dydžius: 320×568, 390×664, 390×844 (telefonai), 1366×625 ir 1366×768 (nešiojamas), 1920×1080 (televizorius).
+- Tikrinti dydžius: 320×568, 390×664, 390×844 (telefonai), 1366×625 ir 1366×768 (nešiojamas), 1920×1080 (televizorius). Kiekvieną ekraną dar ir paslinkti iki galo: kai kurios klaidos matomos tik slenkant.
 
 ## 9. Žodžiai
 

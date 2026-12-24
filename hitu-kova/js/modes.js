@@ -373,11 +373,15 @@ window.HK = window.HK || {};
     var candidates = HK.allSongs();
     if (saved) { match.load(saved.match); done = saved.done; wait = saved.wait; st = saved.st && HK.fat(saved.st, 'song'); }
 
+    function clues(o) { // faktų tvarka ir pavadinimo kalba; dienos dainai – visiems ta pati (rnd pagal dieną), ir atidarius ją dar kartą
+      var rnd = daily ? HK.rng(HK.hash('hk-daily-f-' + HK.dayNumber())) : Math.random;
+      o.facts = HK.shuffle(HK.facts(o.song), rnd);
+      o.tr = HK.trPick(o.song, rnd);
+      return o;
+    }
     function newRound() {
       var song = deck[done % deck.length];
-      var rnd = daily ? HK.rng(HK.hash('hk-daily-f-' + HK.dayNumber())) : Math.random;
-      st = {song: song, att: 1, marks: [], wrong: {}, over: false, ok: false, facts: HK.shuffle(HK.facts(song), rnd)};
-      st.tr = HK.trPick(song, rnd); // dienos dainai – ta pati kalba visiems (rnd pagal dieną)
+      st = clues({song: song, att: 1, marks: [], wrong: {}, over: false, ok: false});
       wait = false;
       if (!daily) HK.sawSong(song);
       else { // šiandien jau pradėta spėti – tęsiam nuo ten
@@ -479,9 +483,8 @@ window.HK = window.HK || {};
           var res = HK.dailyState().results[HK.today()];
           if (res) {
             var ds = HK.byId[res.id] || deck[0];
-            st = {song: ds, att: res.marks.length, marks: res.marks, wrong: {}, over: true, ok: res.ok,
-              facts: HK.shuffle(HK.facts(ds), HK.rng(HK.hash('hk-daily-f-' + HK.dayNumber()))),
-              guessLabels: res.labels && res.labels.length ? res.labels : res.marks.map(function (m) { return m === 'bad' ? 'Neteisingas spėjimas' : ''; })};
+            st = clues({song: ds, att: res.marks.length, marks: res.marks, wrong: {}, over: true, ok: res.ok,
+              guessLabels: res.labels && res.labels.length ? res.labels : res.marks.map(function (m) { return m === 'bad' ? 'Neteisingas spėjimas' : ''; })});
             if (res.ok) match.players[0].score = 7 - res.marks.length;
             draw();
             return;
