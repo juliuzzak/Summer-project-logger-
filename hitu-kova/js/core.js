@@ -380,6 +380,7 @@ window.HK = window.HK || {};
       case 'buzz': tone(c, 110, t, 0.6, 'square', 0.09); break;
       case 'tap': tone(c, 880, t, 0.05, 'sine', 0.06); break;
       case 'coin': tone(c, 1320, t, 0.07, 'square', 0.05); tone(c, 1760, t + 0.07, 0.22, 'square', 0.05); break;
+      case 'back': tone(c, 1320, t, 0.07, 'square', 0.04); tone(c, 880, t + 0.08, 0.2, 'square', 0.04); break;               // žetonas atimtas
       case 'join': tone(c, 523, t, 0.1, 'triangle', 0.14); tone(c, 784, t + 0.09, 0.2, 'triangle', 0.14); break;             // prisijungė žaidėjas
       case 'intro': [392, 523, 659].forEach(function (f, i) { tone(c, f, t + i * 0.09, 0.16, 'triangle', 0.11); }); break;   // naujas klausimas
       case 'pop': tone(c, 700, t, 0.05, 'sine', 0.12); tone(c, 1050, t + 0.04, 0.08, 'sine', 0.1); break;                    // kas nors atsakė
@@ -428,6 +429,7 @@ window.HK = window.HK || {};
 
   /* ---------- Šventinės smulkmenos ---------- */
   var calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches: false}; // telefone ar kompiuteryje animacijos išjungtos
+  HK.calm = function () { return calm.matches; };
   HK.confetti = function () {
     var old = document.getElementById('confetti'), d = document.createElement('div'), h = '';
     if (old) old.parentNode.removeChild(old);
@@ -485,7 +487,7 @@ window.HK = window.HK || {};
     if (HK.modalClose) HK.modalClose();
     if (HK.yt && HK.yt.close) HK.yt.close(); // naujas ekranas – daina ir foninė muzika sustoja
     if (HK.music) HK.music.stop();
-    var fx = document.getElementById('coinfx'); if (fx) fx.parentNode.removeChild(fx); // ir monetų animacija
+    HK.fxStop(); // ir kortelių bei monetų animacijos
     HK.session.off(); // ankstesnis žaidimas (jei buvo) lieka išsaugotas
     if (current && current.unmount) { try { current.unmount(); } catch (e) { console.error(e); } }
     current = screen;
@@ -526,6 +528,15 @@ window.HK = window.HK || {};
   HK.isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
   /* veiksmai per data-act; ko nėra ekrano acts, atiduodama jo act(vardas, elementas) – pvz. kambariui, kuris perduoda žaidimui */
+  /* Dvigubas paspaudimas: po pirmojo ekranas jau būna pasikeitęs, tad antrasis pataikytų į mygtuką, kuris atsirado toje pačioje vietoje
+     (pvz., „Atversti“ → „Atspėjau dainą“). Toks paspaudimas nutylimas. Tą patį mygtuką (+, −, „Praleisti“) greitai spausti galima. */
+  var lastTap = {t: 0, x: 0, y: 0, k: ''};
+  document.addEventListener('click', function (e) {
+    if (!e.detail) return; // klaviatūra ar pultas
+    var b = e.target.closest('[data-act], button, a'), k = b ? b.getAttribute('data-act') || b.id || b.className : '', p = lastTap, now = Date.now();
+    if (p.k && k !== p.k && now - p.t < 500 && Math.abs(e.clientX - p.x) < 24 && Math.abs(e.clientY - p.y) < 24) { e.preventDefault(); e.stopPropagation(); return; }
+    lastTap = {t: now, x: e.clientX, y: e.clientY, k: k};
+  }, true);
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el || !current || !current.acts) return;
@@ -694,7 +705,7 @@ window.HK = window.HK || {};
     if (match.solo()) return '';
     return '<div class="board">' + match.players.map(function (p, i) {
       return '<div class="board-p' + (i === activeIdx ? ' on' : '') + (i === gainIdx ? ' gain' : '') + '" style="--pc:' + p.color + '">' + HK.av(p) + '<span>' +
-        HK.esc(p.name) + '</span><b>' + p.score + '</b>' + (coins && p.tokens ? HK.tokensHtml(p.tokens, 'cost') : '') + '</div>';
+        HK.esc(p.name) + '</span><b>' + p.score + '</b>' + (coins && p.tokens ? HK.tokenSlots(p.tokens, 'sm') : '') + '</div>';
     }).join('') + '</div>';
   };
 

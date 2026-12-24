@@ -187,7 +187,7 @@ window.HK = window.HK || {};
       send: resend, // telefonams – naujas vaizdas (žaidimo state())
       show: function () { resend(); draw(); },
       part: function (sel, html) { var r = R.root(), el = r && HK.$(sel, r); if (el) el.outerHTML = html; }, // perpiešti tik dalį – kad kitų dalių animacijos neprasidėtų iš naujo
-      auto: startAuto, stopAuto: stopAuto, nextBtn: nextBtn, next: goNext, tune: tune,
+      auto: startAuto, stopAuto: stopAuto, more: moreAuto, nextBtn: nextBtn, next: goNext, tune: tune,
       pauseBtn: function () { return '<button type="button" class="btn ghost sm hold" data-act="hold">' + P.PAUSE + '<span>Pauzė</span></button>'; },
       finish: finish,
       reopen: function () { if (phase === 'end') { phase = 'game'; HK.store.set('records', before); } } // „Atgal“ iš rezultatų
@@ -432,6 +432,7 @@ window.HK = window.HK || {};
       auto = {end: Date.now() + sec * 1000, t: setInterval(tickAuto, 250)};
       tickAuto();
     }
+    function moreAuto(sec) { if (auto && auto.end - Date.now() < sec * 1000) startAuto(sec); } // kažkas dar taisoma – „Toliau“ palaukia bent tiek
     function tickAuto() {
       if (Date.now() >= auto.end) { goNext(); return; }
       paintAuto();
@@ -616,7 +617,7 @@ window.HK = window.HK || {};
           drawPick(); resend(); remember();
           if (!HK.isTouch) HK.focus(HK.$('.ph-game.on', root));
         },
-        settings: function () { HK.go('setup', 'phones'); },
+        settings: function () { HK.store.set('cfg.phones', cfg); HK.go('setup', 'phones'); }, // to žaidimo, kuris čia pažymėtas (neveikiant „YouTube“ – ne to, kuris įsimintas)
         hold: hold, resume: goOn,
         lobby: function () { if (phase === 'end') { game.stop(); game = null; } toLobby(); },
         next: goNext,
