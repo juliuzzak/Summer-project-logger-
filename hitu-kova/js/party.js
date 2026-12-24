@@ -434,7 +434,7 @@ window.HK = window.HK || {};
       root.innerHTML = h + '<p class="ph-net" id="ph-net" role="status" hidden>Ryšys su serveriu nutrūko – jungiamasi iš naujo…</p>';
       me.scr.title = code ? 'Kambarys ' + code : 'Kova telefonais';
       HK.setHeader(me.scr.title);
-      if (phase === 'lobby') HK.music.play('lobby'); else if (phase !== 'game' || held) HK.music.stop();
+      if (phase === 'lobby') HK.music.play(); else HK.music.stop(); // foninė muzika – tik kol laukiama žaidimo pradžios
       paintNet();
       if (phase === 'lobby') { paintQr(); HK.dragSort(HK.$('#ph-slots', root), 'li[data-id]', '.grip', moveRoster); } // ėjimų eilė – tempiant
       if (phase === 'game' && !held && game.drawn) game.drawn(root);

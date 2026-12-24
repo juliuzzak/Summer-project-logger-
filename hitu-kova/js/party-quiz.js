@@ -1,7 +1,7 @@
 /* Hitų kova – „Kova telefonais“: Dainų spėjimas ir Viktorina (kambarys – party.js, telefono pusė – phone.js).
  * Abu žaidimai – tas pats variklis: klausimo pradžia (get) → klausimas su laikrodžiu (q) → atsakymas, daina ir taškai (res).
- * Skiriasi tik klausimai: Dainų spėjime daina skamba visą klausimą, o Viktorinoje kiekvienas klausimas vis kitoks ir fone groja
- * muzika (music.js); atsakius suskamba daina, apie kurią klausta.
+ * Skiriasi tik klausimai: Dainų spėjime daina skamba visą klausimą, o Viktorinoje kiekvienas klausimas vis kitoks, o atsakius
+ * suskamba daina, apie kurią klausta.
  * Rašoma be ?. ir ?? – kad veiktų ir senesnėse televizorių naršyklėse. */
 window.HK = window.HK || {};
 (function (HK) {
@@ -136,9 +136,8 @@ window.HK = window.HK || {};
           qs = qs.slice(0, qi + 1).concat(P.questions(qs.length - qi - 1, packs, false));
         }
         qi++;
-        if (qi >= qs.length) { HK.music.stop(); R.finish(); return; }
+        if (qi >= qs.length) { R.finish(); return; }
         q = qs[qi]; qid++; answers = {}; late = {}; res = null; asked = false; fresh = true; phase = 'get';
-        HK.music.play(q.snd ? '' : 'quiz');
         R.show(); fresh = false;
         HK.sfx('intro');
         if (!q.snd) { introT = setTimeout(function () { begin(limit); }, INTRO); return; }
@@ -214,7 +213,6 @@ window.HK = window.HK || {};
         });
         HK.sfx('reveal');
         if (!q.snd && q.s && yt() && HK.yt.ids(q.s).length) { // Viktorinoje atsakius suskamba pati daina
-          HK.music.stop();
           HK.yt.clip(q.s, {start: HK.yt.clipStart(q.s, 'hook'), dur: HK.TL.clip, onerr: function () { /* negroja – tik nerodom */ }});
         }
         R.auto(AUTO);
@@ -320,7 +318,7 @@ window.HK = window.HK || {};
         } else qs = P.questions(rounds, packs, yt());
         ask();
       };
-      G.stop = function () { clear(); HK.music.stop(); if (HK.yt) HK.yt.close(); };
+      G.stop = function () { clear(); if (HK.yt) HK.yt.close(); };
       G.roster = function () {
         if (phase !== 'q') { R.show(); return; }
         R.send(); R.part('#ph-who', who()); soon();
@@ -328,7 +326,7 @@ window.HK = window.HK || {};
       G.hold = function (on) { // pauzė: laikas ir daina sustoja, po jos tęsiasi nuo tos pačios vietos
         if (on) {
           if (phase === 'q') left = secs();
-          clear(); HK.music.stop();
+          clear();
           if (HK.yt) HK.yt.hold(true);
           return false;
         }
@@ -336,7 +334,6 @@ window.HK = window.HK || {};
         if (HK.yt) HK.yt.hold(false);
         if (phase === 'res') return false;
         if (q.snd && !HK.yt.busy()) { phase = 'get'; sing(function () { begin(left); soon(); }); return false; } // išėjus iš ekrano daina buvo nutraukta – pirma ji
-        if (!q.snd) HK.music.play('quiz');
         begin(left); soon();
         return true;
       };

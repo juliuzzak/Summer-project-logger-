@@ -638,7 +638,7 @@ window.HK = window.HK || {};
   /* Nustatymai: retai keičiami dalykai – vienoje vietoje, o ne ant kiekvieno ekrano */
   var SETS = [
     ['big', 'Didesnis tekstas', 'Kai žiūri iš toli, pvz. per televizorių'],
-    ['music', 'Foninė muzika', 'Tyliai groja laukiamajame ir Viktorinoje'],
+    ['music', 'Foninė muzika', 'Tyliai groja, kol laukiate žaidimo pradžios'],
     ['genres', 'Žanrai', 'Pop, rokas, hiphopas… prie dainų paketų'],
     ['fromStart', 'Nuo pirmos natos', 'Dainos skamba nuo pat pradžių. Išjungus vietą parenka žaidimas, dažniausiai arti priedainio']
   ];

@@ -520,7 +520,6 @@ window.HK = window.HK || {};
           return '<button class="opt" data-act="ans" data-i="' + k + '"><kbd>' + (k + 1) + '</kbd><span>' + esc(o) + '</span></button>';
         }).join('') + '</div><div class="after" id="after"></div>';
       st = {t0: Date.now(), done: false};
-      HK.music.play('quiz');
       if (limit) {
         var bar = HK.$('#tbar', root), lastSec = limit;
         timer = setInterval(function () {
