@@ -90,7 +90,6 @@ Skliaustuose – kontrastas su fonu, ant kurio spalva dažniausiai būna. Papras
 | Kampai | `--r1` 10 px – smulkmenos; `--r2` 16 px – mygtukai, laukai, kortelės, eilutės; `--r3` 24 px – plokštės ir langai; 999 px – ovalai; `--ri` 13 px – kortelės vidus (16 be 3 px rėmelio) |
 | Rėmeliai | kreminis – mygtukas, laukas, langas; `--line` – plokštė ir tylus mygtukas; brūkšniuotas – tuščia vieta, į kurią kažkas gali atsidurti; geltonas – pasirinkta |
 | Šešėlis | kietas, be suliejimo: `--sh` (3 px) – mygtukams ir kortelėms, `--sh2` (6 px) – dideliems langams. Paspaustas mygtukas nusileidžia 2 px, kaip tikras |
-| Kaladė | po didele kortele matyti dar dviejų kortelių kraštai |
 
 Švytėjimas (suliejimas) tik vienam dalykui ekrane: teisingam atsakymui arba laipteliui, kuris galioja dabar.
 
@@ -191,6 +190,7 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 | naujas žaidimas sudedamas iš šių dalių | nauja kortelė ar mygtukas „tik šiam žaidimui“ |
 | spalva per vardą: `var(--pri)` | spalva ranka: `#FFC93C` |
 | vienas geltonas mygtukas | trys ryškūs mygtukai greta |
+| viena didelė kortelė | kortelių krūvelė po ja |
 | kiekviena spalva turi reikšmę | spalva, kad būtų linksmiau |
 | užgesinti tai, kas nebegalioja | paslėpti, kad visi kiti dalykai pašoktų |
 

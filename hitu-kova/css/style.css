@@ -262,9 +262,8 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .tok.cost i { width: 1.05rem; height: 1.05rem; }
 .tok.sm i { width: 1.15rem; height: 1.15rem; } .tok.slots.sm i + i { margin-left: -.42rem; } .tok.slots.sm em { font-size: .9em; }
 .tl-top { position: sticky; top: var(--hdr, 4.4rem); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .3rem 0 .5rem; background: var(--bg); }
-/* didžioji kortelė guli ant kaladės: po ja matyti kitų kortelių kraštai */
-.tl-myst { position: relative; width: 16rem; max-width: 80vw; min-height: 7.5rem; margin-bottom: .75rem; display: flex; border-radius: var(--r2); border: 3px solid var(--pap); background: var(--pap); color: var(--pap-ink); transition: transform .2s, opacity .2s;
-  box-shadow: 0 5px 0 -3px var(--back1), 0 5px 0 0 var(--pap), 0 10px 0 -3px var(--back1), 0 10px 0 0 var(--pap), 0 14px 0 0 var(--shadow); }
+/* didžioji kortelė: viena, be krūvelės po ja */
+.tl-myst { position: relative; width: 16rem; max-width: 80vw; min-height: 7.5rem; margin-bottom: .75rem; display: flex; border-radius: var(--r2); border: 3px solid var(--pap); background: var(--pap); color: var(--pap-ink); box-shadow: var(--sh); transition: transform .2s, opacity .2s; }
 .tl-myst.grab, .tl-ghost.grab { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
 .tl-myst.set { opacity: .5; transform: scale(.9); }
 /* kortelės nugarėlė: žali rombai, auksinis rėmelis, kampuose – klaustukai (kaip tikrų kortų) */
@@ -708,7 +707,7 @@ button.board-p { color: inherit; cursor: pointer; }
 @keyframes hop { 40% { transform: translateY(-.9rem) scale(1.1); } }
 .ph-cnt { margin-left: auto; font-weight: 800; color: var(--mute); }
 .qz-card { position: relative; margin: auto; padding: 2.4rem 6rem 2rem; text-align: center; }
-.qz-card, .pj-card.pj-get { border-radius: var(--r3); border: 4px solid var(--pap); background: var(--back); box-shadow: inset 0 0 0 6px var(--back1), inset 0 0 0 8px var(--gold), 0 7px 0 -4px var(--back1), 0 7px 0 0 var(--pap), 0 14px 0 -4px var(--back1), 0 14px 0 0 var(--pap), 0 19px 0 0 var(--shadow); } /* kaladė: nauja, dar užversta kortelė */
+.qz-card, .pj-card.pj-get { border-radius: var(--r3); border: 4px solid var(--pap); background: var(--back); box-shadow: inset 0 0 0 6px var(--back1), inset 0 0 0 8px var(--gold), var(--sh2); } /* nauja, dar užversta kortelė */
 .qz-card h1 { margin: .3rem 0 0; font-size: 3rem; font-size: clamp(2.2rem, 5.4vw, 4.6rem); }
 .qz-fin { margin: .8rem 0 0; font: 800 1.35rem var(--disp); color: var(--pri); }
 .qz-card .qz-vin { width: min(13rem, 26vh); height: min(13rem, 26vh); margin: 0 auto .8rem; }

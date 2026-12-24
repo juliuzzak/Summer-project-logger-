@@ -655,6 +655,7 @@ One style in every game (24 December 2026):
 | **Tiesa ar netiesa?** | all green and all red on the TV and the phones; ✓ and ✗ stay, so the colour is not the only sign |
 | Found on the way and corrected | two different things shared one class name (`q`), which cut the green band of a card short; two animations shared one name (`rise`), so the winners' podium no longer rose from below; on phones the page did not move to a card another player had just placed far down a long timeline |
 | Everything above again | all one-screen and room suites pass, 0 page errors |
+| The big card alone, without a pile of cards drawn under it | 88 screens drawn with the old and the new styles: no element moved, only the strip under the card is different |
 
 Not checked: real phones being locked, real YouTube sound, how the background music sounds in a room full of people, how half a second sounds from a Bluetooth speaker (some cut the first moment after silence).
 
