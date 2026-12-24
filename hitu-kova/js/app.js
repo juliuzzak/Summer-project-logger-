@@ -51,7 +51,7 @@ window.HK = window.HK || {};
     'y-short': ['Skamba pusė sekundės hito.', 'Neatspėji – tas pats gabalėlis skamba ilgiau, iki 15 s.', 'Atspėjus iš karto – 6 taškai, vėliau – mažiau.'],
     'y-quick': ['Skamba daina.', 'Rink pavadinimą iš keturių.', 'Kuo greičiau atsakai, tuo daugiau taškų.'],
     'y-duel': ['Du žaidėjai, vienas ekranas.', 'Skamba daina – spausk jos pavadinimą.', 'Suklydai – šioje dainoje nebespėji.'],
-    phones: ['Didysis ekranas parodo QR kodą – iki 4 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose. Greičiau atsakai – daugiau taškų, o teisingi iš eilės duoda priedą.', 'Kambarys lieka atidarytas: baigę galite rinktis kitą žaidimą.'],
+    phones: ['Didysis ekranas parodo QR kodą – iki 6 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose. Greičiau atsakai – daugiau taškų, o teisingi iš eilės duoda priedą.', 'Kambarys lieka atidarytas: baigę galite rinktis kitą žaidimą.'],
     clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
     trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
     timeline: ['Spausk vinilą – pasigirs daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus: viršuje – senesnės, apačioje – naujesnės. Pataikei – kortelė lieka.', 'Žinai dainą? Spausk „Žinau dainą“ ir įrašyk pavadinimą bei atlikėją – atspėjęs gausi žetoną.'],

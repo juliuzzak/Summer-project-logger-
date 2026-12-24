@@ -25,7 +25,7 @@ Where it runs:
 
 | Mode | Players | How it works |
 |---|---|---|
-| **Kova telefonais** (phone battle, own website only) | 2–4 phones + a big screen | The TV or computer opens a **room**: a QR code, a 4-letter code, the players and three games to choose from. Friends scan the code and play on their phones. **Dainų spėjimas** (songs from YouTube, guess the title), **Viktorina** (a different kind of question every time) or **Laiko juosta** (turns go round the phones). The room stays open after the game, so the next one can be chosen without joining again. See [How Kova telefonais works](#how-kova-telefonais-works). |
+| **Kova telefonais** (phone battle, own website only) | 2–6 phones + a big screen | The TV or computer opens a **room**: a QR code, a 4-letter code, the players and three games to choose from. Friends scan the code and play on their phones. **Dainų spėjimas** (songs from YouTube, guess the title), **Viktorina** (a different kind of question every time) or **Laiko juosta** (turns go round the phones). The room stays open after the game, so the next one can be chosen without joining again. See [How Kova telefonais works](#how-kova-telefonais-works). |
 | **Dainos gabalėlis** (song snippet, like Songless; own website only) | 1 or 2–6 (turns) | Half a second of a well-known song. A wrong guess or **Praleisti** plays the same snippet longer: 0.5 → 1 → 2 → 4 → 8 → 15 s. Right on the first try = 6 pts … sixth = 1 pt. Only hits are used (see [Dainos gabalėlis](#dainos-gabalėlis-how-the-snippet-mode-was-designed)), and the snippet always starts at the same place near the chorus. On the home screen it takes the place of Viktorina. |
 | **Klausyk ir spėk** (listen and guess, own website only) | | Real songs from YouTube, played inside the game with the video hidden until the answer: |
 | · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
@@ -195,7 +195,7 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
 
 ```
  big screen (host)  ──┐                      ┌──  phone 1
-                      ├──  /api/…  rooms server  ├──  phone 2 … 4
+                      ├──  /api/…  rooms server  ├──  phone 2 … 6
                       ┘   (server/rooms.py)  └──
 ```
 
@@ -207,8 +207,8 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
   - Every press has its own number. If the answer to it got lost, the phone sends it again and the server counts it once. The buttons stay marked (**Siunčiama…**) until the big screen confirms the press.
 - **Away is not gone.** A phone that shows another app (or is locked) keeps its place, its turn and its song; the big screen only marks it as away. The host can press **Praleisti ėjimą**, and a player is removed only when they press **Išeiti iš kambario** or the host removes them.
 - The game itself runs on the big screen: it picks the questions, measures when each answer **arrives** and counts the points. A phone sends only its choice, so its clock does not matter and it cannot claim a faster time.
-- A phone that reloads, or loses the connection for a moment, comes back into the same room with its score and the text it was typing. After a restart of the rooms server the big screen brings its room back with the same code, and the phones return to their seats. The big screen comes back to the same game: after a reload, or when it was closed and opened again, it waits for one press on **Tęsti** (browsers allow sound only after somebody presses something) and goes on from the same card or question, in the middle of a challenge too.
-- Limits: 4 phones per room, 100 rooms, messages up to 8 KB. **A room never closes while people play.** It closes when the host presses **Uždaryti kambarį**, when the big screen has been away for 3 hours, or after 12 hours once nothing has happened in it for an hour.
+- A phone that reloads, or loses the connection for a moment, comes back into the same room with its score and the text it was typing. After a restart of the rooms server the big screen brings its room back with the same code, the phones return to their seats, and a press the old server did not manage to take is sent again. The big screen comes back to the same game: after a reload, or when it was closed and opened again, it waits for one press on **Tęsti** (browsers allow sound only after somebody presses something) and goes on from the same card or question, in the middle of a challenge too.
+- Limits: 6 phones per room, 100 rooms, messages up to 8 KB. Six, because there are six player colours and every screen was checked with six; the number itself is `MAX_PLAYERS` in `server/rooms.py`, and the pages ask the server for it. **A room never closes while people play.** It closes when the host presses **Uždaryti kambarį**, when the big screen has been away for 3 hours, or after 12 hours once nothing has happened in it for an hour.
 - **The room lives longer than a game.** The lobby has everything in one place: the QR code, the players, the three games and their settings. After a game (or from **Pauzė**) **Kitas žaidimas** leads back to it, and the phones stay connected. The home screen, the settings or a one-screen game can be opened meanwhile; the phones then say that a game is being chosen.
 - **Name and animal** are chosen on the phone, in the lobby or later by tapping your own name at the top. An animal somebody else has is dimmed. The big screen shows the change at once.
 - **Dainų spėjimas and Viktorina** look like a quiz show: a short title card for every question, big coloured tiles, a clock ring, the players' animals jumping up as they answer and landing on the answer they chose, the scoreboard counting up and changing places, a podium at the end.
@@ -216,7 +216,7 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
   - **Viktorina** has quiet background music (`js/music.js` plays it note by note with Web Audio, there is no recording). It also plays in the lobby. The gear switches it off. After every answer the song from the question starts by itself.
   - The next question comes after 12 seconds or on **Toliau**; **Klausyti dainos** stops that countdown.
   - The times are at the top of `server/rooms.py` (`HOST_GONE`, `ROOM_MAX_AGE`, `ROOM_QUIET`). `ROOM` in `js/core.js` must stay a little shorter than `HOST_GONE`, so the big screen never offers a game whose room is gone.
-- **Made for a long evening.** A game of Laiko juosta to 10 cards with 4 players takes about 40–65 turns, well over an hour.
+- **Made for a long evening.** A game of Laiko juosta to 10 cards takes about 40–65 turns, an hour or more. With six players, 5 cards (17–23 turns, 20–27 minutes) keep the wait for your own turn short.
   - A phone remembers its place for 12 hours after the last message from the room. Phone browsers often close a page left in the background; opened again, it comes back to the same place.
   - A phone that was locked or showed another app asks for news the moment it is back. The server says how old the picture is, so the countdown on that phone stays right.
   - While the big screen is away, the phones say so and offer **Išeiti**.
@@ -520,13 +520,24 @@ After a play-test with friends (24 December 2026; big screen + 4 phones, YouTube
 | The freeze from the play-test: the connection that brings news to the big screen dies without any error | a new player appears and a press works again by themselves in about 8 s, nothing has to be reloaded |
 | Internet gone for everybody, then back | the phone says **Siunčiama…** after 2 s, both screens say that the connection is weak; once it is back, the waiting press arrives in 4 s |
 | A phone in another app for 20 s on its own turn | still its turn; the first press after coming back works at once (0.2 s) |
-| Rooms server restarted in the middle of a turn, also at the very moment of a press | same room, same places in about 3 s; a press that died with the server can be made again |
+| Rooms server restarted in the middle of a turn, also at the very moment of a press | same room, same places in about 3 s; a press that died with the server is sent again by itself |
 | Caddy (HTTPS, password) → Nginx → rooms server, as on the real server | a press on a phone is on the big screen in 0.15 s; largest message 1.3 KB of 8 KB |
 | A room that outlives the game | another game, the settings, a one-screen game, a second tab and a reload: the phones stay; only **Uždaryti kambarį** or ✕ lets them go |
 | Everything fits without scrolling | big screen at 1280×600, 1366×768 and 1920×1080, timelines up to 15 cards, all nine kinds of Viktorina questions with the longest titles; quiz questions on phones from 320×568 |
 | Viktorina's question maker, 330 games (2700 questions) | every question has one right answer among different options, no song twice in a game, no kind twice in a row |
 | Vakarėlis | the chosen activity never changes by itself; 40 cards in a row: same size, buttons in the same place; last round, results, settings changed with the points kept |
 | Everything else | full play-through 45/45, YouTube flows 69/69, saved games 48/48 (phone, desktop and TV sizes), Christmas pack, touch, daily song pool (the same 43), data check, claude.ai version: all passed, 0 errors |
+
+Six phones in a room instead of four (24 December 2026):
+
+| Check | Result |
+|---|---|
+| Six phones join | six different colours and animals; the 7th phone is told that the room is full, and gets in once somebody leaves |
+| Laiko juosta with six, played by a script to the end (4 games to 10 cards, 3 to 5 cards) | 51–61 turns and 17–23 turns, 0 errors |
+| Largest message to the phones: six timelines of 9–10 cards with the longest titles, five challenges at once | 4.7 KB of 8 KB |
+| Dainų spėjimas, then Viktorina in the same room with six | the scoreboard is in order after every question, all six are on the podium screen with the right points |
+| Everything fits without scrolling | big screen at 1024×768, 1180×700, 1280×600, 1280×720, 1366×768 and 1920×1080, also with 16-letter names; six tabs with the timelines on a 320 px phone |
+| Rooms server restarted in the middle of a turn, a press at that very moment | all six back in their places, the press carried out about 2 s later |
 
 Not checked: real phones being locked, real YouTube sound, how the background music sounds in a room full of people.
 

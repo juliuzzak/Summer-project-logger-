@@ -68,6 +68,7 @@ window.HK = window.HK || {};
       return b;
     }
     function open() {
+      var left = pend, marks = sentTl;
       if (link) link.close();
       pend = []; sentTl = {};
       link = N.link({room: me.room, id: me.id, key: me.key, got: onNews, net: function (ok) { netOk = ok; paintNet(); }, fail: function (e) {
@@ -75,6 +76,12 @@ window.HK = window.HK || {};
         if (!alive || view !== 'live') return;
         if (e.status === 410) ended('closed'); else if (e.d.kicked) ended('kicked'); else back(Date.now());
       }});
+      left.forEach(function (p) { // ko perkrautas serveris nespėjo priimti, išsiunčiam dabar (nebent paspausta jau seniai)
+        if (p.n) return;
+        if (Date.now() - p.at > 20000) { if (p.done) p.done({status: 0}); return; }
+        if (p.mark && marks[p.mark] != null) sentTl[p.mark] = marks[p.mark];
+        pend.push(p); put(p);
+      });
     }
     /* Serveris kambario (ar mūsų vietos) nebežino – greičiausiai jis buvo perkrautas. Kambarį per kelias sekundes atkuria didysis ekranas,
        todėl iki minutės bandom atsiimti savo vietą */
@@ -94,6 +101,7 @@ window.HK = window.HK || {};
     }
     function ended(kind) {
       if (link) { link.close(); link = null; }
+      pend = []; sentTl = {};
       HK.store.set('pj', null);
       pj = null;
       cleanUrl();
@@ -115,14 +123,16 @@ window.HK = window.HK || {};
      * mark – kuris mygtukas pažymėtas kaip paspaustas: žymė nuimama, kai didysis ekranas patvirtina gavęs (tada matoma tikra būsena)
      * arba kai jis tyli per ilgai – kad mygtukas neliktų užrakintas. */
     function act(data, mark, done) {
-      var p = {n: 0, at: Date.now(), mark: mark};
-      if (!link) return;
+      var p = {n: 0, at: Date.now(), mark: mark, data: data, done: done};
       pend.push(p);
       if (!pendT) pendT = setInterval(settle, 500);
-      link.press(data, function (e, n) {
+      if (link) put(p); // o jei kaip tik grįžtama į kambarį – išsiųs open()
+    }
+    function put(p) {
+      link.press(p.data, function (e, n) {
         p.n = n || 0;
         if (e) { unmark(p); draw(); }
-        if (done) done(e);
+        if (p.done) p.done(e);
       });
     }
     function unmark(p) {
@@ -371,8 +381,8 @@ window.HK = window.HK || {};
       return '<div class="pj-card center"><p class="kicker">Žaidimas baigtas</p>' + face('huge') +
         '<h2>' + (p ? (p.place === 1 ? (n > 1 ? 'Tu laimėjai!' : 'Puikiai sužaista!') : 'Tu – ' + p.place + ' vieta') : 'Ačiū, kad žaidei!') + '</h2>' +
         (p ? '<p class="pj-big">' + p.score + ' <small>' + esc(st.unit || 'tšk.') + '</small></p>' : '') +
-        (n > 1 ? '<ol class="podium">' + l.map(function (x) {
-          return '<li style="--pc:' + esc(x.color) + '"><span class="place">' + x.place + '</span><span class="pn">' + HK.av(x) + esc(x.name) + '</span><b>' + x.score + '</b></li>';
+        (n > 1 ? '<ol class="podium' + (n > 4 ? ' many' : '') + '">' + l.map(function (x) {
+          return '<li style="--pc:' + esc(x.color) + '"><span class="place">' + x.place + '</span><span class="pn">' + HK.av(x) + '<span>' + esc(x.name) + '</span></span><b>' + x.score + '</b></li>';
         }).join('') + '</ol>' : '') + '<p class="f-note">Kitas žaidimas renkamas didžiajame ekrane.</p></div>' + leaveRow();
     }
 
@@ -431,7 +441,7 @@ window.HK = window.HK || {};
         }
       }
       if (c && !res) sub = '„' + esc(c.t) + '“ – ' + esc(c.a);
-      var tabs = st.players.length < 2 ? '' : '<div class="pj-tabs" role="tablist" aria-label="Žaidėjų juostos">' + st.players.map(function (p) {
+      var tabs = st.players.length < 2 ? '' : '<div class="pj-tabs' + (st.players.length > 4 ? ' many' : '') + '" role="tablist" aria-label="Žaidėjų juostos">' + st.players.map(function (p) {
         return '<button type="button" role="tab" aria-selected="' + (p.id === view) + '" class="' + (p.id === view ? 'on' : '') + (p.id === st.who ? ' turn' : '') + (p.online ? '' : ' off') + '" data-act="see" data-id="' + esc(p.id) + '" style="--pc:' + esc(p.color) + '">' +
           HK.av(p) + '<b>' + (st.lines[p.id] || []).length + '</b><small>' + (p.id === me.id ? 'Tu' : esc(p.name)) + '</small></button>';
       }).join('') + '</div>';

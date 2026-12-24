@@ -251,23 +251,32 @@ window.HK = window.HK || {};
         return '<div class="ph-opts n' + q.o.length + '">' + q.o.map(function (o, k) {
           var by = l.filter(function (p) { return res.picks[p.id] === k; });
           return '<div class="ph-o oc' + (q.c ? q.c[k] : k) + (o.length > 28 ? ' long' : '') + (done ? (k === q.a ? ' right' : ' dim') : '') + '" style="--i:' + k + '"><span class="ph-l">' + (q.l || LETTERS)[k] + '</span><span class="ph-t">' + esc(o) +
-            (done && q.y ? ' <b>' + q.y[k] + '</b>' : '') + '</span>' + (by.length ? '<span class="ph-picks">' + by.map(function (p, j) { return '<span style="--pc:' + p.color + ';--j:' + j + '">' + HK.av(p) + '</span>'; }).join('') + '</span>' : '') + '</div>';
+            (done && q.y ? ' <b>' + q.y[k] + '</b>' : '') + '</span>' + (by.length ? '<span class="ph-picks' + (by.length > 4 ? ' many' : '') + '">' + by.map(function (p, j) { return '<span style="--pc:' + p.color + ';--j:' + j + '">' + HK.av(p) + '</span>'; }).join('') + '</span>' : '') + '</div>';
         }).join('') + '</div>';
       }
       function scale() { // „Kelinti metai?“ – metų ašis; atsakius ant jos nutupia žaidėjai, o tada nukrenta teisingas atsakymas
-        var h = '', at = function (y) { return ((y - q.lo) / (q.hi - q.lo) * 100).toFixed(1); }, rows = []; // rows – kurie metai jau užimti eilėje: artimi spėjimai lipa vienas ant kito
-        for (var y = Math.ceil(q.lo / 5) * 5; y <= q.hi; y += 5) h += '<i class="tick" style="left:' + at(y) + '%">' + y + '</i>';
-        if (phase === 'res') {
-          R.players().forEach(function (p, j) {
+        var h = '', at = function (y) { return ((y - q.lo) / (q.hi - q.lo) * 100).toFixed(1); }, rows, lvl = {}, tight = false; // rows – kurie metai jau užimti eilėje: artimi spėjimai lipa vienas ant kito
+        function stack(gap) {
+          rows = [];
+          R.players().forEach(function (p) {
             var i = res.picks[p.id], k = 0;
             if (i == null) return;
-            while ((rows[k] || []).some(function (y) { return Math.abs(y - i) < 3; })) k++;
-            (rows[k] = rows[k] || []).push(i);
+            while ((rows[k] || []).some(function (y) { return Math.abs(y - i) < gap; })) k++;
+            (rows[k] = rows[k] || []).push(i); lvl[p.id] = k;
+          });
+        }
+        for (var y = Math.ceil(q.lo / 5) * 5; y <= q.hi; y += 5) h += '<i class="tick" style="left:' + at(y) + '%">' + y + '</i>';
+        if (phase === 'res') {
+          stack(3);
+          if (rows.length > 4) { tight = true; stack(5); } // penki ir daugiau aukštų: metai šalia veiduko, o ne virš jo
+          R.players().forEach(function (p, j) {
+            var i = res.picks[p.id], k = lvl[p.id];
+            if (i == null) return;
             h += '<span class="pin' + (k ? '' : ' leg') + '" style="left:' + at(i) + '%;--pc:' + p.color + ';--j:' + j + ';--k:' + k + '">' + HK.av(p) + '<b>' + i + '</b></span>';
           });
           h += '<b class="flag" style="left:' + at(q.a) + '%">' + q.a + '</b>';
         }
-        return '<div class="qz-scale' + (phase === 'res' ? ' open' : '') + '" style="--m:' + Math.max(1, rows.length) + '">' + h + '</div>';
+        return '<div class="qz-scale' + (phase === 'res' ? ' open' : '') + (tight ? ' tight' : '') + '" style="--m:' + (rows ? Math.max(1, rows.length) : 1) + '">' + h + '</div>';
       }
       function askHtml() {
         var s = Math.ceil(secs()), stage = q.snd ? HK.vinyl(true, 'qz-vin') + P.EQ : q.k === 'year' ? '<p class="qz-x">' + esc(q.x) + '</p>' + scale() :
@@ -285,7 +294,7 @@ window.HK = window.HK || {};
         var s = q.s, l = R.players(true), max = Math.max(1, l.length ? l[0].score : 1);
         var play = yt() && HK.yt.ids(s).length > 0;
         var card = '<div class="qz-song">' + HK.vinyl(play, 'sm') + '<div><h3>' + esc(name(s)) + '</h3><p>' + esc([s.a, HK.yearLabel(s)].filter(Boolean).join(' · ')) + '</p></div>' + HK.listenHtml(s) + '</div>';
-        var board = '<ol class="ph-board">' + l.map(function (p, i) {
+        var board = '<ol class="ph-board' + (l.length > 4 ? ' many' : '') + '">' + l.map(function (p, i) {
           var g = res.gains[p.id], hot = res.hot[p.id], was = res.was[p.id] || 0;
           return '<li style="--pc:' + p.color + ';--d:' + ((res.at[p.id] == null ? i : res.at[p.id]) - i) + ';--w0:' + (was / max * 100).toFixed(1) + '%;--w1:' + (p.score / max * 100).toFixed(1) + '%"><span class="place">' + p.place + '</span>' +
             '<span class="pn">' + HK.av(p) + '<span>' + esc(p.name) + '</span></span>' + (hot ? '<em class="hot">🔥' + hot + '</em>' : '') +

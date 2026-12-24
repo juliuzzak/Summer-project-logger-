@@ -119,7 +119,9 @@ window.HK = window.HK || {};
       }, function (e) {
         sending = false;
         if (e.status !== 429 && weak(e) && Date.now() - m.at < 25000) { bad++; look(); setTimeout(flush, 600); return; } // kartojam
-        sendAt = 0; out.shift();
+        sendAt = 0;
+        if (e.status === 403 || e.status === 404) { refused(e); return; } // serveris buvo perkrautas ir mūsų dar nežino: grįžęs į kambarį telefonas paspaudimą išsiųs iš naujo
+        out.shift();
         if (m.done) m.done(e);
         if (weak(e)) flush(); else refused(e);
       });

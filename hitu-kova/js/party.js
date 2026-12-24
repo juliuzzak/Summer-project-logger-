@@ -20,7 +20,7 @@ window.HK = window.HK || {};
 
   /* state: off – netikrinta, checking – tikrinama, ok – serveris yra, no – nėra.
      games – žaidimai kambaryje: raktas → {name, short, ico, sum(nustatymai), make(R)}; prideda party-tl.js ir party-quiz.js */
-  var P = HK.party = {state: 'off', max: 4, games: {}};
+  var P = HK.party = {state: 'off', max: 6, games: {}};
   var LIVE = null; // atidarytas kambarys šiame puslapyje
   var listeners = [], roomers = [];
   // versija iš <script src="js/party.js?v=…">, kad po atnaujinimo ir QR biblioteka būtų imama nauja
@@ -122,7 +122,7 @@ window.HK = window.HK || {};
         '<span class="pd"><i class="place">' + p.place + '</i><b>' + p.score + '</b> <small>' + esc(unit) + '</small></span></li>' : '';
     };
     return '<ol class="podium pod">' + step(rank[1], 2) + step(rank[0], 1) + step(rank[2], 3) + '</ol>' +
-      (rank.length > 3 ? '<ol class="podium">' + rank.slice(3).map(function (p) {
+      (rank.length > 3 ? '<ol class="podium rest">' + rank.slice(3).map(function (p) {
         return '<li style="--pc:' + esc(p.color) + '"><span class="place">' + p.place + '</span><span class="pn">' + HK.av(p) + esc(p.name) + '</span><b>' + p.score + '</b></li>';
       }).join('') + '</ol>' : '');
   };
@@ -455,7 +455,7 @@ window.HK = window.HK || {};
         '<p class="ph-code">' + esc(code) + '</p>' +
         '<p class="f-note">Nuskenuok telefonu arba įvesk kodą svetainėje <b>' + esc(location.host) + '</b></p>' +
         '<button class="btn ghost sm" data-act="quit">Uždaryti kambarį</button></div>' +
-        '<div class="ph-side"><ol class="ph-slots" id="ph-slots">' + slotsHtml() + '</ol><div id="ph-pick">' + pickHtml() + '</div></div></div>';
+        '<div class="ph-side"><ol class="ph-slots' + (P.max > 4 ? ' many' : '') + '" id="ph-slots">' + slotsHtml() + '</ol><div id="ph-pick">' + pickHtml() + '</div></div></div>';
     }
     function slotsHtml() {
       var l = players(), out = '';

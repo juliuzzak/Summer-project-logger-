@@ -38,7 +38,7 @@ window.HK = window.HK || {};
         h += '<div class="tl-card' + (nw ? ' new' + (o.fresh ? ' flip' : ' still') : '') + '"><b class="yr">' + c[0] + '</b><h4>' + esc(c[1]) + '</h4><p>' + esc(c[2]) + '</p></div>';
       }
     }
-    return HK.tlBox(items, o.cls || '', h);
+    return HK.tlBox(items, (o.cls || '') + (items > 11 ? ' dense' : ''), h); // dense – ankšta: vietoj vardo lieka tik veidukas
   };
 
   P.games.timeline = {
@@ -293,7 +293,7 @@ window.HK = window.HK || {};
       function queue() { // iššūkių eilė: kas pirmesnis, kas dar svarsto (…), kas atsisakė (✕)
         var ids = tl.phase === 'placed' || tl.phase === 'pick' ? others().filter(function (id) { return tl.ask[id]; }) : [];
         if (ids.length < 2) return ''; // vienas varžovas – eilės nėra
-        return '<p class="tl-queue">' + ids.map(function (id) {
+        return '<p class="tl-queue' + (ids.length > 3 ? ' many' : '') + '">' + ids.map(function (id) {
           var a = tl.ask[id];
           return '<span class="' + a + (tl.pk === id ? ' now' : '') + '">' + pl(id) + '<i>' + (a === 'no' ? '✕' : a === 'ask' ? '…' : '✓') + '</i></span>';
         }).join('<em>→</em>') + '</p>';
@@ -327,7 +327,7 @@ window.HK = window.HK || {};
             ' <span class="earn">+' + HK.tokensHtml(1, 'cost') + '</span></button>' + btn('listen', P.NOTE + 'Klausyti toliau') : '') + R.nextBtn() :
           tl.phase === 'play' ? btn('tlpass', 'Praleisti ėjimą', 'ghost') + (tl.pos != null ? btn('tlconf', 'Atversti') : '') :
           tl.phase === 'pick' ? btn('tlpass', 'Be iššūkio', 'ghost') : btn('tlreveal', 'Nebelaukti');
-        return '<div class="ph-bar"><div class="board">' + board + '</div>' + R.pauseBtn() + '</div>' +
+        return '<div class="ph-bar"><div class="board' + (R.players().length > 4 ? ' many' : '') + '">' + board + '</div>' + R.pauseBtn() + '</div>' +
           '<div class="ph-tl"><div class="tl-head">' + card + '<div class="tl-side"><p class="tl-msg">' + message() + '</p>' + queue() + said + '<div class="row">' + btns + '</div></div></div>' +
           '<div>' + (!done && line.length === 1 ? '<p class="tl-dir">◀ senesnės · naujesnės ▶</p>' : '') + // pirmame žaidėjo ėjime
           P.tlLine({line: line.map(small), pos: tl.pos, right: tl.right, who: tl.who, chs: tl.chs, done: done, ok: tl.ok, card: small(c), fresh: fresh, cls: ' fit', pl: pl, name: R.name}) + '</div></div>';

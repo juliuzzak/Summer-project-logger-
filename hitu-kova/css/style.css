@@ -531,6 +531,13 @@ button.board-p { color: inherit; cursor: pointer; }
 .ph-bar { display: flex; align-items: center; gap: .9rem; min-height: 2.8rem; }
 .ph-bar .board { flex: 1; margin: 0; }
 .ph-bar .hold { margin-left: auto; }
+@media (min-width: 1180px) { /* 5–6 žaidėjai – vis tiek viena eilute: žetonai po vardu */
+  .ph-bar .board.many { flex-wrap: nowrap; min-width: 0; }
+  .ph-bar .many .board-p { flex: 1 1 0; min-width: 0; max-width: 17rem; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; column-gap: .4rem; min-height: 3.2rem; padding: .15rem .8rem .15rem .75rem; border-radius: 18px; text-align: left; }
+  .ph-bar .many .board-p > * { grid-row: 1 / span 2; } .ph-bar .many .board-p > small { margin-left: -.3rem; }
+  .ph-bar .many .board-p > span:not(.av):not(.tok) { grid-column: 2; grid-row: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+  .ph-bar .many .board-p > .tok { grid-column: 2; grid-row: 2; margin: 0; }
+}
 .ph-host .board-p { font-size: 1.05rem; min-height: 2.7rem; }
 .ph-host .board-p small { margin-left: -.35rem; font-weight: 700; opacity: .75; }
 .pm { display: flex; flex-direction: column; align-items: center; gap: .5rem; }
@@ -546,10 +553,10 @@ button.board-p { color: inherit; cursor: pointer; }
 .ph-qr p { padding: 1rem; }
 .ph-code { font: 800 3.1rem/1.05 var(--disp); letter-spacing: .14em; margin: .9rem 0 .3rem .14em; }
 .ph-join .f-note { margin: 0 0 .6rem; }
-.ph-slots { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.ph-slots { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .8rem; }
 .ph-slots li { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem; min-height: 9.4rem; padding: .7rem .4rem .6rem; border-radius: 20px; border: 3px solid var(--pc); background: var(--card); text-align: center; }
-.ph-slots .av { width: 5rem; height: 5rem; margin: 0; border-width: 4px; }
-.ph-slots b { max-width: 100%; font: 700 1.1rem/1.2 var(--disp); overflow-wrap: anywhere; }
+.ph-slots .av { width: 4.6rem; height: 4.6rem; margin: 0; border-width: 4px; }
+.ph-slots b { max-width: 100%; font: 700 1.1rem/1.2 var(--disp); overflow-wrap: anywhere; } .ph-slots.many b { font-size: .95rem; }
 .ph-slots small { font-weight: 700; color: var(--mute); font-size: .8rem; }
 .ph-slots li.off .av { opacity: .45; }
 .ph-slots li.free { border: 3px dashed var(--line); background: transparent; color: var(--mute); }
@@ -573,6 +580,8 @@ button.board-p { color: inherit; cursor: pointer; }
 /* Nugalėtojų pakyla */
 .podium.pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .7rem; max-width: 40rem; margin: .6rem auto 1rem; }
 .podium.pod li { display: flex; flex-direction: column; gap: .4rem; padding: 0; border: 0; background: none; text-align: center; }
+.ph-host .results { max-width: 64rem; } /* 4–6 vietos – greta, kad viskas tilptų ekrane */
+.podium.rest { display: flex; flex-wrap: wrap; justify-content: center; max-width: none; margin-top: 0; } .podium.rest li { flex: 1 1 15rem; max-width: 21rem; padding: .35rem .9rem; } .podium.rest .pn { display: flex; align-items: center; overflow-wrap: anywhere; }
 .podium.pod .s2 { grid-column: 1; } .podium.pod .s1 { grid-column: 2; } .podium.pod .s3 { grid-column: 3; } .podium.pod li { grid-row: 1; }
 .podium.pod .av { width: 4.6rem; height: 4.6rem; margin: 0; border-width: 5px; } .podium.pod .s1 .av { width: 6.4rem; height: 6.4rem; }
 .podium.pod .pn { flex: none; font: 700 1.15rem/1.2 var(--disp); overflow-wrap: anywhere; }
@@ -655,6 +664,9 @@ button.board-p { color: inherit; cursor: pointer; }
 .qz-scale .pin.leg::after { content: ''; position: absolute; top: 100%; left: 50%; width: 3px; height: 1rem; margin-left: -1.5px; background: var(--pc); } /* kojelė iki ašies: veidukai – virš teisingo atsakymo, jo neuždengia */
 .qz-scale .pin .av { width: 2.7rem; height: 2.7rem; margin: 0; border-width: 3px; } .qz-scale .pin b { order: -1; font-size: .85rem; line-height: 1.2; }
 .qz-scale.open { height: 12rem; height: calc(4.1rem + var(--m, 1) * 3.75rem); margin-top: 1rem; }
+.qz-scale.tight .pin { bottom: calc(3.9rem + var(--k, 0) * 2.6rem); } .qz-scale.tight .pin .av { width: 2.4rem; height: 2.4rem; } /* daug spėjimų vienoje vietoje: metai šalia veiduko */
+.qz-scale.tight .pin b { position: absolute; left: 100%; top: 50%; margin: -.6em 0 0 -.55rem; }
+.qz-scale.tight.open { height: calc(3.9rem + var(--m, 1) * 2.6rem); }
 .qz-scale .flag { position: absolute; bottom: 1.4rem; z-index: 2; margin-left: -2.6rem; width: 5.2rem; padding: .15rem 0; border-radius: 12px; border: 3px solid var(--ink); background: var(--ok); color: var(--pri-ink); text-align: center; font: 800 1.35rem/1.3 var(--disp); }
 .qz:not(.still) .pin { animation: pin-in .5s cubic-bezier(.3, 1.4, .5, 1) both; animation-delay: .2s; animation-delay: calc(.2s + var(--j, 0) * .15s); }
 .qz:not(.still) .flag { animation: flag-in .6s cubic-bezier(.3, 1.6, .5, 1) .9s both; }
@@ -664,23 +676,25 @@ button.board-p { color: inherit; cursor: pointer; }
 .qz-two { flex: 1; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.8rem; align-items: center; margin-top: .6rem; }
 .qz-res .ph-o { min-height: 4.2rem; min-height: max(4.2rem, 11.5vh); font-size: 1.05rem; font-size: clamp(.98rem, 1.45vw, 1.4rem); padding: .55rem .8rem; }
 .qz-res .ph-o.long { font-size: 1rem; font-size: clamp(.92rem, 1.3vw, 1.35rem); padding-bottom: 1.25rem; } /* kad žaidėjai neuždengtų ilgo pavadinimo */
+.qz-res .ph-picks.many { gap: .1rem; flex-wrap: nowrap; } .qz-res .ph-picks.many .av { width: 2.1rem; height: 2.1rem; }
 .qz-res .ph-picks { position: absolute; z-index: 1; right: .7rem; bottom: -.95rem; } /* kas ką pasirinko – ant plytelės krašto, kad liktų vietos tekstui */
 .qz-sub { display: block; margin-top: .25em; font-size: .62em; color: var(--pri); } .qz-sub.emo { font-size: 1.1em; letter-spacing: .05em; }
 .qz-f { margin: .8rem 0 0; font-weight: 700; color: var(--mute); text-align: center; }
 .qz-song { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; padding: .7rem 1rem; border-radius: 20px; border: 2px solid var(--line); background: var(--card); }
 .qz-song > div:nth-child(2) { flex: 1; } .qz-song h3 { margin: 0; font-size: 1.25rem; } .qz-song p { margin: 0; color: var(--mute); font-weight: 700; }
-.ph-board { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.ph-board { --step: 4.15rem; list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; } /* --step – eilutė su tarpu: tiek ji pavažiuoja keisdama vietą */
 .ph-board li { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 3.6rem; padding: .35rem 1rem .35rem .8rem; border-radius: 16px; border: 2px solid var(--pc); background: var(--card); overflow: hidden; }
 .ph-board li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w1); background: var(--pc); opacity: .38; }
 .ph-board li > * { position: relative; }
 .ph-board .av { width: 2.5rem; height: 2.5rem; } .ph-board .pn { display: flex; align-items: center; gap: .1rem; font-size: 1.1rem; } .ph-board .pn span:last-child { overflow-wrap: anywhere; }
 .ph-board em { font-style: normal; font-weight: 800; } .ph-board .up { color: var(--ok); font: 800 1.15rem var(--disp); } .ph-board .no { color: var(--mute); }
 .ph-board .hot { color: var(--pri); white-space: nowrap; }
+.ph-board.many { --step: 3.35rem; gap: .4rem; } .ph-board.many li { min-height: 2.95rem; padding-top: .2rem; padding-bottom: .2rem; } .ph-board.many .av { width: 2.2rem; height: 2.2rem; } /* 5–6 žaidėjai */
 .ph-board li > b { font: 800 1.35rem var(--disp); min-width: 3ch; text-align: right; }
 .qz-res:not(.still) .ph-board li { animation: move .7s cubic-bezier(.4, 0, .2, 1) 1.7s both; }
 .qz-res:not(.still) .ph-board li::before { animation: grow .8s ease-out .7s both; }
 .qz-res:not(.still) .ph-board .up { animation: score-up .5s cubic-bezier(.3, 1.6, .5, 1) .45s both; }
-@keyframes move { from { transform: translateY(0); transform: translateY(calc(var(--d, 0) * 4.15rem)); } to { transform: none; } }
+@keyframes move { from { transform: translateY(0); transform: translateY(calc(var(--d, 0) * var(--step, 4.15rem))); } to { transform: none; } }
 @keyframes grow { from { width: var(--w0); } to { width: var(--w1); } }
 
 /* Laiko juosta didžiajame ekrane: viskas viename ekrane – viršuje daina ir kas vyksta, apačioje juosta (viena eilutė, žr. .tl.fit) */
@@ -710,6 +724,9 @@ button.board-p { color: inherit; cursor: pointer; }
 }
 @media (max-height: 700px) and (min-width: 900px) { /* žemas nešiojamojo kompiuterio ekranas */
   .qz-scale.open { height: calc(3.7rem + var(--m, 1) * 3.2rem); margin-top: .6rem; } .qz-scale .pin { bottom: calc(3.8rem + var(--k, 0) * 3.2rem); } .qz-scale .pin .av { width: 2.2rem; height: 2.2rem; }
+  .qz-scale.tight.open { height: calc(3.8rem + var(--m, 1) * 2.1rem); } .qz-scale.tight .pin { bottom: calc(3.8rem + var(--k, 0) * 2.1rem); } .qz-scale.tight .pin .av { width: 1.95rem; height: 1.95rem; }
+  .ph-board.many { --step: 2.85rem; gap: .3rem; } .ph-board.many li { min-height: 2.55rem; padding-top: .1rem; padding-bottom: .1rem; } .ph-board.many .av { width: 1.9rem; height: 1.9rem; }
+  .ph-slots li { min-height: 8.6rem; }
   .ph-q { margin: .1rem 0; } .qz-mid { min-height: 7rem; } .qz-ring { width: 6.2rem; height: 6.2rem; } .qz-ring b { font-size: 2.2rem; } .qz-vin { width: 8.6rem; height: 8.6rem; min-width: 0; min-height: 0; } .qz-x.emo { font-size: clamp(3.4rem, 17vh, 7rem); }
   .ph-who { margin-top: .7rem; min-height: 3rem; } .qz-p .av { width: 2.1rem; height: 2.1rem; }
   .results > h1 { font-size: 2rem; margin-bottom: 0; } .podium.pod { margin: .2rem auto .7rem; } .podium.pod .av { width: 3.6rem; height: 3.6rem; } .podium.pod .s1 .av { width: 4.6rem; height: 4.6rem; } .podium.pod li { gap: .2rem; }
@@ -718,7 +735,7 @@ button.board-p { color: inherit; cursor: pointer; }
 @media (max-width: 899px) {
   .ph-lobby { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
   .ph-join { width: 100%; max-width: 17rem; margin: 0 auto; }
-  .ph-slots { gap: .45rem; } .ph-slots li { min-height: 7.6rem; } .ph-slots .av { width: 3.4rem; height: 3.4rem; } .ph-slots b { font-size: .85rem; }
+  .ph-slots { gap: .45rem; } .ph-slots li { min-height: 7.6rem; } .ph-slots .av { width: 3.4rem; height: 3.4rem; } .ph-slots b, .ph-slots.many b { font-size: .85rem; }
   .qz-two { grid-template-columns: minmax(0, 1fr); } .qz-mid { grid-template-columns: 5.4rem minmax(0, 1fr); } .qz-ring { width: 5.2rem; height: 5.2rem; } .qz-ring b { font-size: 1.8rem; }
   .ph-o { min-height: 3.8rem; } .tl-head { flex-direction: column; gap: .8rem; } .tl-side { flex: none; } .tl-side .tl-msg { text-align: center; } .tl-side .row { justify-content: center; }
 }
@@ -743,7 +760,7 @@ button.board-p { color: inherit; cursor: pointer; }
 .pj-card { padding: 1.3rem 1.1rem; border-radius: 22px; border: 3px solid var(--ink); background: var(--card); box-shadow: 0 5px 0 var(--shadow); }
 .pj-card.center, .pj-res { text-align: center; }
 .pj-card .eqz { justify-content: center; margin: .2rem 0 1rem; }
-.pj-card .podium { margin-bottom: .6rem; }
+.pj-card .podium { margin-bottom: .6rem; } .pj-card .podium .pn { display: flex; align-items: center; min-width: 0; } .pj-card .podium .pn > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pj-card .podium.many { gap: .3rem; margin-top: .6rem; } .pj-card .podium.many li { padding: .2rem .8rem; }
 .pj-big { font: 800 2.6rem var(--disp); margin: .2rem 0 .4rem; }
 .av.huge { width: 7.6rem; height: 7.6rem; margin: 0 auto .7rem; border-width: 6px; animation: av-in .5s cubic-bezier(.3, 1.5, .5, 1); }
 /* laukiamasis: vardas ir gyvūnas */
@@ -806,6 +823,10 @@ button.board-p { color: inherit; cursor: pointer; }
 .pj-tabs .av { width: 1.9rem; height: 1.9rem; margin-right: .25rem; } .pj-tabs b { font: 800 1.15rem var(--disp); }
 .pj-tabs small { grid-column: 1 / -1; font-weight: 700; font-size: .72rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
 .pj-tabs .on { border-color: var(--pc); background: var(--card2); color: var(--ink); } .pj-tabs .off { opacity: .5; }
+.pj-tabs.many { gap: .25rem; } .pj-tabs.many button { grid-template-columns: minmax(0, 1fr); justify-items: center; padding: .35rem .1rem .2rem; } /* 5–6 skirtukai: skaičius – ant gyvūno krašto */
+.pj-tabs.many .av { margin: 0 0 .1rem; } .pj-tabs.many small { max-width: 100%; }
+.pj-tabs.many b { position: absolute; left: 50%; top: 1.2rem; margin-left: .3rem; min-width: 1.3rem; padding: 0 .25rem; border-radius: 999px; background: var(--bg); color: var(--ink); font-size: .85rem; line-height: 1.3rem; text-align: center; }
+.pj-tabs.many .turn::before { right: .2rem; top: .2rem; }
 .pj-tabs .turn::before { content: ''; position: absolute; right: .35rem; top: .35rem; width: .6rem; height: .6rem; border-radius: 50%; background: var(--pri); animation: beat 1.3s ease-in-out infinite; }
 .pj-turn { font-size: 1.35rem; margin: .5rem 0 .4rem; text-align: center; } .pj-sub { margin: 0 0 .6rem; text-align: center; font-weight: 700; color: var(--mute); }
 .pj-lis { display: inline-flex; align-items: center; gap: .6rem; text-align: left; } .pj-lis .vin { width: 2.6rem; height: 2.6rem; }
@@ -817,7 +838,7 @@ button.board-p { color: inherit; cursor: pointer; }
 .pj-miss { color: var(--ink); opacity: .85; font-size: .92rem; font-weight: 700; }
 .pj-res.tlr { margin-bottom: .8rem; } .pj-res.tlr h2 { font-size: 1.4rem; }
 .pj-res .pj-rc { display: flex; align-items: center; justify-content: center; gap: .9rem; text-align: left; font-weight: 700; } .pj-rc small { display: block; font-size: .88rem; opacity: .8; }
-.pj-yr { font: 800 2.1rem/1.1 var(--disp); color: var(--pri); }
+.pj-yr { flex: none; font: 800 2.1rem/1.1 var(--disp); color: var(--pri); } /* metai nesitraukia – laužiamas pavadinimas */
 .pj .tl { gap: .32rem; margin: 0 0 .9rem; }
 .pj .tl-card { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; column-gap: .55rem; min-height: 3.1rem; padding: .3rem .7rem; border-radius: 14px; }
 .pj .tl-card .yr { grid-row: 1 / span 2; font-size: 1.22rem; } /* plačiausi metai (2000) turi tilpti į savo stulpelį */
@@ -988,18 +1009,18 @@ button.board-p { color: inherit; cursor: pointer; }
    mažesnės. Antra eilutė (.two, --c – kiek stulpelių) atsiranda tik kai kortelės būtų nebeįskaitomos. */
 @media (min-width: 900px) {
   .tl.fit { flex-direction: row; align-items: stretch; justify-content: center; }
-  .tl.fit .tl-card { flex: 1 1 0; max-width: 13rem; padding: .7rem .6rem; font-size: 1rem; font-size: clamp(.7rem, calc(10.4rem / var(--n, 8)), 1.2rem); overflow: hidden; }
+  .tl.fit .tl-card { flex: 1 1 0; max-width: 13rem; padding: .7rem .6rem; font-size: 1rem; font-size: clamp(.7rem, calc(min(10.4rem, 13.4vw) / var(--n, 8)), 1.2rem); overflow: hidden; }
   .tl.fit .tl-card h4 { font: 800 1.08em/1.2 var(--body); margin: .15em 0 .3em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
   .tl.fit .tl-card p { font-size: .9em; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .tl.fit .tl-card .yr { font-size: 1.55em; font-size: clamp(.85rem, calc(20.6rem / var(--n, 8) - .53rem), 1.86rem); } /* plačiausi metai (2000) telpa ir į siauriausią kortelę */
+  .tl.fit .tl-card .yr { font-size: 1.55em; font-size: clamp(.8rem, calc(min(20.6rem, 26.6vw) / var(--n, 8) - .53rem), 1.86rem); } /* plačiausi metai (2000) telpa ir į siauriausią kortelę */
   .tl.fit .tl-ghost { flex-direction: column; justify-content: center; gap: .3rem; text-align: center; overflow: visible; }
-  .tl.fit .tl-ghost .who { font-size: 1em; }
+  .tl.fit .tl-ghost .who { font-size: 1em; } .tl.fit.dense .tl-ghost .who b { display: none; } .tl.fit.dense .tl-ghost .av { width: 2.4rem; height: 2.4rem; margin: 0; }
   .tl.fit .slot { flex: 0 0 2.4rem; flex-basis: clamp(1.6rem, calc(18rem / var(--n, 8)), 3rem); min-width: 0; min-height: 8rem; padding: 0; font-size: .85rem; }
   .tl.fit .slot-mark { flex: 1 1 0; min-width: 0; max-width: 8.5rem; display: flex; align-items: center; justify-content: center; padding: .4rem .3rem; font-size: .9rem; font-size: clamp(.66rem, calc(9.4rem / var(--n, 8)), 1rem); line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
   .tl.fit .slot.dirs { flex: 0 0 8.5rem; flex-direction: column; font-size: 1rem; text-align: center; }
   .tl-wrap .tl.fit { min-height: 9rem; min-height: clamp(8.6rem, 25vh, 15rem); } .tl-wrap .tl.fit.two { min-height: 0; }
-  .tl.fit.slots { gap: .25rem; } .tl.fit.slots .tl-card { padding: .6rem .4rem; font-size: .8rem; font-size: clamp(.68rem, calc(7.7rem / var(--n, 8)), 1.15rem); } /* tarp kortelių – dar ir „Čia“ */
-  .tl.fit.slots .tl-card .yr { font-size: 1.55em; font-size: clamp(.8rem, calc(15.2rem / var(--n, 8) - .45rem), 1.78rem); }
+  .tl.fit.slots { gap: .25rem; } .tl.fit.slots .tl-card { padding: .6rem .4rem; font-size: .8rem; font-size: clamp(.68rem, calc(min(7.7rem, 9.9vw) / var(--n, 8)), 1.15rem); } /* tarp kortelių – dar ir „Čia“ */
+  .tl.fit.slots .tl-card .yr { font-size: 1.55em; font-size: clamp(.75rem, calc(min(15.2rem, 19.6vw) / var(--n, 8) - .45rem), 1.78rem); }
   .tl.fit.two { flex-wrap: wrap; } .tl.fit.two .tl-card .yr { font-size: 1.5em; } .tl.fit.two.slots { --g: 2.3rem; } /* --g – tarpas ir vieta mygtukui „Čia“ */
   .tl.fit.two .tl-card, .tl.fit.two .slot-mark { flex: 0 0 auto; width: 6.5rem; width: calc(100% / var(--c, 8) - var(--g, .5rem)); max-width: none; min-height: 5.4rem; font-size: .78rem; } .tl.fit.two .slot { flex: 0 0 1.7rem; min-height: 4rem; }
   /* viename ekrane daina ir jos mygtukai – greta, rezultatas – viena eilute: juosta telpa be slinkimo */
@@ -1007,6 +1028,10 @@ button.board-p { color: inherit; cursor: pointer; }
   .tl-bar { gap: .6rem 1.8rem; } .tl-verdict, .tl-gres { flex: 0 1 auto; }
   .fit .dir .v, .tl-dir .v { display: none; } .fit .dir .h, .tl-dir .h { display: inline; }
   .fit .slot.dirs.early .dir { animation-name: nudge-l; } .fit .slot.dirs.late .dir { animation-name: nudge-r; }
+}
+@media (min-width: 900px) and (max-width: 1180px) { /* siauras langas („iPad“): tarp kortelių esantys „Čia“ – siauresni */
+  .tl.fit.slots .slot { flex-basis: clamp(1.6rem, calc(13rem / var(--n, 8)), 2.6rem); } .tl.fit.slots .tl-card { padding-left: .3rem; padding-right: .3rem; }
+  .tl.fit.slots .tl-card .yr { font-size: clamp(.72rem, calc(11.4rem / var(--n, 8) - .4rem), 1.6rem); }
 }
 @keyframes nudge-l { 50% { transform: translateX(-.3rem); } } @keyframes nudge-r { 50% { transform: translateX(.3rem); } }
 
@@ -1025,7 +1050,7 @@ button.board-p { color: inherit; cursor: pointer; }
 .rs-go .ico { flex: none; width: 2.7rem; height: 2.7rem; padding: .45rem; border-radius: 14px; background: var(--pri); color: var(--pri-ink); }
 .rs-t { flex: 1 1 9rem; } .rs-t b { display: block; font: 800 1.12rem/1.2 var(--disp); color: var(--pri); }
 .rs-t small { font-size: .9rem; font-weight: 600; color: var(--mute); }
-.rs-p { display: flex; flex-wrap: wrap; gap: .3rem .8rem; } .rs-p > span { display: inline-flex; align-items: center; } .rs-p b { font: 800 1.05rem var(--disp); }
+.rs-p { display: flex; flex-wrap: wrap; gap: .3rem .8rem; } .rs-p > span { display: inline-flex; align-items: center; } .rs-p b { font: 800 1.05rem var(--disp); } #room-card .rs-p { gap: .3rem; }
 .rs-x { flex: none; width: 3.1rem; border: 0; border-left: 2px solid var(--line); background: none; color: var(--mute); font-size: 1.1rem; cursor: pointer; }
 .rs-go:focus-visible, .rs-x:focus-visible { outline-offset: -6px; border-radius: 16px; }
 @media (max-width: 560px) { .has-undo .brand > span:last-child { display: none; } .tbtn.undo { padding: .2rem .8rem .2rem .6rem; } }
@@ -1038,4 +1063,5 @@ button.board-p { color: inherit; cursor: pointer; }
 .tl-queue .yes, .tl-queue .done { border-color: var(--pri); } .tl-queue .yes i, .tl-queue .done i { color: var(--pri); }
 .tl-queue .now { background: var(--pri); color: var(--pri-ink); } .tl-queue .now i { color: inherit; }
 .tl-queue .no { opacity: .5; }
+.tl-side .tl-queue.many { gap: .35rem .4rem; font-size: .95rem; } .tl-queue.many .who { display: inline-flex; align-items: center; } .tl-queue.many .who b { max-width: 5.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-msg small .av { width: 1.5rem; height: 1.5rem; margin-right: .3rem; }

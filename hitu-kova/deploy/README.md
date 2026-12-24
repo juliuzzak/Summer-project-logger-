@@ -28,7 +28,7 @@ Commands that start with `sudo` run as the administrator (root); everything else
    │ 3. The game runs inside the browser. The songs stream straight from YouTube
    ▼    (Google's servers) to the player's device. They never pass through your server.
 
- Kova telefonais (the big screen + up to 4 phones):
+ Kova telefonais (the big screen + up to 6 phones):
    │ 4. Every screen keeps one connection open to  /api/…  ──►  Nginx hands it to the small
    ▼    "rooms server" on the same machine (127.0.0.1:8787), which passes answers and scores between them
 ```
@@ -744,7 +744,7 @@ If the public IP ever changes (for example when the VM is deleted and created ag
 | The game says the rooms server is old (**Kambarių serveris dar senos versijos**) | The page is new, but the rooms program still runs its old code | `sudo docker restart muzikinis-rooms` (container), or `sudo systemctl restart hitu-kova-rooms` (service). The first command stops and starts the container, so Python reads the new `rooms.py`. |
 | **Silpnas ryšys – jungiamasi…** shows up again and again | That screen's questions to the server get no answer in time | Usually weak Wi-Fi: move the phone closer or switch it to mobile data. If every screen shows it at once, look at the server: `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping`. |
 | The big screen shows a new code | The rooms server restarted and the old room could not be brought back (the big screen was closed at that time) | Join again with the new code. `journalctl -u hitu-kova-rooms --since '1 hour ago'` shows why it restarted. |
-| A phone says the room is full (`kambarys pilnas`) | At most 4 phones per room | By design: `MAX_PLAYERS` in `server/rooms.py`. |
+| A phone says the room is full (`kambarys pilnas`) | At most 6 phones per room | By design: `MAX_PLAYERS` in `server/rooms.py`. |
 | `systemctl status`: `failed`, or `activating (auto-restart)` over and over | The program stops right after starting | `journalctl -u hitu-kova-rooms -n 30` shows its last words. `Address already in use` = another program already uses port 8787: `sudo ss -ltnp \| grep 8787` names it. |
 
 The logs help with all of the above: `sudo tail -f /var/log/nginx/error.log` for the website, `journalctl -u hitu-kova-rooms -f` for the rooms server. `tail -f` keeps printing new lines as they arrive; stop it with Ctrl+C.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hitų kova – rooms for "Kova telefonais" (phone battle).
 
-The TV or laptop (the "host") opens a room and shows a QR code; up to 4 phones join it. This server only
+The TV or laptop (the "host") opens a room and shows a QR code; up to 6 phones join it. This server only
 passes messages along: the game itself runs in the host's browser.
 
   phone --POST send: one press---------> server --answer to "anything new?"--> host
@@ -32,7 +32,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from urllib.parse import urlsplit
 
-MAX_PLAYERS = 4
+MAX_PLAYERS = 6            # the game has six player colours (HK.COLORS in js/core.js), and its screens are made for six
 MAX_ROOMS = 100
 MAX_BODY = 8192            # bytes in one request (Nginx refuses more than that too); one press: MAX_PRESS
 MAX_PRESS = 1000
