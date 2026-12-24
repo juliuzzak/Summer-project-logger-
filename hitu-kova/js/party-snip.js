@@ -16,16 +16,14 @@ window.HK = window.HK || {};
   'use strict';
   var esc = HK.esc, P = HK.party, T = HK.qTools;
   var AUTO = 12, GAP = 650; // po kiek sekundžių pati prasideda kita daina; kiek ms tarp „visi pasisakė“, naujo laiptelio ir jo garso
-  var SKIP = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M4.5 5.3v13.4c0 .9 1 1.4 1.7.9l9-6.7c.6-.4.6-1.4 0-1.8l-9-6.7c-.7-.5-1.7 0-1.7.9z"/><rect x="17" y="4" width="3.2" height="16" rx="1.4"/></svg>';
   var PHONE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.6"/><path d="M9.2 7.5h5.6M9.2 11h3.4M11 18.6h2"/></svg>';
   var X = P.SNIP = { // tą patį naudoja ir telefonas
-    skip: SKIP,
     steps: [0.5, 1, 2, 4, 8, 15],
     lab: function (i) { return String(X.steps[i]).replace('.', ',') + '\u00a0s'; }, // „0,5 s“ per eilutę nelūžta
     pts: function (i) { return X.steps.length - i; }, // 6, 5, 4, 3, 2, 1
     how: [['Klausyk', 'Skamba tik pusė sekundės dainos'], ['Rašyk telefone', 'Dainos pavadinimą arba atlikėją'], ['Nežinai? Praleisk', 'Skambės ilgiau, bet taškų – mažiau']],
     howHtml: function () {
-      var pic = [HK.vinyl(true), PHONE, SKIP];
+      var pic = [HK.vinyl(true), PHONE, HK.SKIP];
       return '<ol class="sn-how">' + X.how.map(function (h, i) { return '<li style="--i:' + i + '"><i>' + pic[i] + '</i><b>' + h[0] + '</b><span>' + h[1] + '</span></li>'; }).join('') + '</ol>';
     }
   };
@@ -174,7 +172,7 @@ window.HK = window.HK || {};
       if (phase === 'how') { o.t = 'get'; o.how = 1; o.n = 1; }
       if (phase === 'get' || phase === 'how') return o;
       o.got = got; o.first = first;
-      if (phase === 'res') { o.text = s.t; o.by = s.a; o.gains = res.gains; o.fin = last(); return o; }
+      if (phase === 'res') { o.card = [HK.yearTag(s), s.t, s.a]; o.text = s.t; o.by = s.a; o.gains = res.gains; o.fin = last(); return o; }
       o.free = 1; o.dur = 99; o.left = heard || k === LAST ? 99 : null; // free – be laikrodžio; left – null, kol gabalėlis dar nesuskambo (pats skaičius – tik telefonui, kuriame liko ankstesnis puslapis: jis dar rodo laiką)
       if (k === LAST) { o.t = 'q'; o.q = 'Paskutinė proga!'; o.x = ''; o.o = opts.o; o.done = Object.keys(picks); o.a = null; return o; } // toks pat klausimas kaip Dainų spėjime
       o.t = 'snip'; o.s = k; o.on = playing; o.marks = marks;
@@ -183,14 +181,14 @@ window.HK = window.HK || {};
 
     /* ----- didžiojo ekrano vaizdas ----- */
     function stairs() { // laiptai: kuo trumpesnis gabalėlis, tuo aukščiau; atspėjęs užšoka ant savo laiptelio
-      var l = R.players();
-      return '<ol class="sn-st" id="sn-st" aria-label="Gabalėliai ir taškai">' + X.steps.map(function (d, i) {
-        var by = l.filter(function (p) { return got[p.id] === i; });
-        return '<li class="' + (phase === 'res' ? (by.length ? 'hit' : '') : i < k ? 'was' : i === k ? 'now' : '') + '" style="--h:' + X.pts(i) + ';--i:' + i + '"><span class="sn-av' + (by.length > 2 ? ' many' : '') + '">' + by.map(function (p) {
+      var l = R.players(), up = function (i) { return l.filter(function (p) { return got[p.id] === i; }); };
+      return HK.stairs(X.steps.map(function (d, i) { return X.lab(i); }), function (i) { return phase === 'res' ? (up(i).length ? 'hit' : '') : i < k ? 'was' : i === k ? 'now' : ''; }, function (i) {
+        var by = up(i);
+        return '<span class="sn-av' + (by.length > 2 ? ' many' : '') + '">' + by.map(function (p) {
           var isNew = look['st' + p.id] !== i; look['st' + p.id] = i;
           return '<span' + (isNew || fresh === true ? ' class="new"' : '') + ' style="--pc:' + p.color + '">' + HK.av(p) + '</span>';
-        }).join('') + '</span><span class="sn-bar"><b>+' + X.pts(i) + '</b></span><small>' + X.lab(i) + '</small></li>';
-      }).join('') + '</ol>';
+        }).join('') + '</span>';
+      });
     }
     function climb() { // atspėjęs užšoka ant laiptelio; patys laiptai antrą kartą nebeįvažiuoja
       var q = R.root() && HK.$('.qz', R.root());
@@ -207,11 +205,11 @@ window.HK = window.HK || {};
     }
     function onHtml() {
       return '<h2 class="ph-q sn-q">' + (k < LAST ? 'Kokia tai daina?' : 'Paskutinė proga!') + ' <small>' + PHONE + (k < LAST ? 'Rašykite telefonuose' : 'Rinkitės telefonuose') + '</small></h2>' +
-        '<div class="sn-mid"><div class="sn-disc">' + HK.spinBtn(playing, 'replay', 'Pakartoti gabalėlį') + '</div>' + stairs() + '</div>' +
+        '<div class="sn-mid"><div class="tl-myst sn-disc"><div class="tm-back">' + HK.spinBtn(playing, 'replay', 'Pakartoti gabalėlį') + '</div></div>' + stairs() + '</div>' +
         (k < LAST ? '' : '<div class="ph-opts n4">' + opts.o.map(function (o, i) {
-          return '<div class="ph-o oc' + i + (o.length > 28 ? ' long' : '') + '" style="--i:' + i + '"><span class="ph-l">' + 'ABCD'.charAt(i) + '</span><span class="ph-t">' + esc(o) + '</span></div>';
+          return '<div class="ph-o' + (HK.optLong(o, true) ? ' long' : '') + '" style="--i:' + i + '"><span class="ph-l">' + 'ABCD'.charAt(i) + '</span><span class="ph-t">' + HK.optText(o, true) + '</span></div>';
         }).join('') + '</div>') + '<div class="sn-foot">' + who() +
-        '<button type="button" class="btn pri big sn-skip" data-act="longer">' + (k < LAST ? SKIP + '<span>Praleisti<small>skambės ' + X.lab(k + 1) + '</small></span>' : 'Rodyti atsakymą') + '</button></div>';
+        '<button type="button" class="btn pri big sn-skip" data-act="longer">' + (k < LAST ? HK.skipText('skambės ' + X.lab(k + 1)) : 'Rodyti atsakymą') + '</button></div>';
     }
     function howHtml() {
       return '<h1>Dainos gabalėlis</h1>' + X.howHtml() + '<button type="button" class="btn pri big" data-act="begin" autofocus>Pradėti</button>';

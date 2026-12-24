@@ -561,7 +561,7 @@ window.HK = window.HK || {};
         if (s.ev) tags.push('Eurovizija ' + s.ev[0]);
         if (s.mama) tags.push('M.A.M.A. ' + s.mama);
         if (s.p) tags.push(packNames(s));
-        return '<li><span class="yr">' + esc(s.y || HK.periodLabel(s)) + '</span><div><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span>' +
+        return '<li>' + HK.yearBand(s) + '<div><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span>' +
           '<small>' + tags.map(esc).join(' · ') + '</small></div>' +
           (ytOn() ? '<button type="button" class="btn ghost listen-b" data-yt="' + esc(s.id) + '" aria-label="Klausyti: ' + esc(s.t) + '">▶ Klausyti</button>' :
             '<a href="' + HK.ytWatch(s) + '" target="_blank" rel="noopener" aria-label="Klausyti „YouTube“">Klausyti</a>') + '</li>';

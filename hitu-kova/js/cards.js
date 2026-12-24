@@ -1,5 +1,5 @@
-/* Hitų kova – Laiko juostos kortelės ir žetonai: kaip jie atrodo ir juda.
- * Bendra vienam ekranui (modes.js), didžiajam ekranui (party-tl.js) ir telefonams (phone.js). Taisyklės – HK.TL faile modes.js.
+/* Hitų kova – kortelės, laiptai ir žetonai: kaip jie atrodo ir juda (kodėl taip – DESIGN.md).
+ * Bendra visiems žaidimams: vienam ekranui (modes.js, audio.js), didžiajam ekranui (party-*.js) ir telefonams (phone.js).
  * Judesys – tik puošmena: žaidimo būsena pasikeičia iš karto ir jo nelaukia, o kur animacijos išjungtos, jų tiesiog nėra.
  * Rašoma be ?. ir ?? – kad veiktų ir senesnėse televizorių naršyklėse. */
 window.HK = window.HK || {};
@@ -7,17 +7,46 @@ window.HK = window.HK || {};
   'use strict';
   var esc = HK.esc;
 
-  /* ---------- Kortelės ---------- */
-  /* Metų juostelės spalva – pagal dešimtmetį: nuo šiltų (seniausios) iki vėsių (naujausios), todėl ir iš tolo matyti, kur kas juostoje */
-  function era(y) { return ' e' + Math.max(6, Math.min(12, Math.floor(y / 10) - 190)); } // e6 – iki 1969 m., e7 – 1970–1979 … e12 – nuo 2020
+  /* ---------- Dainos kortelė ----------
+   * Daina visuose žaidimuose ta pati: popierinė kortelė, jos žalioje juostelėje – metai. Kol daina nežinoma – ta pati kortelė užversta. */
+  HK.NOTE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>';
+  HK.yearTag = function (s) { return HK.yearLabel(s).replace(/ m\.$/, ''); }; // „1998“, „apie 2019“, „2000-ieji“; '' – metai nežinomi
+  function band(y) { return y === '' ? HK.NOTE : esc(y).replace(/^apie /, '<small>apie</small> '); }
   function longest(s) { return s.split(/[\s-]+/).reduce(function (m, w) { return Math.max(m, w.length + (w.match(/[mw]/gi) || []).length / 2); }, 1); } // m ir w – pusantros raidės pločio
   HK.tlCard = function (y, t, a, cls) { // kortelė juostoje; --w ir --v – ilgiausias pavadinimo ir atlikėjo žodis: siauroje kortelėje raidės mažėja tiek, kad jis nelūžtų
-    return '<div class="tl-card' + era(y) + (cls ? ' ' + cls : '') + '" style="--w:' + longest(t) + ';--v:' + longest(a) + '"><b class="yr">' + y + '</b><h4>' + esc(t) + '</h4><p>' + esc(a) + '</p></div>';
+    return '<div class="tl-card' + (cls ? ' ' + cls : '') + '" style="--w:' + longest(t) + ';--v:' + longest(a) + '"><b class="yr">' + band(y) + '</b><h4>' + esc(t) + '</h4><p>' + esc(a) + '</p></div>';
   };
   HK.tlBack = function (on, act) { return '<div class="tm-back">' + HK.spinBtn(on, act) + '</div>'; }; // didžioji užversta: vinilas – grojimo mygtukas
   HK.tlFace = function (y, t, a, tag) { // didžioji atversta; y – null, kol metus dar reikia spėti (be muzikos matomas tik pavadinimas)
-    return '<div class="tm-open' + (y ? era(y) : '') + '">' + (tag ? '<small class="tm-tag">' + tag + '</small>' : '') + '<b class="yr' + (y ? '">' + y : ' q">?') + '</b>' +
+    return '<div class="tm-open">' + (tag ? '<small class="tm-tag">' + tag + '</small>' : '') + '<b class="yr' + (y == null ? ' nz">?' : '">' + band(y)) + '</b>' +
       '<h3' + (t.length > 20 || /[^\s-]{12}/.test(t) ? ' class="lg"' : '') + '>' + esc(t) + '</h3><p>' + esc(a) + '</p></div>'; // ilgas pavadinimas ar žodis – mažesnėmis raidėmis
+  };
+  HK.songFace = function (s) { return '<div class="tl-myst open">' + HK.tlFace(HK.yearTag(s), s.t, s.a) + '</div>'; }; // atsakymas: kortelė apsiverčia
+  HK.yearBand = function (s) { return '<b class="yr">' + band(HK.yearTag(s)) + '</b>'; };
+  HK.songStrip = function (s, more) { // ta pati kortelė viena eilute; more – mygtukas dešinėje
+    return '<div class="qz-song">' + HK.yearBand(s) + '<div class="qs-t"><h3>„' + esc(s.t) + '“</h3><p>' + esc(s.a) + '</p></div>' + (more || '') + '</div>';
+  };
+  /* Atsakymo variantas „Daina – Atlikėjas“ rašomas dviem eilutėm, kaip kortelėje: kabutės ir brūkšnys lieka tekste, tik nematomi.
+     song – variantai be kabučių (Greitas raundas, Dainos gabalėlis); kitur skaidoma tik „…“ – … */
+  function parts(o, song) {
+    var q = /^„(.*)“ – (.*)$/.exec(o), k = q || !song ? -1 : o.lastIndexOf(' – ');
+    return q ? [q[1], q[2], 1] : k > 0 ? [o.slice(0, k), o.slice(k + 3)] : [o];
+  }
+  HK.optText = function (o, song) {
+    var p = parts(o, song), hid = function (x) { return '<i class="o-d">' + x + '</i>'; };
+    return p.length < 2 ? esc(o) : '<b>' + (p[2] ? hid('„') + esc(p[0]) + hid('“') : esc(p[0])) + '</b>' + hid(' – ') + '<small>' + esc(p[1]) + '</small>';
+  };
+  HK.optLong = function (o, song) { return parts(o, song)[0].length > 28; }; // tokiam – mažesnės raidės
+  /* „Praleisti“ – visur tas pats mygtukas; small – kas bus paspaudus */
+  HK.SKIP = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M4.5 5.3v13.4c0 .9 1 1.4 1.7.9l9-6.7c.6-.4.6-1.4 0-1.8l-9-6.7c-.7-.5-1.7 0-1.7.9z"/><rect x="17" y="4" width="3.2" height="16" rx="1.4"/></svg>';
+  HK.skipText = function (small) { return HK.SKIP + '<span>Praleisti<small>' + small + '</small></span>'; };
+  /* Laiptai („Dainos gabalėlis“): kuo trumpesnis gabalėlis, tuo aukštesnis laiptelis ir tuo daugiau taškų.
+     labs – kiek trunka, cls(i) – was | now | hit …, on(i) – kas stovi ant laiptelio */
+  HK.stairs = function (labs, cls, on) {
+    return '<ol class="sn-st" id="sn-st" aria-label="Gabalėliai ir taškai">' + labs.map(function (lab, i) {
+      var n = labs.length - i;
+      return '<li class="' + cls(i) + '" style="--h:' + n + ';--i:' + i + '">' + (on ? on(i) : '') + '<span class="sn-bar"><b>+' + n + '</b></span><small>' + lab + '</small></li>';
+    }).join('') + '</ol>';
   };
   /* Praleista kortelė: atsiverčia, pabūna, kad spėtum perskaityti, ir nuskrenda – tada dalijama nauja. at – kada pradėta rodyti:
      perpiešus ekraną, judesys tęsiasi nuo tos pačios vietos. */

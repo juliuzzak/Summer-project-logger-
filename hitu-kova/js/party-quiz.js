@@ -11,6 +11,7 @@ window.HK = window.HK || {};
   var NEAR = [200, 170, 145, 120, 100, 80, 65, 50, 40, 30, 20]; // „Kelinti metai?“: taškai pagal tai, per kiek metų prašauta
 
   /* Klausimų rūšys: ženklas ir pavadinimas klausimo pradžiai */
+  P.TF = [' o-yes', ' o-no']; // „Tiesa“ – žalia, „Netiesa“ – raudona: čia spalva ir yra atsakymas
   P.KINDS = {
     song: ['🎧', 'Klausyk!'], emoji: ['🧩', 'Daina iš jaustukų'], tf: ['⚖️', 'Tiesa ar netiesa?'], older: ['⏳', 'Kuri senesnė?'], year: ['📅', 'Kelinti metai?'],
     artist: ['🎤', 'Kas atlieka?'], odd: ['🕵️', 'Kuri netinka?'], fact: ['💡', 'Ar žinai?'], tr: ['🌍', 'Išversta daina']
@@ -73,7 +74,7 @@ window.HK = window.HK || {};
         if (!wrong) return null;
         x = 'Dainą ' + name(s) + ' atlieka ' + (yes ? s.a : wrong);
       }
-      return {k: 'tf', h: 'Tiesa ar netiesa?', x: x, o: ['Tiesa', 'Netiesa'], c: [1, 0], l: ['✓', '✗'], a: yes ? 0 : 1, s: s, f: f};
+      return {k: 'tf', h: 'Tiesa ar netiesa?', x: x, o: ['Tiesa', 'Netiesa'], l: ['✓', '✗'], a: yes ? 0 : 1, s: s, f: f};
     }
   };
   var PLAN = { // kokios rūšys kelių klausimų žaidime; paskutinis visada „Kelinti metai?“ – dvigubi taškai ir visi dar gali laimėti
@@ -223,8 +224,8 @@ window.HK = window.HK || {};
         var o = {t: phase, id: qid, n: qi + 1, of: qs.length, src: src, k: q.k, x2: twice(), players: R.players(phase === 'res')};
         if (phase === 'get') return o;
         o.q = q.h; o.x = q.x; o.a = null;
-        if (phase === 'q') { o.o = q.o; o.c = q.c; o.l = q.l; o.lo = q.lo; o.hi = q.hi; o.dur = limit; o.left = Math.round(secs() * 10) / 10; o.done = Object.keys(answers); return o; }
-        o.a = q.a; o.text = q.k === 'year' ? q.a + ' m.' : q.o[q.a]; o.by = q.snd && q.o[q.a] === q.s.t ? q.s.a : '';
+        if (phase === 'q') { o.o = q.o; o.l = q.l; o.lo = q.lo; o.hi = q.hi; o.dur = limit; o.left = Math.round(secs() * 10) / 10; o.done = Object.keys(answers); return o; }
+        o.a = q.a; o.card = [HK.yearTag(q.s), q.s.t, q.s.a]; o.text = q.k === 'year' ? q.a + ' m.' : q.o[q.a]; o.by = q.snd && q.o[q.a] === q.s.t ? q.s.a : '';
         o.picks = res.picks; o.gains = res.gains; o.hot = res.hot; o.fin = last();
         return o;
       };
@@ -245,8 +246,8 @@ window.HK = window.HK || {};
         var done = phase === 'res', l = done ? R.players() : [];
         return '<div class="ph-opts n' + q.o.length + '">' + q.o.map(function (o, k) {
           var by = l.filter(function (p) { return res.picks[p.id] === k; });
-          return '<div class="ph-o oc' + (q.c ? q.c[k] : k) + (o.length > 28 ? ' long' : '') + (done ? (k === q.a ? ' right' : ' dim') : '') + '" style="--i:' + k + '"><span class="ph-l">' + (q.l || LETTERS)[k] + '</span><span class="ph-t">' + esc(o) +
-            (done && q.y ? ' <b>' + q.y[k] + '</b>' : '') + '</span>' + (by.length ? '<span class="ph-picks' + (by.length > 4 ? ' many' : '') + '">' + by.map(function (p, j) { return '<span style="--pc:' + p.color + ';--j:' + j + '">' + HK.av(p) + '</span>'; }).join('') + '</span>' : '') + '</div>';
+          return '<div class="ph-o' + (HK.optLong(o) ? ' long' : '') + (q.k === 'tf' ? P.TF[k] : '') + (done ? (q.y ? ' y' : '') + (k === q.a ? ' right' : ' dim') : '') + '" style="--i:' + k + '"><span class="ph-l">' + (done && q.y ? q.y[k] : (q.l || LETTERS)[k]) + '</span><span class="ph-t">' + HK.optText(o) + '</span>' + // „Kuri senesnė?“ – atsakius juostelėje atsiranda metai
+             (by.length ? '<span class="ph-picks' + (by.length > 4 ? ' many' : '') + '">' + by.map(function (p, j) { return '<span style="--pc:' + p.color + ';--j:' + j + '">' + HK.av(p) + '</span>'; }).join('') + '</span>' : '') + '</div>';
         }).join('') + '</div>';
       }
       function scale() { // „Kelinti metai?“ – metų ašis; atsakius ant jos nutupia žaidėjai, o tada nukrenta teisingas atsakymas
@@ -274,8 +275,8 @@ window.HK = window.HK || {};
         return '<div class="qz-scale' + (phase === 'res' ? ' open' : '') + (tight ? ' tight' : '') + '" style="--m:' + (rows ? Math.max(1, rows.length) : 1) + '">' + h + '</div>';
       }
       function askHtml() {
-        var s = Math.ceil(secs()), stage = q.snd ? HK.vinyl(true, 'qz-vin') + P.EQ : q.k === 'year' ? '<p class="qz-x">' + esc(q.x) + '</p>' + scale() :
-          q.x ? '<p class="qz-x' + (q.k === 'emoji' ? ' emo' : q.x.length > 50 ? ' long' : '') + '">' + esc(q.x) + '</p>' : '<p class="qz-ico" aria-hidden="true">' + P.KINDS[q.k][0] + '</p>';
+        var s = Math.ceil(secs()), stage = '<div class="tl-myst qz-ask">' + (q.snd ? '<div class="tm-back">' + HK.vinyl(true, 'qz-vin') + P.EQ + '</div>' :
+          '<div class="tm-open"><b class="yr nz">?</b><p class="qz-x' + (q.k === 'emoji' || !q.x ? ' emo' : q.x.length > 50 ? ' long' : '') + '">' + esc(q.x || P.KINDS[q.k][0]) + '</p></div>') + '</div>' + (q.k === 'year' ? scale() : '');
         return '<h2 class="ph-q">' + esc(q.h) + '</h2><div class="qz-mid"><div class="qz-ring' + (s <= 5 ? ' low' : '') + '"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/>' +
           '<circle class="fg" cx="50" cy="50" r="44" style="animation-duration:' + limit + 's;animation-delay:-' + (limit - secs()).toFixed(2) + 's"/></svg><b id="ph-sec">' + s + '</b></div>' +
           '<div class="qz-stage k-' + q.k + '">' + stage + '</div></div>' + (q.o.length ? tiles() : '') + who();

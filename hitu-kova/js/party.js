@@ -25,7 +25,6 @@ window.HK = window.HK || {};
   var listeners = [], roomers = [];
   P.EQ = '<div class="eqz on" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
   P.PAUSE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></svg>';
-  P.NOTE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>';
 
   P.on = function () { return P.state === 'checking' || P.state === 'ok'; };
   P.onChange = function (fn) { listeners.push(fn); };
@@ -127,8 +126,7 @@ window.HK = window.HK || {};
 
   /* ----- Bendros klausimų žaidimų dalys (party-quiz.js, party-snip.js) ----- */
   P.bar = function (word, i, n, more) { // viršus: kelintas klausimas, taškeliai ir mygtukai
-    for (var k = 0, d = ''; k < n; k++) d += '<i class="' + (k < i ? 'was' : k === i ? 'now' : '') + '"></i>';
-    return '<div class="ph-bar"><p class="qz-n">' + word + ' <b>' + (i + 1) + '</b> iš ' + n + '</p><div class="qz-dots" aria-hidden="true">' + d + '</div>' + more + '</div>';
+    return '<div class="ph-bar">' + HK.counter(word, i, n) + more + '</div>';
   };
   P.intro = function (pic, title, more) { return '<div class="qz-card">' + pic + '<h1>' + title + '</h1>' + (more || '') + '</div>'; };
   /* Klausimo rezultatas: gains – kiek kas gavo, hot – kelintas teisingas iš eilės (ar kitas ženklas, pvz. ⚡), was ir at – taškai ir vieta prieš klausimą */
@@ -148,7 +146,7 @@ window.HK = window.HK || {};
   };
   P.countUp = function (root) { HK.$$('[data-up]', root).forEach(function (el) { HK.countUp(el, +el.getAttribute('data-up'), +el.textContent, 700, 900); }); }; // taškai suskaičiuojami akyse
   P.songCard = function (s) { // kokia tai buvo daina
-    return '<div class="qz-song">' + HK.vinyl(!!HK.yt && HK.yt.possible() && HK.yt.ids(s).length > 0, 'sm') + '<div><h3>„' + esc(s.t) + '“</h3><p>' + esc([s.a, HK.yearLabel(s)].filter(Boolean).join(' · ')) + '</p></div>' + HK.listenHtml(s) + '</div>';
+    return HK.songStrip(s, (HK.yt && HK.yt.possible() && HK.yt.ids(s).length ? HK.vinyl(true, 'sm') : '') + HK.listenHtml(s)); // vinilas sukasi – daina skamba
   };
 
   HK.games.phones = function (opts, old) { // old – tęsiamas išsaugotas žaidimas (žr. pack)

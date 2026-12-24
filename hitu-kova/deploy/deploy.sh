@@ -94,7 +94,10 @@ main() {
   # -a keeps permissions and times, --delete removes files that no longer exist in the game.
   # index.html is left out here and written last (below), so it never points to files not yet copied.
   # server/ is a program, not a web page, so it is not copied either (systemd runs it from $SRC).
-  rsync -a --delete --exclude '/deploy/' --exclude '/server/' --exclude '/README.md' --exclude '/index.html' "$SRC/hitu-kova/" "$WEB/"
+  # "hide" leaves a file out AND lets --delete remove an old copy of it ("exclude" would keep that copy forever):
+  # the design file and the Claude Code notes are for whoever changes the game, players don't need them.
+  rsync -a --delete --filter 'hide /DESIGN.md' --filter 'hide /CLAUDE.md' --filter 'hide /.claude/' \
+    --exclude '/deploy/' --exclude '/server/' --exclude '/README.md' --exclude '/index.html' "$SRC/hitu-kova/" "$WEB/"
 
   # Cache busting: css/style.css -> css/style.css?v=<version>, js/app.js -> js/app.js?v=<version> ...
   # The stamped page is written to a temporary file and then renamed: a rename is instant,

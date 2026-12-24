@@ -344,7 +344,7 @@ window.HK = window.HK || {};
         var card = tl.was ? HK.tlPeek(tl.was.c.y, tl.was.c.t, tl.was.c.a, tl.was.at) :
           '<div class="tl-myst' + (done ? ' open' + (fresh ? '' : ' still') : '') + '">' + (done || !tl.hide ? HK.tlFace(done ? c.y : null, c.t, c.a) : HK.tlBack(tl.playing, 'tlspin')) + '</div>';
         var said = done && tl.hide ? '<p class="tl-gres">' + HK.tlSaid(tl.bonus, tl.gtried ? g : null) + '</p>' : ''; // eilutė lieka ir tuščia – mygtukai nešokinėja
-        var btns = done ? (tl.hide ? HK.tlCoinBtn(tl.bonus, 'tlgot', 'Atspėjo dainą') + btn('listen', P.NOTE + 'Klausyti toliau') : '') + R.nextBtn() :
+        var btns = done ? (tl.hide ? HK.tlCoinBtn(tl.bonus, 'tlgot', 'Atspėjo dainą') + btn('listen', HK.NOTE + 'Klausyti toliau') : '') + R.nextBtn() :
           tl.phase === 'play' ? btn('tlpass', 'Praleisti ėjimą', 'ghost') + (tl.pos != null ? btn('tlconf', 'Atversti') : '') :
           tl.phase === 'pick' ? btn('tlpass', 'Be iššūkio', 'ghost') : btn('tlreveal', 'Nebelaukti');
         return '<div class="ph-bar"><div class="board' + (R.players().length > 4 ? ' many' : '') + '">' + board + '</div>' + R.pauseBtn() + '</div>' +

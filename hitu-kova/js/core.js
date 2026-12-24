@@ -396,6 +396,12 @@ window.HK = window.HK || {};
     try { el.focus(opts); } catch (e) { /* nesvarbu */ }
   };
 
+  HK.intoView = function (el) { // atsakymas ir „Toliau“ mažame telefone atsiranda po variantais – puslapis pats pavažiuoja iki jų
+    var d = el ? el.getBoundingClientRect().bottom + 12 - window.innerHeight : 0;
+    if (d <= 0) return;
+    try { window.scrollBy({top: d, behavior: HK.calm() ? 'auto' : 'smooth'}); } catch (e) { window.scrollBy(0, d); }
+  };
+
   /* ---------- Pranešimai ---------- */
   var toastTimer = null;
   HK.toast = function (msg) {
@@ -697,9 +703,6 @@ window.HK = window.HK || {};
   HK.Match.prototype.info = function (text) {
     return {t: text, p: this.solo() ? [] : this.players.map(function (p) { return {name: p.name, animal: p.animal, color: p.color, score: p.score}; })};
   };
-  HK.chip = function (p) {
-    return '<span class="chip" style="--pc:' + p.color + '"><i></i>' + HK.esc(p.name) + '</span>';
-  };
   /* gainIdx – kas ką tik gavo tašką/kortelę: jo langelis šoktelėja, o virš jo pakyla „+1“ */
   HK.scoreboard = function (match, activeIdx, gainIdx, coins) { // coins – rodyti turimus žetonus (Laiko juosta: kas gali mesti iššūkį)
     if (match.solo()) return '';
@@ -709,13 +712,29 @@ window.HK = window.HK || {};
     }).join('') + '</div>';
   };
 
+  /* Viršus: kelinta daina ar klausimas (word) ir taškeliai – tokie pat viename ekrane ir kambaryje */
+  HK.counter = function (word, i, n) {
+    for (var k = 0, d = ''; k < n; k++) d += '<i class="' + (k < i ? 'was' : k === i ? 'now' : '') + '"></i>';
+    return '<p class="qz-n">' + word + ' <b>' + (i + 1) + '</b> iš ' + n + '</p><div class="qz-dots" aria-hidden="true">' + d + '</div>';
+  };
+  /* Visa viršaus eilutė žaidimui viename ekrane: kairėje – žaidėjai (žaidžiant vienam – tik taškai), dešinėje – kelinta daina.
+     done – kelintas ėjimas, total – kiek jų iš viso (raundas – kai sužaidė visi) */
+  HK.gameTop = function (match, word, done, total) {
+    var n = match.players.length;
+    return '<div class="g-top">' + (match.solo() ? '<p class="g-score"><b>' + match.cur().score + '</b> tšk.</p>' : HK.scoreboard(match, match.turn % n)) +
+      HK.counter(word, Math.floor(done / n), Math.ceil(total / n)) + '</div>';
+  };
+  HK.topScore = function (root, match) { // atsakius taškai pasikeičia iš karto
+    HK.$$('.g-score b, .g-top .board-p.on b', root).forEach(function (el) { el.textContent = match.cur().score; });
+  };
+
   /* Tarpinis ekranas „Eilė: Vardas“ – kad būtų galima perduoti telefoną */
   HK.turnSplash = function (root, match, label, onGo, onBack) { // onBack – grįžti į ką tik baigtą ėjimą
     var p = match.cur();
     var box = document.createElement('div');
     box.className = 'splash';
-    box.innerHTML = '<div class="splash-in" style="--pc:' + p.color + '"><p class="kicker">' + HK.esc(label || 'Dabar žaidžia') + '</p>' +
-      (p.animal ? '<div class="splash-av">' + HK.animalImg(p.animal) + '</div>' : '') +
+    box.innerHTML = '<div class="splash-in"><p class="kicker">' + HK.esc(label || 'Dabar žaidžia') + '</p>' +
+      (p.animal ? '<div class="splash-av" style="--pc:' + p.color + '">' + HK.animalImg(p.animal) + '</div>' : '') +
       '<h2>' + HK.esc(p.name) + '</h2>' + HK.scoreboard(match, match.turn % match.players.length) +
       '<button class="btn pri big" data-go="1" autofocus>Pradėti</button>' +
       (onBack ? '<p class="splash-back"><button class="btn ghost sm undo" data-back="1">' + HK.UNDO + ' Atgal</button></p>' : '') + '</div>';
