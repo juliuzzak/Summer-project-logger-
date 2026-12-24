@@ -222,7 +222,7 @@ The same trick checks the road to the rooms server, through Nginx:
 curl -s -H 'Host: muzikinis-zaidimas.getlumous.com' http://127.0.0.1/api/ping; echo
 ```
 
-`{"ok": true, "max": 4, "api": 2}` means Nginx passed the request on and the program answered. `max` is the most phones in one room, `api` the version of the messages the server understands.
+`{"ok": true, "max": 6, "api": 2}` means Nginx passed the request on and the program answered. `max` is the most phones in one room, `api` the version of the messages the server understands.
 
 What the config file does (it is short and commented, so reading it is worthwhile):
 
@@ -258,7 +258,7 @@ journalctl -u hitu-kova-rooms -n 30
 - **`systemctl status hitu-kova-rooms`** shows whether it runs.
   - Look for `Active: active (running)`, and for `enabled` on the `Loaded:` line, which means it starts at every boot.
   - The newest log lines are shown below. If the output opens in a pager, `q` closes it.
-- **`curl … :8787/api/ping`** asks the program directly, skipping Nginx. The same `{"ok": true, "max": 4, "api": 2}` as above means it answers.
+- **`curl … :8787/api/ping`** asks the program directly, skipping Nginx. The same `{"ok": true, "max": 6, "api": 2}` as above means it answers.
   - If the program answers here but not through Nginx, the problem is in Nginx's config, not in the program.
 - **`journalctl -u hitu-kova-rooms -n 30`** prints the last 30 lines of its log. `-u` means "only this unit". Add `-f` to keep watching new lines (Ctrl+C stops).
 
@@ -504,7 +504,7 @@ curl -s http://127.0.0.1:8081/api/ping; echo
 - `--user 65534:65534` runs it as the user "nobody". `--read-only` makes the container's own files unchangeable, `--cap-drop ALL` removes all special powers, `no-new-privileges` keeps it that way, and `--memory 128m` caps its memory.
 - `-v …/server:/srv:ro` shows the **folder**, not the single file. When deploy.sh updates `rooms.py`, git writes a brand-new file, and a single-file mount would keep showing the old one.
 - `python3 -I` is Python's isolated mode: it ignores Python settings from the environment and the user's folders.
-- `curl` should print `{"ok": true, "max": 4, "api": 2}`.
+- `curl` should print `{"ok": true, "max": 6, "api": 2}`.
 - **Updates stay one command.** When this container exists, deploy.sh restarts it whenever `rooms.py` changed, and switches off the unused copy of the rooms service on the host.
   - On the first install deploy.sh starts that host copy, because the container does not exist yet. Run deploy.sh once more after creating the containers, or switch the copy off yourself: `sudo systemctl disable --now hitu-kova-rooms`.
 - After `docker restart muzikinis-zaidimas`, restart `muzikinis-rooms` too: it is attached to that container's network, which a restart recreates. A reboot is different: Docker brings both back in the right order (tested).
@@ -740,7 +740,7 @@ If the public IP ever changes (for example when the VM is deleted and created ag
 | The game says YouTube refused with error 153 | YouTube got no Referer | Something strips it: a privacy extension, or another proxy/CDN layer setting `Referrer-Policy: no-referrer`. `curl -sI` must show our header. |
 | Ads before a song | The video's owner shows ads; you can't switch that off in an embed | The game shows the player with "wait or skip"; the clip starts after the ad. YouTube Premium accounts see no ads. |
 | A song never plays | The video was deleted or its owner forbids embedding (YouTube errors 100/101/150) | The game tries the song's next video, then swaps in another song, and remembers the dead video. Fix it as below. |
-| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping` must print `{"ok": true, "max": 4, "api": 2}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
+| No **Kova telefonais** card on the home screen | At start the game asks `/api/ping` and hides the card when nobody answers | `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping` must print `{"ok": true, "max": 6, "api": 2}`. **502 Bad Gateway** = Nginx works but the rooms server does not answer: [step 4b](#4b-the-rooms-server-for-kova-telefonais) (`systemctl status`, `journalctl`). **404** = your site file has no `location /api/` block (set up before it existed): copy it in, see [Updating](#updating-the-game-later). |
 | The game says the rooms server is old (**Kambarių serveris dar senos versijos**) | The page is new, but the rooms program still runs its old code | `sudo docker restart muzikinis-rooms` (container), or `sudo systemctl restart hitu-kova-rooms` (service). The first command stops and starts the container, so Python reads the new `rooms.py`. |
 | **Silpnas ryšys – jungiamasi…** shows up again and again | That screen's questions to the server get no answer in time | Usually weak Wi-Fi: move the phone closer or switch it to mobile data. If every screen shows it at once, look at the server: `curl -s https://muzikinis-zaidimas.getlumous.com/api/ping`. |
 | The big screen shows a new code | The rooms server restarted and the old room could not be brought back (the big screen was closed at that time) | Join again with the new code. `journalctl -u hitu-kova-rooms --since '1 hour ago'` shows why it restarted. |
