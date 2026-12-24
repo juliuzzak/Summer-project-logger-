@@ -2,7 +2,7 @@
  * Žaidimai kambaryje – party-tl.js (Laiko juosta), party-quiz.js (Dainų spėjimas, Viktorina) ir party-snip.js (Dainos gabalėlis),
  * telefono pusė – phone.js, ryšys – net.js, serveris – server/rooms.py.
  *
- * Didysis ekranas (televizorius ar kompiuteris) yra VEDĖJAS: rodo klausimus, groja dainas, skaičiuoja taškus. Iki 4 draugų prisijungia
+ * Didysis ekranas (televizorius ar kompiuteris) yra VEDĖJAS: rodo klausimus, groja dainas, skaičiuoja taškus. Iki 6 draugų prisijungia
  * telefonais per QR kodą; telefonai siunčia tik paspaudimus.
  * Vedėjas visada siunčia PILNĄ telefonų vaizdą (ne pokyčius). Serveris paskutinį prisimena ir atiduoda telefonui, kuris grįžta
  * (perkrovus puslapį, atrakinus ekraną, dingus ryšiui), todėl niekas nepasimeta.
@@ -23,8 +23,6 @@ window.HK = window.HK || {};
   var P = HK.party = {state: 'off', max: 6, games: {}};
   var LIVE = null; // atidarytas kambarys šiame puslapyje
   var listeners = [], roomers = [];
-  // versija iš <script src="js/party.js?v=…">, kad po atnaujinimo ir QR biblioteka būtų imama nauja
-  var VER = (/[?&]v=([^&#]+)/.exec(document.currentScript ? document.currentScript.src : '') || [])[1] || '';
   P.EQ = '<div class="eqz on" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>';
   P.PAUSE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></svg>';
   P.NOTE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2v11"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>';
@@ -58,7 +56,7 @@ window.HK = window.HK || {};
     if (qrWait) return qrWait;
     qrWait = new Promise(function (res, rej) {
       var s = document.createElement('script');
-      s.src = 'js/vendor/qrcode.js' + (VER ? '?v=' + VER : '');
+      s.src = 'js/vendor/qrcode.js' + (N.VER ? '?v=' + N.VER : ''); // po atnaujinimo ir ji imama nauja
       s.onload = function () { if (window.qrcode) res(); else { qrWait = null; rej(); } };
       s.onerror = function () { qrWait = null; rej(); };
       document.head.appendChild(s);
@@ -172,6 +170,7 @@ window.HK = window.HK || {};
        parked – kambarys atidarytas, bet ekrane – pradžia, nustatymai ar kitas žaidimas, go – grįžus tęsti iš karto */
     var phase = 'connecting', why = '', game = null, held = false, cold = false, late = false, parked = false, go = false;
     var root = null, auto = null, before = null, beat = null; // auto – „Toliau“ pats po kelių sekundžių; before – rekordai prieš žaidimo pabaigą
+    var ver = {}, met = {}, stale = false, looked = 0; // telefonų puslapių versijos, kada telefonas pirmą kartą matytas; stale – pasenęs šis puslapis, looked – kada tikrinta
     var me = {};
 
     /* Ką kambarys duoda žaidimui */
@@ -250,6 +249,7 @@ window.HK = window.HK || {};
       if (!link || ['lobby', 'game', 'end'].indexOf(phase) < 0) return;
       var s = state();
       s.last = did; sent++;
+      s.v = N.VER; s.h = N.tab; // pagal versiją telefonas atsinaujina pats, o naujam didžiajam ekranui (h) praneša savąją
       link.show(s);
     }
 
@@ -315,9 +315,23 @@ window.HK = window.HK || {};
       });
     }
     function net(ok) { online = ok; paintNet(); }
-    function paintNet() {
-      var el = root && HK.$('#ph-net', root);
-      if (el) el.hidden = online || !code;
+    /* Senas puslapis telefone: naujas pats praneša versiją, o atidarytas prieš atnaujinimą tyli arba sako kitą – prašom perkrauti */
+    function oldPhones() {
+      return !N.VER || stale ? [] : list().filter(function (p) { return p.online && (ver[p.id] == null ? Date.now() - met[p.id] > 6000 : ver[p.id] !== N.VER); });
+    }
+    function checkVer(now) { // ar serveryje jau naujesnė versija nei šis puslapis
+      if (!N.VER || (!now && Date.now() - looked < 60000)) return;
+      looked = Date.now();
+      N.latest(function (v) { if (!alive) return; if (v && v !== N.VER) stale = true; paintNet(); });
+    }
+    function paintNet() { // juostelė viršuje: ryšys, pasenęs šis puslapis arba telefonai
+      var el = root && HK.$('#ph-net', root), l = oldPhones(), h = '';
+      if (!el) return;
+      if (!online && code) h = '<span>Ryšys su serveriu nutrūko – jungiamasi iš naujo…</span>';
+      else if (stale && phase === 'lobby') h = '<span>Yra naujesnė žaidimo versija</span><button type="button" class="btn sm" data-act="fresh">Atnaujinti</button>';
+      else if (l.length) h = '<span>' + esc(l.map(function (p) { return p.name; }).join(', ')) + ' – perkrauk' + (l.length > 1 ? 'ite puslapį telefonuose' : ' puslapį telefone') + '</span>';
+      if (el.getAttribute('data-h') === h) return;
+      el.setAttribute('data-h', h); el.innerHTML = h; el.hidden = !h;
     }
     function forget() { // išsaugoto kambario žaidimo tęsti nebegalima (kitų žaidimų įrašo neliečiam)
       var g = HK.store.get('game', null);
@@ -345,6 +359,7 @@ window.HK = window.HK || {};
       if (n.roster) onRoster(n.roster);
       (n.msgs || []).forEach(function (m) {
         did = m.n;
+        if (m.data && m.data.t === 'ver') { ver[m.from] = String(m.data.v); if (m.data.v === N.VER) paintNet(); else checkVer(true); return; }
         if (phase === 'game') try { game.msg(m.from, m.data || {}, held); } catch (e) { console.error(e); } // vienas blogas paspaudimas neturi sustabdyti kitų
       });
       if (n.msgs && n.msgs.length && sent === was) resend(); // nieko nepasikeitė, bet telefonas turi sužinoti, kad paspaudimas gautas
@@ -353,6 +368,7 @@ window.HK = window.HK || {};
       var more = roster && now.length > roster.length;
       roster = now;
       sync(); remember();
+      roster.forEach(function (p) { if (p.online && !met[p.id]) { met[p.id] = Date.now(); setTimeout(paintNet, 6200); } });
       if (phase === 'game' && !held) game.roster();
       else {
         late = late || !!game;
@@ -364,7 +380,7 @@ window.HK = window.HK || {};
 
     /* ----- žaidimas ----- */
     function toLobby() { // pristabdytas žaidimas (jei buvo) lieka – jį iš laukiamojo dar galima tęsti
-      phase = 'lobby';
+      phase = 'lobby'; checkVer();
       if (!parked && !HK.yt.busy()) HK.yt.close(); // atsakyme įjungta „Klausyti dainos“ į laukiamąjį neina; pristabdyta žaidimo daina lieka
       resend(); draw();
       if (!parked && HK.yt && HK.yt.possible()) HK.yt.warm(); // grotuvas pasiruošia, kol jungiasi telefonai
@@ -461,7 +477,7 @@ window.HK = window.HK || {};
       else if (phase === 'end') h = endHtml();
       else h = held ? pausedHtml() : game.html();
       root.className = 'game ph-host at-' + (phase === 'game' ? (held ? 'pause' : game.src) : phase);
-      root.innerHTML = h + '<p class="ph-net" id="ph-net" role="status" hidden>Ryšys su serveriu nutrūko – jungiamasi iš naujo…</p>';
+      root.innerHTML = h + '<p class="ph-net" id="ph-net" role="status" hidden></p>';
       me.scr.title = code ? 'Kambarys ' + code : 'Kova telefonais';
       HK.setHeader(me.scr.title);
       tune();
@@ -607,7 +623,7 @@ window.HK = window.HK || {};
         player: function (el) { player(el.getAttribute('data-id')); },
         kick: function (el) { kick(el.getAttribute('data-id')); },
         quit: quit,
-        retry: connect,
+        retry: connect, fresh: N.refresh,
         home: function () { HK.go('home'); }
       },
       act: function (name, el) { if (phase === 'game' && !held && game.acts[name]) game.acts[name](el); }, // žaidimo mygtukai

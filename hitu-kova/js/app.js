@@ -32,7 +32,7 @@ window.HK = window.HK || {};
     listen: {name: 'Klausyk ir spėk', short: 'Greitas raundas ir dvikova', team: 'none'},
     phones: {name: 'Kova telefonais', short: 'Draugai atsako telefonais',
       team: 'phones', opts: ['src', 'rounds', 'time', 'target', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], targets: [5, 8, 10],
-      def: {src: 'songs', rounds: 10, time: 15, think: 20, target: 10, packs: []}}, // think – laikas vienam gabalėliui (Dainos gabalėlis)
+      def: {src: 'songs', rounds: 10, time: 15, target: 10, packs: []}},
     clue: {name: 'Atspėk dainą', short: 'Šešios užuominos',
       team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}},
     trivia: {name: 'Viktorina', short: 'Klausimai apie hitus',
@@ -52,7 +52,7 @@ window.HK = window.HK || {};
     'y-quick': ['Skamba daina.', 'Rink pavadinimą iš keturių.', 'Kuo greičiau atsakai, tuo daugiau taškų.'],
     'y-duel': ['Du žaidėjai, vienas ekranas.', 'Skamba daina – spausk jos pavadinimą.', 'Suklydai – šioje dainoje nebespėji.'],
     phones: ['Didysis ekranas parodo QR kodą – iki 6 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose. Greičiau atsakai – daugiau taškų, o teisingi iš eilės duoda priedą.', 'Kambarys lieka atidarytas: baigę galite rinktis kitą žaidimą.'],
-    snip: ['Didysis ekranas pagroja pusę sekundės dainos.', 'Atpažinai? Įrašyk ją savo telefone. Ne – spausk „Nežinau“, ir skambės ilgiau.', 'Trumpesnis gabalėlis – daugiau taškų: nuo 6 iki 1. Už greitį – dar vienas.', 'Paskutinis gabalėlis – su keturiais variantais, kad spėtų visi.'],
+    snip: ['Klausyk: didysis ekranas pagroja tik pusę sekundės dainos.', 'Rašyk telefone: pavadinimą arba atlikėją. Laikas neribojamas.', 'Nežinai? Spausk „Praleisti“ – kai pasisako visi, skamba ilgiau, bet taškų mažiau (nuo 6 iki 1).', 'Paskutinis gabalėlis – su keturiais variantais. Pirmam atspėjusiam – taškas daugiau.'],
     clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
     trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
     timeline: ['Spausk vinilą – pasigirs daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus: viršuje – senesnės, apačioje – naujesnės. Pataikei – kortelė lieka.', 'Žinai dainą? Spausk „Žinau dainą“ ir įrašyk pavadinimą bei atlikėją – atspėjęs gausi žetoną.'],
@@ -324,9 +324,7 @@ window.HK = window.HK || {};
       var tlPh = room && cfg.src === 'timeline'; // Laiko juosta per telefonus: vietoj klausimų ir laiko – kortelių tikslas
       if (M.opts.indexOf('rounds') >= 0 && !(mode === 'timeline' && !cfg.multi) && !tlPh)
         h += '<div class="field"><p class="f-lab">' + (room && cfg.src !== 'trivia' ? 'Dainų' : M.roundsLabel) + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
-      if (room && snips())
-        h += '<div class="field"><p class="f-lab">Laikas vienam gabalėliui</p>' + seg('think', [15, 20, 30], ['15 s', '20 s', '30 s']) + '</div>';
-      else if (M.opts.indexOf('time') >= 0 && !tlPh)
+      if (M.opts.indexOf('time') >= 0 && !tlPh && !(room && snips())) // Dainos gabalėlis – be laikrodžio
         h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Laikas komandai' : 'Laikas atsakyti') + '</p>' +
           seg('time', M.times, M.times.map(function (t) { return t ? t + ' s' : 'Be laiko'; })) + '</div>';
       if (M.opts.indexOf('hide') >= 0 && ytOn())

@@ -370,8 +370,8 @@ sudo bash /opt/hitu-kova-src/hitu-kova/deploy/deploy.sh
 
 - It downloads the newest commit of the branch, copies the game and stamps the new version.
 - **No Nginx reload is needed**: Nginx reads the files from disk on every request. Only *config* changes need `reload`.
-- Players get the new version the next time they open or refresh the page.
-- The rooms server is restarted only if its program changed ([step 4b](#4b-the-rooms-server-for-kova-telefonais)). The rooms come back by themselves, but the pages that are already open still run the old version, so update between parties and then reload the page on the big screen and on the phones.
+- Players get the new version the next time they open or refresh the page. In an open room it is enough to refresh the big screen: the phones notice the new version and refresh themselves.
+- The rooms server is restarted only if its program changed ([step 4b](#4b-the-rooms-server-for-kova-telefonais)). The rooms come back by themselves, but the big screen still runs the old version, so update between games and then reload the page there.
 - deploy.sh never copies the Nginx config for you, because that would undo certbot's HTTPS lines. To see whether the repository's version gained something yours lacks:
 
   ```bash

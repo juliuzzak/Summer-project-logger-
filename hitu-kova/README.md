@@ -25,7 +25,7 @@ Where it runs:
 
 | Mode | Players | How it works |
 |---|---|---|
-| **Kova telefonais** (phone battle, own website only) | 2–6 phones + a big screen | The TV or computer opens a **room**: a QR code, a 4-letter code, the players and four games to choose from. Friends scan the code and play on their phones. **Dainų spėjimas** (songs from YouTube, guess the title), **Dainos gabalėlis** (everybody guesses the same song from half a second, see [With friends](#with-friends-everybody-guesses-at-once)), **Laiko juosta** (turns go round the phones) or **Viktorina** (a different kind of question every time). The room stays open after the game, so the next one can be chosen without joining again. See [How Kova telefonais works](#how-kova-telefonais-works). |
+| **Kova telefonais** (phone battle, own website only) | 2–6 phones + a big screen | The TV or computer opens a **room**: a QR code, a 4-letter code, the players and four games to choose from. Friends scan the code and play on their phones. **Dainų spėjimas** (songs from YouTube, guess the title), **Dainos gabalėlis** (everybody guesses the same song from half a second, without a clock, see [With friends](#with-friends-everybody-guesses-at-once)), **Laiko juosta** (turns go round the phones) or **Viktorina** (a different kind of question every time). The room stays open after the game, so the next one can be chosen without joining again. See [How Kova telefonais works](#how-kova-telefonais-works). |
 | **Dainos gabalėlis** (song snippet, like Songless; own website only) | 1 or 2–6 (turns) | Half a second of a well-known song. A wrong guess or **Praleisti** plays the same snippet longer: 0.5 → 1 → 2 → 4 → 8 → 15 s. Right on the first try = 6 pts … sixth = 1 pt. Only hits are used (see [Dainos gabalėlis](#dainos-gabalėlis-how-the-snippet-mode-was-designed)), and the snippet always starts at the same place near the chorus. On the home screen it takes the place of Viktorina. |
 | **Klausyk ir spėk** (listen and guess, own website only) | | Real songs from YouTube, played inside the game with the video hidden until the answer: |
 | · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
@@ -181,21 +181,24 @@ In **Kova telefonais** the big screen plays the snippet and everybody guesses it
 
 **The scenario:**
 
+0. Before the first song the big screen and the phones show three steps: **Klausyk**, **Rašyk telefone**, **Nežinai? Praleisk**. **Pradėti** begins.
 1. The big screen plays 0.5 s of a hit. Everybody hears the same thing at the same time.
-2. Everybody guesses on their own phone: type the start of a title or an artist, tap the song in the list. Spelling does not matter, because the list has every song in the game.
-3. A wrong guess or **Nežinau** only means waiting for the next, longer snippet of the same place: 0.5 → 1 → 2 → 4 → 8 → 15 s. It plays when everybody still guessing has had their say, or when the time is up (15, 20 or 30 s, in the room's settings).
+2. Everybody guesses on their own phone: under **Kokia tai daina?** type the start of a title or an artist, tap the song in the list. Spelling does not matter, because the list has every song in the game.
+3. A wrong guess or **Praleisti** only means waiting for the next, longer snippet of the same place: 0.5 → 1 → 2 → 4 → 8 → 15 s. It plays when everybody still guessing has had their say. **There is no clock**: the same button on the big screen moves on without waiting, and on the last snippet it says **Rodyti atsakymą**.
 4. The steps are the points: 6, 5, 4, 3, 2, 1. Everybody who guesses on the same step gets the same, and only the very first right guess of the song gets one more (⚡).
 5. The last snippet comes with **four options**, so that those who do not know the song can still score.
 6. Then the answer: the song plays on, the animals stand on the steps where they guessed it, the scoreboard counts up.
 
 **What makes it work for everybody:**
 
+- **No countdown.** The first version gave 20 s per snippet; at the first party (24 December 2026) that was too hard and nobody understood what the game was waiting for. Now it always says so: **galvoja…** next to a player on the big screen, **Laukiam: Ona** on the phones of those who are done, **Visi laukia tavęs** on the last one's phone.
 - Nobody drops out and no points are taken away. Party games seldom throw players out, so that people of every skill can stay in.
 - Speed matters little (1 point of 7): someone who types slowly gets the same six points on the same step.
 - Anybody can have the snippet repeated for all: tap the record on a phone or on the big screen.
 - The phone says when a wrong guess was close: **Atlikėjas – tas!** (right artist, another song) or **Pavadinimas – toks!** (same title, another artist). The big screen shows only a ✗, so nothing is given away.
 - The same song under a different list of artists counts as right ("Panelė verta milijono" by YVA, or by Remis Retro and YVA).
-- Nobody has to wait for a phone that is away, or that has done nothing for two snippets in a row. The host can also press **Groti ilgiau**. If every phone loses the connection, the song waits for them.
+- Nobody has to wait for a phone that is away. Somebody who pressed nothing during a whole song has probably put the phone down: from the next song on they are waited for only at the last snippet, until they press something again.
+- A double tap on **Praleisti** skips once: the button on the big screen rests for 0.65 s, and the one on the phone until the new snippet has sounded.
 - The title reaches the phones only with the answer, so it cannot be looked up in the page's traffic.
 
 The ladder is one line in `js/party-snip.js` (`steps`); the points follow from its length.
@@ -239,6 +242,10 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
   - A question with a deadline cannot get stuck like that: no answer within 7 seconds means the connection is dead, so the screen asks over a new one. After about 2.5 seconds of trouble both screens say so (**Silpnas ryšys – jungiamasi…**).
   - Every answer carries the **whole** current picture and its number, not just the change, so a screen that missed something catches up with the next answer.
   - Every press has its own number. If the answer to it got lost, the phone sends it again and the server counts it once. The buttons stay marked (**Siunčiama…**) until the big screen confirms the press.
+- **After an update the phones refresh themselves.** Rooms live for hours, so a phone may still show a page from before the update, which does not know a new game (on 24 December 2026 such phones showed "undefined vieta" instead of Dainos gabalėlis).
+  - deploy.sh stamps every link with `?v=<version>`. The big screen puts its version in every message; a phone with another one asks the server what is newest and reloads itself, once per version, keeping its place in the room.
+  - An old big screen offers **Atnaujinti** in the lobby. If a phone stays old anyway (its page is from before this feature, or a cache keeps giving the old one), the big screen names it: "Ona – perkrauk puslapį telefone".
+  - A phone that gets a kind of screen it does not know says **Atnaujink puslapį** instead of drawing nonsense.
 - **Away is not gone.** A phone that shows another app (or is locked) keeps its place, its turn and its song; the big screen only marks it as away. The host can press **Praleisti ėjimą**, and a player is removed only when they press **Išeiti iš kambario** or the host removes them.
 - The game itself runs on the big screen: it picks the questions, measures when each answer **arrives** and counts the points. A phone sends only its choice, so its clock does not matter and it cannot claim a faster time.
 - A phone that reloads, or loses the connection for a moment, comes back into the same room with its score and the text it was typing. After a restart of the rooms server the big screen brings its room back with the same code, the phones return to their seats, and a press the old server did not manage to take is sent again. The big screen comes back to the same game: after a reload, or when it was closed and opened again, it waits for one press on **Tęsti** (browsers allow sound only after somebody presses something) and goes on from the same card or question, in the middle of a challenge too.
@@ -595,15 +602,26 @@ Dainos gabalėlis over the phones (24 December 2026; the YouTube player is a sta
 | Points | 7 / 4 / 3 for guesses on steps 1, 3 and 4; equal points on the same step; +1 only for the first right guess, never for the four options |
 | Hints and lists | right artist, same title, other artists' version of the same song; a tried song cannot be picked again; the four options are different for all 382 hits (20 draws each) |
 | The answer before its time | the title and the song's id are in none of the messages to the phones, and not on the big screen |
-| Typing | news from other players, and the next snippet, leave the text and the keyboard alone; the list ends above the keyboard |
-| Waiting | a silent phone holds the others up for two snippets at most; when everybody has answered, the next snippet comes after 0.7 s; with every phone offline the song waits |
+| Typing | news from other players, and the next snippet, leave the text and the keyboard alone; the list ends above the keyboard, and with the keyboard closed above **Praleisti**; **×** clears the text |
+| Waiting without a clock | one player thinks, the other waits as long as it takes; when everybody has answered, the next snippet comes after 0.7 s; **Praleisti** pressed four times in 0.4 s skips one snippet; a phone silent for a whole song is not waited for in the next one, except at the four options; with every phone offline the song waits |
+| How to play | before the first song on the big screen and the phones, **Pradėti** also with the remote's **OK**; not repeated for the next game, still there after a reload |
 | A phone leaves, another joins in the middle of a song, **Pauzė**, a reloaded phone, the big screen reloaded in every phase | the same song, step, guesses and points; nothing is counted twice |
 | A recording that does not play | nobody has guessed yet: a spare song; somebody has: straight to the answer |
 | Late, repeated and invalid presses | ignored; a late but right guess counts for the current step |
-| The time runs out at the very moment the snippet ends (15 s and 15 s) | the answer appears, 15 times out of 15. The first version stopped there: stopping the player ended the same clip twice (`Y.stop` in `js/yt.js`, corrected) |
+| A snippet stopped at the very moment it ends | it ends once. The first version ended it twice and the game stopped there (`Y.stop` in `js/yt.js`, corrected) |
 | Played at random by scripts: 2–6 phones and the big screen press anything at any moment (guesses, silence, **Pauzė**, reloads, broken recordings), 6 games, 31 songs | never stuck; the phones, the steps and the scoreboard always agree on the points |
 | Fits without scrolling, six players with long names and the longest titles | big screen at 1024×768, 1180×700, 1280×600, 1280×720, 1366×768 and 1920×1080; phones from 320×568 |
 | Largest message | 1 KB of 8 KB |
+
+Phones and big screens with an older page (24 December 2026; the pages are stamped as deploy.sh does it):
+
+| Check | Result |
+|---|---|
+| A room is open, the game is updated, the big screen is reloaded | both phones reload once by themselves, same seats and names, and can play; the same again in the middle of a game |
+| Phones with the pages of the two earlier versions | the big screen names them after 6 s; the one from the day's earlier version can play the new game, the older one shows the error until it is reloaded by hand |
+| Phone newer than the big screen | the phone stays; the lobby offers **Atnaujinti**, and the room survives it |
+| A cache keeps giving the old page, or the browser forbids storage | no reload loop, the big screen names the phone |
+| No version stamps (a copy started without deploy.sh) | no notes, no reloads |
 
 Not checked: real phones being locked, real YouTube sound, how the background music sounds in a room full of people, how half a second sounds from a Bluetooth speaker (some cut the first moment after silence).
 

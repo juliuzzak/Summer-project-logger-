@@ -10,8 +10,8 @@ window.HK = window.HK || {};
   'use strict';
   var esc = HK.esc, N = HK.net, P = HK.party, cap = N.cap, codeOf = N.codeOf, buzz = N.buzz, wake = N.awake;
   var LETTERS = ['A', 'B', 'C', 'D'];
-  function cleanUrl() { // „?k=ABCD“ adrese nebereikalingas
-    if (!/[?&]k=/.test(location.search) || !window.history || !history.replaceState) return;
+  function cleanUrl() { // „?k=ABCD“ (ir „?n=…“ po atsinaujinimo) adrese nebereikalingas
+    if (!/[?&][kn]=/.test(location.search) || !window.history || !history.replaceState) return;
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* */ }
   }
   function btn(act, html, cls, off) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + (off ? ' disabled' : '') + '>' + html + '</button>'; }
@@ -28,13 +28,14 @@ window.HK = window.HK || {};
     var root = null, painted = [], alive = true; // painted – dabar ekrane esančios dalys: [[raktas, html], …]
     var lag = 0; // prieš kiek sekundžių išsiųsta ši būsena (grįžus iš kitos programėlės) – tiek mažiau liko ir laiko
     var hostOn = true, netOk = true, retryT = null, cd = null, deadline = 0;
+    var told = '';               // kuriam didžiajam ekranui jau pranešta šio puslapio versija
     var pend = [], pendT = null; // išsiųsti paspaudimai, kurių didysis ekranas dar nepatvirtino
     var sentTl = {};             // Laiko juosta: kas paspausta, bet dar nepatvirtinta (padėjus – kurioje vietoje)
     var mine = {}, heard = {}, years = {}; // pagal klausimą: mano atsakymas, kas jau suskambo ar parodyta, „Kelinti metai?“ – {v: metai, t: ar liesta}
     var rv = null, see = {};     // rv – kiek kartų vedėjas atšaukė veiksmą; see – kieno juosta žiūrima: {key, id}
     var guessOpen = {}, guessDraft = {}, gState = {}, gTimer = null, gFocus = false; // „Žinau dainą“: atidaryta, tekstas, siuntimas; gFocus – ką tik paspausta, iškart rašyti
     var snips = {};              // Dainos gabalėlis, pagal dainą: {q – rašomas tekstas, bad – kas jau spėta: [{s, m}], hit – atspėta daina}
-    var full = 0, keys = false;  // rašant: matomo ekrano aukštis be klaviatūros ir ar ji atidaryta
+    var full = 0, keys = false, find = null; // rašant: matomo ekrano aukštis be klaviatūros ir ar ji atidaryta; find – pasiūlymų sąrašas
     var tokN = null, tokH = '', saving = false, later = null, aniNow = ''; // žetonų vaizdas; vardo ir gyvūno išsaugojimas; gyvūnai atidarytame lange
     var pg = HK.store.get('pg', null); // perkrovus telefoną savo rašytas spėjimas nedingsta
     if (pg && pg.g) { guessDraft[pg.id] = pg.g; guessOpen[pg.id] = true; }
@@ -166,8 +167,23 @@ window.HK = window.HK || {};
     function onNews(n) {
       if (me && Date.now() - me.t > 60000) { me.t = Date.now(); HK.store.set('pj', me); } // kol žaidžiama, vieta nepasensta
       if (n.host != null) hostOn = n.host;
-      if (n.state) { st = n.state; lag = n.age; settle(); onState(); }
+      if (n.state) { st = n.state; lag = n.age; settle(); version(); onState(); }
       paintNet();
+    }
+    /* Kambarys gyvena ilgai, todėl telefone gali būti atidarytas puslapis iš laikų prieš atnaujinimą. Tada jis persikrauna pats (vieta
+       kambaryje išlieka) – po vieną kartą kiekvienai naujai versijai, kad nesisuktų ratu. Galiausiai didžiajam ekranui pasakoma, kokia versija čia */
+    function version() {
+      var h = st.h + '|' + me.id;
+      if (!st.h || told === h) return;
+      told = h;
+      function hello() { if (alive && view === 'live') act({t: 'ver', v: N.VER}); }
+      if (!N.VER || !st.v || st.v === N.VER) { hello(); return; }
+      N.latest(function (v) {
+        if (!alive || view !== 'live') return;
+        if (!v || v === N.VER || N.ss.get('upd') === v) { hello(); return; } // naujausias – šis puslapis, arba persikrauti jau bandyta
+        N.ss.set('upd', v);
+        if (N.ss.get('upd') === v) N.refresh(); else hello();
+      });
     }
     function once(key) { if (heard[key]) return false; heard[key] = 1; return true; }
     function onState() {
@@ -281,7 +297,7 @@ window.HK = window.HK || {};
       });
       draw();
     }
-    function dunno() { // „Nežinau“ – laukiam ilgesnio gabalėlio
+    function pass() { // „Praleisti“ – laukiam ilgesnio gabalėlio
       var key = 'sx' + st.id + '.' + st.s;
       if (view !== 'live' || !st || st.t !== 'snip' || sentTl[key] != null) return;
       sentTl[key] = 1;
@@ -299,22 +315,28 @@ window.HK = window.HK || {};
     function mountFind() {
       var my = snip(), inp = HK.$('#pj-f', root), list = HK.$('.ac-list', inp.parentNode);
       inp.value = my.q;
-      HK.autocomplete(inp, list, HK.SONGS, guess, function (s) { return my.bad.some(function (b) { return b.s.id === s.id; }); }, {max: 30, one: true});
+      find = HK.autocomplete(inp, list, HK.SONGS, guess, function (s) { return my.bad.some(function (b) { return b.s.id === s.id; }); }, {max: 30, one: true});
       inp.addEventListener('input', function () { my.q = inp.value; fit(); });
-      inp.addEventListener('focus', function () { full = window.visualViewport ? window.visualViewport.height : 0; keys = false; setTimeout(typing, 60); }); // rašant viršuje lieka tik laikas – kad po laukeliu tilptų pasiūlymai
+      inp.addEventListener('focus', function () { full = window.visualViewport ? window.visualViewport.height : 0; keys = false; setTimeout(typing, 60); }); // rašant lieka tik laukelis – kad po juo tilptų pasiūlymai
       inp.addEventListener('blur', function () { setTimeout(typing, 200); });
-      list.addEventListener('mousedown', function (e) { e.preventDefault(); }); // kol spaudžiamas pasiūlymas, klaviatūra neužsidaro
+      [list, HK.$('.ac-x', inp.parentNode)].forEach(function (el) { el.addEventListener('mousedown', function (e) { e.preventDefault(); }); }); // kol spaudžiamas pasiūlymas ar ×, klaviatūra neužsidaro
+    }
+    function wipe() { // × laukelyje: vietoj pasiūlymų vėl matosi vinilas
+      HK.$('#pj-f', root).value = ''; snip().q = '';
+      find.close();
     }
     function typing() {
       var inp = root && HK.$('#pj-f', root);
       document.body.classList.toggle('typing', !!inp && document.activeElement === inp);
       fit();
+      if (inp) setTimeout(fit, 60); // atsiradus ar dingus viršutinei juostai, puslapis persitvarko tik po akimirkos
     }
-    function fit() { // pasiūlymų sąrašas – tik iki klaviatūros viršaus
-      var inp = root && HK.$('#pj-f', root), v = window.visualViewport, end = v ? v.offsetTop + v.height : window.innerHeight;
-      if (v && inp && document.activeElement === inp) { // „Android“ klaviatūra paslėpta mygtuku „atgal“: laukelis lieka aktyvus, bet nieko neberašoma – vėl rodom vinilą ir „Nežinau“
+    function fit() { // pasiūlymų sąrašas – tik iki klaviatūros viršaus, o jai užsidarius – iki „Praleisti“
+      var inp = root && HK.$('#pj-f', root), v = window.visualViewport, end = v ? v.offsetTop + v.height : window.innerHeight, bar = root && HK.$('.p-sbar', root);
+      if (v && inp && document.activeElement === inp) { // „Android“ klaviatūra paslėpta mygtuku „atgal“: laukelis lieka aktyvus, bet nieko neberašoma – vėl rodom vinilą ir „Praleisti“
         if (v.height < full - 120) keys = true; else if (keys) { keys = false; inp.blur(); }
       }
+      if (bar && bar.offsetHeight) end = Math.min(end, bar.getBoundingClientRect().top); // rašant ji paslėpta
       if (inp) HK.$('.ac-list', inp.parentNode).style.maxHeight = Math.max(130, Math.round(end - inp.getBoundingClientRect().bottom - 14)) + 'px';
     }
 
@@ -406,6 +428,7 @@ window.HK = window.HK || {};
     /* Dainų spėjimas ir Viktorina */
     function getHtml() {
       var k = P.KINDS[st.k] || P.KINDS.song;
+      if (st.how) return '<div class="pj-card center pj-how"><h2>' + P.games.snip.name + '</h2>' + P.SNIP.howHtml() + '<p class="pj-note">Tuoj pradėsim</p></div>';
       return '<div class="pj-card center pj-get"><p class="kicker">' + number() + '</p>' + (st.k === 'song' ? HK.vinyl(true, 'qz-vin') : '<p class="qz-ico" aria-hidden="true">' + k[0] + '</p>') + '<h2>' + k[1] + '</h2>' + (st.x2 ? '<p class="qz-fin">Dvigubi taškai!</p>' : '') + '</div>';
     }
     function yearHtml(picked) { // „Kelinti metai?“ – slankiklis; tiksliau pataikyti padeda − ir +
@@ -423,9 +446,9 @@ window.HK = window.HK || {};
       return [['me', meHtml(points())],
         ['top', topHtml()],
         ['qt', '<p class="pj-qt">' + esc(st.q) + (st.x ? '<span class="' + (st.k === 'emoji' ? 'q-emoji' : 'q-x') + '">' + esc(st.x) + '</span>' : '') + '</p>'],
-        ['opts', opts], ['sent', done ? '<p class="pj-sent">Atsakyta!</p>' : '']];
+        ['opts', opts], ['sent', done ? '<p class="pj-sent">Atsakyta!</p>' + (st.free ? waitFor() : '') : '']];
     }
-    function topHtml() { return '<div class="pj-top"><span class="kicker">' + number() + '</span>' + (st.x2 ? '<b class="qz-x2">×2</b>' : '') + '<b id="pj-sec"></b></div><div class="timer"><i id="pj-bar"></i></div>'; }
+    function topHtml() { return st.free ? '<p class="kicker pj-num">' + number() + '</p>' : '<div class="pj-top"><span class="kicker">' + number() + '</span>' + (st.x2 ? '<b class="qz-x2">×2</b>' : '') + '<b id="pj-sec"></b></div><div class="timer"><i id="pj-bar"></i></div>'; }
     function placeHtml() { // kelinta vieta ir kiek trūksta iki aukštesnės
       var p = self(), l = st.players || [], up = p && l.filter(function (x) { return x.score > p.score; }).pop(); // artimiausias priekyje
       return st.fin ? '<p class="pj-place">Tuoj paaiškės nugalėtojas!</p>' : p && l.length > 1 ? '<p class="pj-place">' + p.place + ' vieta' + (up ? '<small>iki ' + up.place + ' vietos trūksta ' + (up.score - p.score) + ' tšk.</small>' : '') + '</p>' : '';
@@ -439,30 +462,38 @@ window.HK = window.HK || {};
         '<p class="pj-ans">' + (off > 0 ? '<span>Tu: ' + my + ' m.</span>' + right : ok ? (st.by ? right : '') : '<span>Atsakymas</span>' + right) + '</p>' + placeHtml() + '</div>';
     }
 
-    /* Dainos gabalėlis: viršuje paieška, viduryje vinilas (pakartoti) ir laipteliai, apačioje „Nežinau“. Paskutinis gabalėlis – keturi variantai (qParts) */
+    /* Dainos gabalėlis: viršuje klausimas ir laukelis rašyti, viduryje vinilas (pakartoti) ir laipteliai, apačioje „Praleisti“. Laikrodžio nėra,
+       todėl visada matyti, ko laukiama. Paskutinis gabalėlis – keturi variantai (qParts) */
+    function thinking() { // kas dar spėja: kol jie nepasisakė, ilgesnis gabalėlis neskamba
+      var d = st.t === 'q' ? st.done || [] : Object.keys(st.marks || {});
+      return (st.players || []).filter(function (p) { return p.online && !(st.got && st.got[p.id] != null) && d.indexOf(p.id) < 0; });
+    }
+    function waitFor() {
+      var l = thinking().filter(function (p) { return p.id !== me.id; });
+      return '<p class="pj-wait">' + (l.length ? 'Laukiam: ' + l.map(function (p) { return '<span class="who">' + HK.av(p) + (l.length > 3 ? '' : esc(p.name)) + '</span>'; }).join(' ') : 'Tuoj tęsim…') + '</p>';
+    }
     function snipParts() {
       var X = P.SNIP, my = snip(), g = guessed() ? st.got[me.id] : null, m = (st.marks || {})[me.id], out = sentTl['sg' + st.id], b = my.bad[my.bad.length - 1], k = st.s, find = '', mid, bar = '';
       function song(s) { return '„' + esc(s.t) + '“ – ' + esc(s.a); }
       function hint(x) { return x.m !== 'bad'; }
       if (g != null) {
         mid = '<div class="pj-res full ok"><p class="pj-ic" aria-hidden="true">✓</p><h2>Atspėjai!</h2><p class="pj-gain">+' + (X.pts(g) + (st.first === me.id ? 1 : 0)) + '</p>' + (st.first === me.id ? '<p class="pj-hot">⚡ +1 už greitį</p>' : '') +
-          (my.hit ? '<p class="pj-ans"><b>„' + esc(my.hit.t) + '“</b><span>' + esc(my.hit.a) + '</span></p>' : '') + '<p class="pj-place">Laukiam kitų…</p></div>';
+          (my.hit ? '<p class="pj-ans"><b>„' + esc(my.hit.t) + '“</b><span>' + esc(my.hit.a) + '</span></p>' : '') + waitFor() + '</div>';
         return [['me', meHtml(points())], ['top', ''], ['find', ''], ['mid', mid], ['sbar', '']];
       }
       mid = '<div class="sn-ph' + (my.bad.length ? ' sm' : '') + '">' + HK.spinBtn(false, 'sr', 'Pakartoti gabalėlį visiems') + '<div class="sn-mini" aria-hidden="true">' + X.steps.map(function (d, i) { return '<i class="' + (i < k ? 'was' : i === k ? 'now' : '') + '" style="--h:' + X.pts(i) + '"></i>'; }).join('') + '</div>' +
-        '<p class="sn-lab"><b>' + X.lab(k) + '</b><span>+' + X.pts(k) + '</span></p></div>';
+        '<p class="sn-lab"><b>' + X.lab(k) + '</b><span>+' + X.pts(k) + ' tšk.</span></p></div>';
       if (out != null) find = '<div class="pj-res chk"><h2>Tikrinama…</h2><p>' + song(HK.byId[out]) + '</p></div>';
       else if (m && m !== 'skip') {
         find = '<div class="pj-res ' + (m === 'bad' ? 'bad' : 'near') + '"><h2>' + (m === 'near' ? 'Atlikėjas – tas!' : m === 'twin' ? 'Pavadinimas – toks!' : 'Ne ta daina') + '</h2>' + (b ? '<p>' + (m === 'near' ? 'Bet daina – ne „' + esc(b.s.t) + '“' : m === 'twin' ? 'Bet dainuoja ne ' + esc(b.s.a) : song(b.s)) + '</p>' : '') + '</div>';
       } else {
-        find = '<div class="ac pj-find"><input id="pj-f" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Daina ar atlikėjas…" aria-label="Kokia tai daina? Rašyk pavadinimą arba atlikėją"><div class="ac-list" role="listbox"></div></div>' +
+        find = '<label class="pj-ask" for="pj-f">Kokia tai daina?</label><div class="ac pj-find"><input id="pj-f" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Rašyk dainą ar atlikėją"><button type="button" class="ac-x" data-act="fx" aria-label="Ištrinti">×</button><div class="ac-list" role="listbox"></div></div>' +
           (my.bad.length ? '<p class="pj-tried">' + my.bad.filter(hint).concat(my.bad.filter(function (x) { return !hint(x); }).reverse()).map(function (x) { // kas jau spėta; kas iš to teisinga – pažymėta ir pirma
             return '<span>' + (x.m === 'twin' ? '<b>' + esc(x.s.t) + ' ✓</b>' : '<s>' + esc(x.s.t) + '</s>') + (x.m === 'near' ? ' <b>' + esc(x.s.a) + ' ✓</b>' : '') + '</span>';
           }).join('') + '</p>' : '');
       }
-      if (out != null || (m && m !== 'skip')) bar = '<p class="pj-note">Palauk – tuoj skambės ilgiau</p>';
-      else if (m === 'skip' || sentTl['sx' + st.id + '.' + k] != null) bar = btn('sx', '✓ Laukiam kitų…', 'big', true);
-      else bar = btn('sx', 'Nežinau <small>+ ilgiau</small>', 'big', st.left == null);
+      if (out != null || m || sentTl['sx' + st.id + '.' + k] != null) bar = waitFor();
+      else bar = (st.players.length > 1 && thinking().length === 1 ? '<p class="pj-nudge">Visi laukia tavęs</p>' : '') + btn('sx', X.skip + '<span>Praleisti<small>skambės ' + X.lab(k + 1) + '</small></span>', 'big sn-skip', st.left == null);
       return [['me', meHtml(points())], ['top', topHtml()], ['find', find], ['mid', mid], ['sbar', bar]];
     }
     function snipRes() {
@@ -565,7 +596,8 @@ window.HK = window.HK || {};
       if (st.t === 'q') return qParts();
       if (st.t === 'res') return [['me', meHtml(points())], ['res', st.src === 'snip' ? snipRes() : resHtml()]];
       if (st.t === 'tl') return tlParts();
-      return [['end', endHtml()]];
+      if (st.t === 'end') return [['end', endHtml()]];
+      return [['me', meHtml()], ['wait', waitHtml('Atnaujink puslapį', 'Didžiajame ekrane – naujesnė žaidimo versija.', true)], ['out', '<div class="row">' + btn('fresh', 'Atnaujinti', 'pri big') + '</div>']]; // būsena, kurios šis puslapis nepažįsta
     }
     /* Perpiešiamos tik pasikeitusios dalys; grąžina, kurios */
     function paint(l) {
@@ -590,11 +622,11 @@ window.HK = window.HK || {};
           HK.$('#pj-yr', root).value = year().v; HK.$('#pj-y', root).textContent = year().v;
           HK.$('#pj-yr', root).addEventListener('input', function () { setYear(+this.value); });
         }
-        cd = setInterval(tickQ, 100); tickQ();
+        if (!st.free) { cd = setInterval(tickQ, 100); tickQ(); }
       } else if (kind === 'snip') {
         HK.spinSet(root, !!st.on);
         if (ch.find && HK.$('#pj-f', root)) mountFind();
-        cd = setInterval(tickQ, 100); tickQ();
+        if (!st.free) { cd = setInterval(tickQ, 100); tickQ(); } // didžiajame ekrane – dar ankstesnis puslapis, su laiku
       } else if (kind === 'tl') {
         HK.spinSet(root, !!st.playing);
         HK.$$('.pj-lis .vin', root).forEach(function (v) { v.classList.toggle('on', !!st.playing); });
@@ -660,7 +692,7 @@ window.HK = window.HK || {};
         edit: edit,
         ani: function (el) { var k = el.getAttribute('data-k'); if (k !== me.animal) { HK.sfx('pop'); buzz(15); save({animal: k}); } },
         ans: function (el) { answer(+el.getAttribute('data-i')); },
-        sx: dunno, sr: replay,
+        sx: pass, sr: replay, fx: wipe,
         ym: function (el) { setYear(year().v + +el.getAttribute('data-d')); },
         yok: function () { answer(year().v); },
         see: function (el) { see = {key: tlId() + st.ph, id: el.getAttribute('data-id')}; HK.sfx('tap'); draw(); },
@@ -672,7 +704,7 @@ window.HK = window.HK || {};
           guessOpen[st.id] = gFocus = true; HK.sfx('tap'); draw();
         },
         tlhelp: function () { HK.tlHelp({solo: false, hide: !!(st && st.hide), phone: true}); },
-        leave: function () { this.back(); },
+        leave: function () { this.back(); }, fresh: N.refresh,
         again: function () { code = view === 'kicked' ? code : ''; err = ''; view = 'form'; draw(); },
         home: function () { HK.go('home'); }
       },

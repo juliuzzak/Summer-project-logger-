@@ -39,6 +39,21 @@ window.HK = window.HK || {};
   N.room = function (code, action, body, ms) { return N.api('api/room/' + code + '/' + action, body, ms); };
   N.quiet = function () { /* klaida nesvarbi */ };
   N.tab = TAB;
+
+  /* ---------- Puslapio versija ----------
+   * deploy.sh prie nuorodų prirašo ?v=<versija> (kitur jos nėra – tada ''). Kambarys gyvena ilgai, todėl po atnaujinimo telefone gali
+   * likti atidarytas senas puslapis: jis nepažįsta naujų žaidimų. Todėl didysis ekranas pasako savo versiją, o telefonas pagal ją atsinaujina.
+   * N.latest(fn) – kokia versija dabar guli serveryje ('' – nežinia); N.refresh() – atidaryti ją (naujas adresas, kad naršyklė neimtų senos kopijos) */
+  N.VER = (/[?&]v=([\w.-]+)/.exec((document.querySelector('script[src*="js/net.js"]') || {}).src || '') || [])[1] || '';
+  N.latest = function (fn) {
+    var x = new XMLHttpRequest();
+    x.open('GET', location.pathname + '?n=' + Date.now(), true);
+    x.timeout = 6000;
+    x.onload = function () { fn((x.status === 200 && /js\/net\.js\?v=([\w.-]+)/.exec(x.responseText) || [])[1] || ''); };
+    x.onerror = x.ontimeout = function () { fn(''); };
+    x.send();
+  };
+  N.refresh = function () { location.replace(location.pathname + '?n=' + Date.now()); };
   function weak(e) { return e.status === 0 || e.status === 429 || e.status >= 500; } // laikina bėda – bandom dar; kitos klaidos – serverio „ne“
 
   /* ---------- Ryšys su vienu kambariu ----------

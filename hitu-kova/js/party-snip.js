@@ -1,26 +1,35 @@
 /* Hitų kova – „Kova telefonais“: Dainos gabalėlis (kambarys – party.js, telefono pusė – phone.js).
  *
  * Kaip „Songless“, tik visi žaidžia kartu. Didysis ekranas pagroja pusę sekundės dainos, o kiekvienas savo telefone ją spėja:
- * rašo pavadinimą ar atlikėją ir pasirenka iš sąrašo. Suklydai ar spaudei „Nežinau“ – lauki to paties, tik ilgesnio gabalėlio:
- * 0,5 → 1 → 2 → 4 → 8 → 15 s. Jis suskamba, kai visi pasisakė arba baigėsi laikas.
+ * rašo pavadinimą ar atlikėją ir pasirenka iš sąrašo. Suklydai ar spaudei „Praleisti“ – lauki to paties, tik ilgesnio gabalėlio:
+ * 0,5 → 1 → 2 → 4 → 8 → 15 s. Laikrodžio nėra: ilgesnis suskamba, kai visi pasisakė arba didžiajame ekrane paspausta „Praleisti“.
  * Kad galėtų žaisti visi:
+ *   – prieš pirmą dainą ekrane ir telefonuose – trys žingsniai, kaip žaisti;
  *   – niekas neiškrenta: klaida kainuoja tik vieną laiptelį, taškai neatimami;
  *   – visi girdi tą patį, o pakartoti gabalėlį gali paprašyti bet kas (vinilas telefone ar ekrane);
  *   – spėję tame pačiame gabalėlyje gauna po lygiai (6…1), greitis duoda tik vieną tašką pirmam – lėčiau rašantis nenukenčia;
- *   – paskutiniame gabalėlyje rašyti nebereikia: telefonuose – keturi variantai (kaip Dainų spėjime);
- *   – nieko nespaudžiančio žaidėjo ilgai nelaukiam.
+ *   – visada matyti, ko laukiama: ekrane – kas dar galvoja, telefone – „Laukiam: …“ arba „Visi laukia tavęs“;
+ *   – paskutiniame gabalėlyje rašyti nebereikia: telefonuose – keturi variantai (kaip Dainų spėjime).
  * Rašoma be ?. ir ?? – kad veiktų ir senesnėse televizorių naršyklėse. */
 window.HK = window.HK || {};
 (function (HK) {
   'use strict';
   var esc = HK.esc, P = HK.party, T = HK.qTools;
   var AUTO = 12, GAP = 650; // po kiek sekundžių pati prasideda kita daina; kiek ms tarp „visi pasisakė“, naujo laiptelio ir jo garso
+  var SKIP = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M4.5 5.3v13.4c0 .9 1 1.4 1.7.9l9-6.7c.6-.4.6-1.4 0-1.8l-9-6.7c-.7-.5-1.7 0-1.7.9z"/><rect x="17" y="4" width="3.2" height="16" rx="1.4"/></svg>';
+  var PHONE = '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.6"/><path d="M9.2 7.5h5.6M9.2 11h3.4M11 18.6h2"/></svg>';
   var X = P.SNIP = { // tą patį naudoja ir telefonas
+    skip: SKIP,
     steps: [0.5, 1, 2, 4, 8, 15],
     lab: function (i) { return String(X.steps[i]).replace('.', ',') + '\u00a0s'; }, // „0,5 s“ per eilutę nelūžta
-    pts: function (i) { return X.steps.length - i; } // 6, 5, 4, 3, 2, 1
+    pts: function (i) { return X.steps.length - i; }, // 6, 5, 4, 3, 2, 1
+    how: [['Klausyk', 'Skamba tik pusė sekundės dainos'], ['Rašyk telefone', 'Dainos pavadinimą arba atlikėją'], ['Nežinai? Praleisk', 'Skambės ilgiau, bet taškų – mažiau']],
+    howHtml: function () {
+      var pic = [HK.vinyl(true), PHONE, SKIP];
+      return '<ol class="sn-how">' + X.how.map(function (h, i) { return '<li style="--i:' + i + '"><i>' + pic[i] + '</i><b>' + h[0] + '</b><span>' + h[1] + '</span></li>'; }).join('') + '</ol>';
+    }
   };
-  var LAST = X.steps.length - 1;
+  var LAST = X.steps.length - 1, taught = false; // taught – kaip žaisti, šiame puslapyje jau parodyta
 
   /* Ką žaidėjas spėjo (o) ir kas skamba (s): ok, near – to paties atlikėjo kita daina, twin – kita daina tuo pačiu pavadinimu, bad */
   function sameArtist(a, b) { // bent vienas bendras: „Jazzu“ ir „Jazzu ir Leon Somov“ (bet ne „SEL“ kito vardo viduryje)
@@ -33,19 +42,20 @@ window.HK = window.HK || {};
   }
 
   function make(R) {
-    var G = {src: 'snip'}, c0 = R.cfg(), rounds = c0.rounds || 10, think = c0.think || 20, packs = c0.packs || [];
+    var G = {src: 'snip'}, c0 = R.cfg(), rounds = c0.rounds || 10, packs = c0.packs || [];
     var deck = [], spare = [], qi = -1, s = null, qid = Date.now(), at = 0; // at – nuo kur groja gabalėlis (visada ta pati vieta)
-    /* phase: get – „Klausyk!“ ir pirmas gabalėlis, on – spėjama, res – atsakymas; k – kelintas gabalėlis.
+    /* phase: how – kaip žaisti (prieš pirmą dainą), get – „Klausyk!“ ir pirmas gabalėlis, on – spėjama, res – atsakymas; k – kelintas gabalėlis.
        got – kas atspėjo (id → gabalėlis), first – pirmas atspėjęs, marks – kas pasisakė šiame gabalėlyje (skip, near, twin, bad),
-       picks – paskutinio gabalėlio variantai, idle – kelintą gabalėlį iš eilės žaidėjas nieko nespaudžia */
-    var phase = 'get', k = 0, got = {}, first = null, marks = {}, picks = {}, idle = {}, opts = null, res = null;
-    var t0 = 0, total = 0, tick = null, later = null, lastSec = 0; // t0 – kada pradėtas skaičiuoti laikas (0 – dar laukiama garso)
+       picks – paskutinio gabalėlio variantai; quiet – kas nuo šios dainos pradžios dar nieko nepaspaudė, idle – kas taip ištylėjo visą dainą */
+    var phase = 'get', k = 0, got = {}, first = null, marks = {}, picks = {}, quiet = {}, idle = {}, opts = null, res = null;
+    var later = null, heard = false; // heard – dabartinis gabalėlis jau suskambo (iki tol praleisti dar nėra ko)
     var playing = false, seq = 0, fresh = true, cold = false, look = {}; // seq – kelintas grojimas: pasenusio grojimo žinios nebegalioja
 
     function yt() { return !!HK.yt && HK.yt.possible(); }
     function last() { return qi + 1 >= deck.length; }
-    function clear() { clearInterval(tick); clearTimeout(later); tick = later = null; }
+    function clear() { clearTimeout(later); later = null; }
     function hush() { seq++; playing = false; if (HK.yt) HK.yt.stop(); }
+    function here() { return R.list().filter(function (p) { return p.online; }); }
 
     /* ----- dainos eiga ----- */
     function ask() {
@@ -55,19 +65,19 @@ window.HK = window.HK || {};
       if (qi < deck.length && !yt()) { HK.toast('„YouTube“ neveikia – žaidimas baigtas'); deck.length = qi; }
       if (qi >= deck.length) { R.finish(); return; }
       s = deck[qi]; at = HK.yt.clipStart(s, 'hook'); HK.sawSong(s);
-      qid++; phase = 'get'; k = 0; t0 = 0; got = {}; first = null; marks = {}; picks = {}; opts = null; res = null; look = {};
+      qid++; phase = 'get'; k = 0; heard = false; got = {}; first = null; marks = {}; picks = {}; quiet = {}; opts = null; res = null; look = {};
+      here().forEach(function (p) { quiet[p.id] = 1; });
       fresh = true; R.show(); fresh = false;
       HK.sfx('intro');
       later = setTimeout(sound, 900); // pirma nutyla pradžios garsas, tada – pusė sekundės dainos
     }
-    /* Pagroja dabartinį gabalėlį. Laikas pradedamas skaičiuoti tik jam suskambus, o pirmam – nuskambėjus */
-    function sound() {
+    function sound() { // pagroja dabartinį gabalėlį
       var my = ++seq;
       later = null;
       HK.yt.clip(s, {start: at, dur: X.steps[k],
         onplay: function () {
           if (my !== seq) return;
-          if (phase === 'on' && !t0) { count(k === LAST ? think : X.steps[k] + think); R.part('#sn-ring', ring()); }
+          heard = true;
           spin(true);
           soon();
         },
@@ -85,43 +95,30 @@ window.HK = window.HK || {};
       R.send();
     }
     function begin() {
-      phase = 'on'; count(think);
+      phase = 'on';
       fresh = true; R.show(); fresh = false;
       soon();
     }
-    function count(sec) { clearInterval(tick); total = sec; t0 = Date.now(); lastSec = 0; tick = setInterval(onTick, 100); }
-    function secs() { return t0 ? Math.max(0, total - (Date.now() - t0) / 1000) : think; }
-    function shown() { return Math.ceil(Math.min(think, secs())); } // kol gabalėlis skamba, laikas dar neina
-    function onTick() {
-      var n = shown(), r = R.root(), el = r && HK.$('#ph-sec', r);
-      if (n !== lastSec) {
-        lastSec = n;
-        if (el) { el.textContent = String(n); el.parentNode.classList.toggle('low', n <= 5); }
-        if (n <= 5 && n > 0 && !playing) HK.sfx('tick');
-      }
-      if (secs() > 0 || !R.list().some(function (p) { return p.online; })) return; // jei ryšį prarado visi – palaukiam, kol kas nors grįš
-      R.list().forEach(function (p) { if (got[p.id] == null && !acted(p.id)) idle[p.id] = (idle[p.id] || 0) + 1; });
-      onward();
-    }
     function acted(id) { return k === LAST ? picks[id] != null : !!marks[id]; }
-    function soon() { // visi, kurių laukiam, jau pasisakė – laiko pabaigos nelaukiam
-      var on = R.list().filter(function (p) { return p.online; }), l = on.filter(function (p) { return got[p.id] == null; });
-      var act = l.filter(function (p) { return !(idle[p.id] > 1); }); // du gabalėlius iš eilės nieko nepaspaudęs – tikriausiai ne prie telefono
-      if (phase !== 'on' || !t0 || later || !on.length) return;
-      if (!l.length || (act.length && act.every(function (p) { return acted(p.id); }))) later = setTimeout(onward, GAP);
+    function soon() { // visi, kurių laukiam, jau pasisakė. Kas ištylėjo visą dainą, tikriausiai padėjo telefoną – jo laukiam tik prie paskutinio gabalėlio
+      var on = here(), l = on.filter(function (p) { return got[p.id] == null; });
+      var wait = l.filter(function (p) { return k === LAST || !idle[p.id]; });
+      if (phase !== 'on' || !heard || later || !on.length) return;
+      if (!l.length || (wait.length && wait.every(function (p) { return acted(p.id); }))) later = setTimeout(onward, GAP);
     }
     function onward() { // ilgesnis gabalėlis, o jei spėti nebėra kam ar nebėra kur ilginti – atsakymas
-      var on = R.list().filter(function (p) { return p.online; });
+      var on = here();
       clear(); hush();
       if (k === LAST || (on.length && on.every(function (p) { return got[p.id] != null; }))) { reveal(); return; }
-      k++; marks = {}; t0 = 0;
+      k++; marks = {}; heard = false;
       if (k === LAST) opts = T.make('', s.t, T.songs(s, 3, null, HK.isHit).map(function (o) { return o.t; }), null, '', null);
       HK.sfx('pop');
       fresh = 'up'; R.show(); fresh = false;
       later = setTimeout(sound, GAP);
     }
     function reveal() {
-      phase = 'res'; t0 = 0;
+      phase = 'res';
+      if (k === LAST) here().forEach(function (p) { if (quiet[p.id]) idle[p.id] = 1; });
       res = P.tally(R.players(true));
       R.list().forEach(function (p) {
         var sc = R.score[p.id], g = 0;
@@ -144,15 +141,16 @@ window.HK = window.HK || {};
       qi--;
       ask();
     }
-    function replay() { if (phase === 'on' && t0 && !later && !HK.yt.busy()) sound(); }
+    function replay() { if (phase === 'on' && heard && !later && !HK.yt.busy()) sound(); }
 
     G.msg = function (from, d, held) { // tik šios dainos paspaudimai, tik šio kambario žaidėjų
       var o = d.t === 'sg' && typeof d.s === 'string' ? HK.byId[d.s] : null, v;
       if (phase !== 'on' || d.id !== qid || !R.score[from]) return;
+      delete quiet[from]; delete idle[from]; // ką nors paspaudė – vadinasi, žaidžia
       if (d.t === 'sr') { if (!held) replay(); return; }
-      if (got[from] != null || (acted(from) && marks[from] !== 'skip')) return; // vienam gabalėliui – vienas spėjimas (po „Nežinau“ dar galima)
-      if (d.t === 'sx') { // „Nežinau“
-        if (k === LAST || d.k !== k || !t0 || marks[from]) return;
+      if (got[from] != null || (acted(from) && marks[from] !== 'skip')) return; // vienam gabalėliui – vienas spėjimas (po „Praleisti“ dar galima)
+      if (d.t === 'sx') { // „Praleisti“
+        if (k === LAST || d.k !== k || !heard || marks[from]) return;
         marks[from] = 'skip';
       } else if (d.t === 'a') { // paskutinio gabalėlio variantas
         if (k !== LAST || !(d.i >= 0 && d.i < opts.o.length) || d.i !== Math.floor(d.i)) return;
@@ -163,7 +161,6 @@ window.HK = window.HK || {};
         else if (d.k !== k || k === LAST) return; // spėta dar per ankstesnį gabalėlį – šio neatima
         else marks[from] = v;
       } else return;
-      idle[from] = 0;
       HK.session.touch();
       if (held) return;
       HK.sfx(v === 'ok' ? 'ok' : 'pop');
@@ -174,25 +171,17 @@ window.HK = window.HK || {};
     /* ----- ką mato telefonai ----- */
     G.state = function () {
       var o = {t: phase, id: qid, n: qi + 1, of: deck.length, src: 'snip', k: 'song', players: R.players(phase === 'res')};
-      if (phase === 'get') return o;
+      if (phase === 'how') { o.t = 'get'; o.how = 1; o.n = 1; }
+      if (phase === 'get' || phase === 'how') return o;
       o.got = got; o.first = first;
       if (phase === 'res') { o.text = s.t; o.by = s.a; o.gains = res.gains; o.fin = last(); return o; }
-      o.dur = think; o.left = t0 ? Math.round(secs() * 10) / 10 : null; // null – gabalėlis dar nesuskambo
-      if (k === LAST) { // toks pat klausimas kaip Dainų spėjime
-        o.t = 'q'; o.q = 'Paskutinė proga!'; o.x = ''; o.o = opts.o; o.done = Object.keys(picks); o.a = null;
-        if (!t0) o.left = think;
-        return o;
-      }
+      o.free = 1; o.dur = 99; o.left = heard || k === LAST ? 99 : null; // free – be laikrodžio; left – null, kol gabalėlis dar nesuskambo (pats skaičius – tik telefonui, kuriame liko ankstesnis puslapis: jis dar rodo laiką)
+      if (k === LAST) { o.t = 'q'; o.q = 'Paskutinė proga!'; o.x = ''; o.o = opts.o; o.done = Object.keys(picks); o.a = null; return o; } // toks pat klausimas kaip Dainų spėjime
       o.t = 'snip'; o.s = k; o.on = playing; o.marks = marks;
       return o;
     };
 
     /* ----- didžiojo ekrano vaizdas ----- */
-    function ring() { // likęs laikas – žiedas aplink vinilą
-      var n = shown();
-      return '<div class="qz-ring sn-ring' + (n <= 5 ? ' low' : '') + '" id="sn-ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="fg" cx="50" cy="50" r="44" style="animation-duration:' + think + 's;animation-delay:' +
-        (secs() - think).toFixed(2) + 's' + (t0 ? '' : ';animation-play-state:paused') + '"/></svg><b id="ph-sec">' + n + '</b></div>';
-    }
     function stairs() { // laiptai: kuo trumpesnis gabalėlis, tuo aukščiau; atspėjęs užšoka ant savo laiptelio
       var l = R.players();
       return '<ol class="sn-st" id="sn-st" aria-label="Gabalėliai ir taškai">' + X.steps.map(function (d, i) {
@@ -208,19 +197,24 @@ window.HK = window.HK || {};
       if (q) { q.classList.add('still'); q.classList.remove('up'); }
       R.part('#sn-st', stairs());
     }
-    function who() {
-      var l = R.players(), n = l.filter(function (p) { return got[p.id] != null; }).length;
-      return '<div class="ph-who" id="ph-who">' + l.map(function (p) {
-        var c = got[p.id] != null ? ' did' : k === LAST ? (picks[p.id] != null ? ' set' : '') : marks[p.id] === 'skip' ? ' zz' : marks[p.id] ? ' no' : '';
-        var now = c && look[p.id] !== k + c; look[p.id] = k + c;
-        return '<span class="qz-p' + c + (now ? ' now' : '') + (p.online ? '' : ' off') + '" style="--pc:' + p.color + '">' + HK.av(p) + '<b>' + esc(p.name) + '</b></span>';
-      }).join('') + '<span class="ph-cnt">Atspėjo ' + n + ' iš ' + l.length + '</span></div>';
+    var SAYS = {did: 'atspėjo!', no: 'ne ta daina', zz: 'praleido', set: 'pasirinko', th: 'galvoja…'};
+    function who() { // kas jau pasisakė, o ko dar laukiama
+      return '<div class="ph-who sn-who" id="ph-who">' + R.players().map(function (p) {
+        var c = got[p.id] != null ? 'did' : k === LAST ? (picks[p.id] != null ? 'set' : 'th') : marks[p.id] === 'skip' ? 'zz' : marks[p.id] ? 'no' : 'th';
+        var now = c !== 'th' && look[p.id] !== k + c; look[p.id] = k + c;
+        return '<span class="qz-p ' + c + (now ? ' now' : '') + (p.online ? '' : ' off') + '" style="--pc:' + p.color + '">' + HK.av(p) + '<span><b>' + esc(p.name) + '</b><small>' + (p.online || c !== 'th' ? SAYS[c] : 'trumpam išėjo') + '</small></span></span>';
+      }).join('') + '</div>';
     }
     function onHtml() {
-      return '<div class="sn-mid"><div class="sn-disc">' + ring() + HK.spinBtn(playing, 'replay', 'Pakartoti gabalėlį') + '</div>' + stairs() + '</div>' +
+      return '<h2 class="ph-q sn-q">' + (k < LAST ? 'Kokia tai daina?' : 'Paskutinė proga!') + ' <small>' + PHONE + (k < LAST ? 'Rašykite telefonuose' : 'Rinkitės telefonuose') + '</small></h2>' +
+        '<div class="sn-mid"><div class="sn-disc">' + HK.spinBtn(playing, 'replay', 'Pakartoti gabalėlį') + '</div>' + stairs() + '</div>' +
         (k < LAST ? '' : '<div class="ph-opts n4">' + opts.o.map(function (o, i) {
           return '<div class="ph-o oc' + i + (o.length > 28 ? ' long' : '') + '" style="--i:' + i + '"><span class="ph-l">' + 'ABCD'.charAt(i) + '</span><span class="ph-t">' + esc(o) + '</span></div>';
-        }).join('') + '</div>') + who();
+        }).join('') + '</div>') + '<div class="sn-foot">' + who() +
+        '<button type="button" class="btn pri big sn-skip" data-act="longer">' + (k < LAST ? SKIP + '<span>Praleisti<small>skambės ' + X.lab(k + 1) + '</small></span>' : 'Rodyti atsakymą') + '</button></div>';
+    }
+    function howHtml() {
+      return '<h1>Dainos gabalėlis</h1>' + X.howHtml() + '<button type="button" class="btn pri big" data-act="begin" autofocus>Pradėti</button>';
     }
     function headline() { // kas atpažino iš trumpiausio gabalėlio
       var best = LAST + 1, l = [];
@@ -229,10 +223,9 @@ window.HK = window.HK || {};
       return esc(l.length > 1 && l.length === R.list().length ? 'Visi' : l.length > 3 ? l.length + ' žaidėjai' : l.length > 1 ? l.slice(0, -1).join(', ') + ' ir ' + l[l.length - 1] : l[0]) + (best === LAST ? ' atspėjo paskutinę akimirką!' : ' atpažino iš ' + X.lab(best) + '!');
     }
     G.html = function () {
-      var more = phase !== 'on' ? '' : '<button type="button" class="btn ghost sm sn-more" data-act="longer">' + (k === LAST ? 'Rodyti atsakymą' : 'Groti ilgiau') + '</button>';
-      return '<div class="qz qz-' + (phase === 'on' ? 'snip' : phase) + (fresh === true ? '' : ' still') + (fresh === 'up' ? ' up' : '') + (k === LAST ? ' end' : '') + '">' + P.bar('Daina', qi, deck.length, more + R.pauseBtn()) +
-        (phase === 'get' ? P.intro(HK.vinyl(playing, 'qz-vin'), 'Klausyk!', '<button class="btn ghost sm qz-skip" data-act="skip">Praleisti dainą</button>') : phase === 'on' ? onHtml() : // „Praleisti“ atsiranda tik jei daina ilgai nesikrauna
-          '<h2 class="ph-q">' + headline() + '</h2><div class="qz-two"><div>' + P.songCard(s) + stairs() + '</div><div>' + P.board(R.players(true), res) + '<div class="row end">' + R.nextBtn() + '</div></div></div>') + '</div>';
+      return '<div class="qz qz-' + (phase === 'on' ? 'snip' : phase) + (fresh === true ? '' : ' still') + (fresh === 'up' ? ' up' : '') + (k === LAST ? ' end' : '') + '">' + (phase === 'how' ? howHtml() : P.bar('Daina', qi, deck.length, R.pauseBtn()) +
+        (phase === 'get' ? P.intro(HK.vinyl(playing, 'qz-vin'), 'Klausyk!', '<button class="btn ghost sm qz-skip" data-act="skip">Praleisti dainą</button>') : phase === 'on' ? onHtml() : // „Praleisti dainą“ atsiranda tik jei ji ilgai nesikrauna
+          '<h2 class="ph-q">' + headline() + '</h2><div class="qz-two"><div>' + P.songCard(s) + stairs() + '</div><div>' + P.board(R.players(true), res) + '<div class="row end">' + R.nextBtn() + '</div></div></div>')) + '</div>';
     };
     G.drawn = function (root) {
       if (fresh && phase === 'res') P.countUp(root);
@@ -245,39 +238,44 @@ window.HK = window.HK || {};
       var pool = HK.freshSongs(HK.yt.hits(HK.yt.songs(packs), rounds + 5));
       deck = pool.slice(0, rounds);
       spare = pool.slice(deck.length, deck.length + 10); // atsarginės, jei kurios nors įrašas negroja
-      ask();
+      if (taught) { ask(); return; }
+      taught = true; phase = 'how';
+      fresh = true; R.show(); fresh = false;
     };
     G.stop = function () { clear(); seq++; playing = false; if (HK.yt) HK.yt.close(); };
     G.roster = function () { // kas nors prisijungė, išėjo ar pasikeitė gyvūną
       if (phase !== 'on') { R.show(); return; }
       R.send(); R.part('#ph-who', who()); climb(); soon();
     };
-    G.hold = function (on) { // po pauzės tas pats gabalėlis pagrojamas iš naujo ir vėl duodama visas laikas; kas jau spėjo – tas spėjo
+    G.hold = function (on) { // po pauzės tas pats gabalėlis pagrojamas iš naujo; kas jau spėjo – tas spėjo
       if (on) {
         clear();
-        if (phase === 'res') HK.yt.hold(true); else { hush(); t0 = 0; }
+        if (phase === 'res') HK.yt.hold(true); else { hush(); heard = false; }
         return false;
       }
       if (phase === 'res' && !cold) { HK.yt.hold(false); return false; }
-      if (phase !== 'on') { if (phase === 'get') qi--; cold = false; ask(); return true; }
+      if (phase === 'get' || phase === 'res') { if (phase === 'get') qi--; cold = false; ask(); return true; }
       cold = false;
       R.show();
-      later = setTimeout(sound, GAP);
+      if (phase === 'on') later = setTimeout(sound, GAP);
       return true;
     };
     G.next = function () { if (phase === 'res') ask(); };
     G.last = last;
     G.end = function () { return {unit: 'tšk.', rec: {rounds: deck.length, songs: true, packs: packs}}; };
     G.pack = function () {
-      return {deck: HK.ids(deck), spare: HK.ids(spare), qi: qi, id: qid, phase: phase, k: k, got: got, first: first, marks: marks, picks: picks, opts: opts && {o: opts.o, a: opts.a}, think: think, packs: packs};
+      return {deck: HK.ids(deck), spare: HK.ids(spare), qi: qi, id: qid, phase: phase, k: k, got: got, first: first, marks: marks, picks: picks, opts: opts && {o: opts.o, a: opts.a}, packs: packs};
     };
     G.load = function (o) {
       deck = HK.songsOf(o.deck); spare = HK.songsOf(o.spare); qi = o.qi; qid = o.id; phase = o.phase; k = o.k; got = o.got; first = o.first;
-      marks = o.marks; picks = o.picks; opts = o.opts; think = o.think; packs = o.packs; s = deck[qi]; at = HK.yt.clipStart(s, 'hook'); cold = true;
+      marks = o.marks; picks = o.picks; opts = o.opts; packs = o.packs; s = deck[qi] || null; at = s ? HK.yt.clipStart(s, 'hook') : 0; cold = true;
     };
     G.acts = {
+      begin: function () { if (phase === 'how') ask(); },
       replay: replay,
-      longer: function () { if (phase === 'on') onward(); }, // vedėjas nelaukia, kol visi pasisakys
+      longer: function () { // „Praleisti“ didžiajame ekrane: nelaukiama, kol pasisakys visi (netyčia paspaudus dukart praleidžiama vieną kartą)
+        if (phase === 'on' && !later) onward();
+      },
       skip: function () { if (phase === 'get') broken('Daina praleista.'); }
     };
     return G;
@@ -285,6 +283,6 @@ window.HK = window.HK || {};
 
   P.games.snip = {
     name: 'Dainos gabalėlis', short: 'Atpažink iš pusės sekundės', ico: 'y-short', make: make,
-    sum: function (c) { var n = c.rounds || 10; return n + ' ' + HK.plural(n, 'daina', 'dainos', 'dainų') + ' · ' + (c.think || 20) + ' s · ' + HK.packLabel(c.packs); }
+    sum: function (c) { var n = c.rounds || 10; return n + ' ' + HK.plural(n, 'daina', 'dainos', 'dainų') + ' · ' + HK.packLabel(c.packs); }
   };
 })(window.HK);
