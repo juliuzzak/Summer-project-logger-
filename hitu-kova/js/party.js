@@ -162,7 +162,7 @@ window.HK = window.HK || {};
       send: resend, // telefonams – naujas vaizdas (žaidimo state())
       show: function () { resend(); draw(); },
       part: function (sel, html) { var r = R.root(), el = r && HK.$(sel, r); if (el) el.outerHTML = html; }, // perpiešti tik dalį – kad kitų dalių animacijos neprasidėtų iš naujo
-      auto: startAuto, stopAuto: stopAuto, nextBtn: nextBtn, next: goNext,
+      auto: startAuto, stopAuto: stopAuto, nextBtn: nextBtn, next: goNext, tune: tune,
       pauseBtn: function () { return '<button type="button" class="btn ghost sm hold" data-act="hold">' + P.PAUSE + '<span>Pauzė</span></button>'; },
       finish: finish,
       reopen: function () { if (phase === 'end') { phase = 'game'; HK.store.set('records', before); } } // „Atgal“ iš rezultatų
@@ -339,6 +339,7 @@ window.HK = window.HK || {};
     /* ----- žaidimas ----- */
     function toLobby() { // pristabdytas žaidimas (jei buvo) lieka – jį iš laukiamojo dar galima tęsti
       phase = 'lobby';
+      if (!parked && !HK.yt.busy()) HK.yt.close(); // atsakyme įjungta „Klausyti dainos“ į laukiamąjį neina; pristabdyta žaidimo daina lieka
       resend(); draw();
       if (!parked && HK.yt && HK.yt.possible()) HK.yt.warm(); // grotuvas pasiruošia, kol jungiasi telefonai
     }
@@ -415,6 +416,9 @@ window.HK = window.HK || {};
       if (HK.yt && HK.yt.possible()) HK.yt.warm();
     }
 
+    /* Foninė muzika: laukiamajame ir tuose žaidimuose, kurie jos patys prašo (Viktorina). Kol skamba daina ir visur kitur – tyla */
+    function tune() { if (root) HK.music.play(HK.yt.on() ? '' : phase === 'lobby' ? 'lobby' : phase === 'game' && !held && game.tune ? game.tune() : ''); }
+
     /* ----- piešimas ----- */
     function draw() {
       if (!root) return;
@@ -434,7 +438,7 @@ window.HK = window.HK || {};
       root.innerHTML = h + '<p class="ph-net" id="ph-net" role="status" hidden>Ryšys su serveriu nutrūko – jungiamasi iš naujo…</p>';
       me.scr.title = code ? 'Kambarys ' + code : 'Kova telefonais';
       HK.setHeader(me.scr.title);
-      if (phase === 'lobby') HK.music.play(); else HK.music.stop(); // foninė muzika – tik kol laukiama žaidimo pradžios
+      tune();
       paintNet();
       if (phase === 'lobby') { paintQr(); HK.dragSort(HK.$('#ph-slots', root), 'li[data-id]', '.grip', moveRoster); } // ėjimų eilė – tempiant
       if (phase === 'game' && !held && game.drawn) game.drawn(root);

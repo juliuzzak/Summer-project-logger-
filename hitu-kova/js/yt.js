@@ -245,6 +245,7 @@ window.HK = window.HK || {};
     var old = job;
     if (old) { job = null; if (old.onend) old.onend('stop'); }
     job = j;
+    HK.music.stop(); // daina ir foninė muzika kartu neskamba
     j.ids = Y.ids(j.song); j.idx = 0;
     if (!j.ids.length) { setTimeout(function () { fail(j, 'Šiai dainai nėra vaizdo įrašo.'); }, 0); return; }
     ensurePlayer().then(function () { if (job === j) go(j); }, function () { if (job === j) fail(j, 'Nepavyko įjungti „YouTube“ grotuvo.'); });
@@ -377,6 +378,7 @@ window.HK = window.HK || {};
     keep(o.from || document.activeElement); // „iPhone“ Safari paspausto mygtuko nefokusuoja, todėl pirmiausia – o.from
   };
   Y.busy = function () { return !!job && job.kind === 'clip'; };
+  Y.on = function () { return !!job && !job.held; }; // daina skamba arba tuoj suskambės
   Y.elapsed = function () { return job && job.kind === 'clip' && job.phase === 'play' ? elapsed(job) : 0; };
   Y.hold = function (on) { // žaidimo pauzė
     var j = job;

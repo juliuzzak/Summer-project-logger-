@@ -1,7 +1,7 @@
 /* Hitų kova – „Kova telefonais“: Dainų spėjimas ir Viktorina (kambarys – party.js, telefono pusė – phone.js).
  * Abu žaidimai – tas pats variklis: klausimo pradžia (get) → klausimas su laikrodžiu (q) → atsakymas, daina ir taškai (res).
- * Skiriasi tik klausimai: Dainų spėjime daina skamba visą klausimą, o Viktorinoje kiekvienas klausimas vis kitoks, o atsakius
- * suskamba daina, apie kurią klausta.
+ * Skiriasi tik klausimai: Dainų spėjime daina skamba visą klausimą, o Viktorinoje kiekvienas klausimas vis kitoks ir fone groja
+ * muzika (music.js); atsakius ji nutyla ir suskamba daina, apie kurią klausta.
  * Rašoma be ?. ir ?? – kad veiktų ir senesnėse televizorių naršyklėse. */
 window.HK = window.HK || {};
 (function (HK) {
@@ -123,7 +123,7 @@ window.HK = window.HK || {};
 
       function yt() { return !!HK.yt && HK.yt.possible(); }
       function last() { return qi + 1 >= qs.length; }
-      function twice() { return last() && qs.length > 1; }
+      function twice() { return src === 'trivia' && last() && qs.length > 1; } // Viktorinos paskutinis klausimas – dvigubi taškai; Dainų spėjime visi klausimai lygūs
       function wrap(s) { return MAKE.song(s); }
       function clear() { clearInterval(tick); clearTimeout(soonT); clearTimeout(introT); tick = soonT = introT = null; }
 
@@ -213,7 +213,7 @@ window.HK = window.HK || {};
         });
         HK.sfx('reveal');
         if (!q.snd && q.s && yt() && HK.yt.ids(q.s).length) { // Viktorinoje atsakius suskamba pati daina
-          HK.yt.clip(q.s, {start: HK.yt.clipStart(q.s, 'hook'), dur: HK.TL.clip, onerr: function () { /* negroja – tik nerodom */ }});
+          HK.yt.clip(q.s, {start: HK.yt.clipStart(q.s, 'hook'), dur: HK.TL.clip, onerr: R.tune}); // nepasileido – toliau groja fonas
         }
         R.auto(AUTO);
         fresh = true; R.show(); fresh = false;
@@ -319,6 +319,7 @@ window.HK = window.HK || {};
         ask();
       };
       G.stop = function () { clear(); if (HK.yt) HK.yt.close(); };
+      G.tune = function () { return src === 'trivia' && (phase === 'res' || !q.snd) ? 'quiz' : ''; }; // fonas – tik Viktorinoje, bet ne klausime su daina
       G.roster = function () {
         if (phase !== 'q') { R.show(); return; }
         R.send(); R.part('#ph-who', who()); soon();

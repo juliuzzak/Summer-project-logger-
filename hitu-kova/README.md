@@ -18,7 +18,7 @@ Where it runs:
 
 - **One theme everywhere:** the dark green stage with the spinning vinyl, yellow and red as accents. The phone's or claude.ai's light/dark setting doesn't change it, so the game looks the same on a phone, a laptop and a TV.
 - **The home screen is a game menu:** a title, the vinyl, the daily song, then one tile per game (icon, name, 2–4 words) and four small links (join a room, songs, records, rules). About 60 words instead of 225.
-- **Rarely changed things sit behind the gear** (**Nustatymai**, top right): bigger text, the genre packs (off by default), **Foninė muzika** (background music while you wait in a room) and **Nuo pirmos natos** (songs start from their beginning instead of a place the game picks, usually near the chorus). The sound button stays in the header.
+- **Rarely changed things sit behind the gear** (**Nustatymai**, top right): bigger text, the genre packs (off by default), **Foninė muzika** (background music in the lobby and in Viktorina) and **Nuo pirmos natos** (songs start from their beginning instead of a place the game picks, usually near the chorus). The sound button stays in the header.
 - **Rules come when asked:** every game has three short steps (`HK.HOW` in `js/app.js`), shown by the **?** button on its setup screen and in **Kaip žaisti**, where each game opens on a tap. About 80 words instead of 820. Details stay where they are needed, e.g. the timeline's tokens explain themselves when tapped.
 
 ## Game modes
@@ -212,8 +212,11 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
 - **The room lives longer than a game.** The lobby has everything in one place: the QR code, the players, the three games and their settings. After a game (or from **Pauzė**) **Kitas žaidimas** leads back to it, and the phones stay connected. The home screen, the settings or a one-screen game can be opened meanwhile; the phones then say that a game is being chosen.
 - **Name and animal** are chosen on the phone, in the lobby or later by tapping your own name at the top. An animal somebody else has is dimmed. The big screen shows the change at once.
 - **Dainų spėjimas and Viktorina** look like a quiz show: a short title card for every question, big coloured tiles, a clock ring, the players' animals jumping up as they answer and landing on the answer they chose, the scoreboard counting up and changing places, a podium at the end.
-  - Points: 100 for a right answer + up to 100 for speed; from the second right answer in a row +10 to +50; the last question counts double. **Kelinti metai?** gives 200 for the exact year down to 20 for ten years off.
-  - **Background music** plays only in the lobby, while everybody waits for the game to start. During a game only the songs are heard. `js/music.js` plays it note by note with Web Audio (there is no recording), one line in `draw()` of `js/party.js` switches it on and off for every game, and the gear turns it off for good.
+  - Points: 100 for a right answer + up to 100 for speed; from the second right answer in a row +10 to +50. In Viktorina the last question counts double; in Dainų spėjimas every question is worth the same. **Kelinti metai?** gives 200 for the exact year down to 20 for ten years off.
+  - **Background music** plays in the lobby and in **Viktorina**, never in Dainų spėjimas or Laiko juosta. While a song sounds, there is no background music anywhere.
+    - `js/music.js` plays it note by note with Web Audio (there is no recording). The gear turns it off for good.
+    - `tune()` in `js/party.js` decides for the whole room: silence, unless it is the lobby or the game has its own `tune()`, as Viktorina does. A new game therefore stays silent until somebody asks for music.
+    - `startJob()` in `js/yt.js` switches it off when a song starts, on one screen too.
   - In **Viktorina** the song from the question starts by itself after every answer.
   - The next question comes after 12 seconds or on **Toliau**; **Klausyti dainos** stops that countdown.
   - The times are at the top of `server/rooms.py` (`HOST_GONE`, `ROOM_MAX_AGE`, `ROOM_QUIET`). `ROOM` in `js/core.js` must stay a little shorter than `HOST_GONE`, so the big screen never offers a game whose room is gone.
@@ -247,7 +250,7 @@ hitu-kova/
   js/yt.js          YouTube player: loading the official API, timed clips (where they start; which songs are hits for Dainos gabalėlis), ads / tap / dead-video handling, the sound-only player card (spinning record, pause, seek, Vaizdas), "Kitas įrašas" override, the three YouTube mode definitions
   js/modes.js       question generator, autocomplete, the five built-in games and the daily song
   js/audio.js       "Mano muzika": ID3/MP4 tag reader, IndexedDB library, Web Audio player with layers; growing-clip and quick-round games (for MP3s and YouTube)
-  js/music.js       background music for the lobby: a short tune written as notes, played by the browser (Web Audio)
+  js/music.js       background music for the lobby and Viktorina: two short tunes written as notes, played by the browser (Web Audio)
   js/net.js         Kova telefonais: the connection to the rooms server, shared by both sides (asking for news, sending presses again, noticing a dead connection)
   js/party.js       Kova telefonais, the big screen: the room (QR, lobby, players, pause, results, saving)
   js/party-tl.js    Kova telefonais: Laiko juosta (turns, challenges, coins; what the big screen shows and what the phones get)
@@ -540,7 +543,14 @@ Six phones in a room instead of four (24 December 2026):
 | Everything fits without scrolling | big screen at 1024×768, 1180×700, 1280×600, 1280×720, 1366×768 and 1920×1080, also with 16-letter names; six tabs with the timelines on a 320 px phone |
 | Rooms server restarted in the middle of a turn, a press at that very moment | all six back in their places, the press carried out about 2 s later |
 
-Background music (24 December 2026, sound level measured at the browser's audio output): it plays in the lobby at about −22 dB. In Dainų spėjimas, Viktorina and Laiko juosta there is complete silence between the songs: at the start, during a question and an answer, while paused, after **Tęsti**, on the results screen, and after a reload of the big screen.
+Background music (24 December 2026, sound level measured at the browser's audio output):
+
+| Where | Result |
+|---|---|
+| Lobby; Viktorina questions without a song, with phones and on one screen | it plays, −22 to −26 dB |
+| A song sounds: in a question, after the answer, after **Klausyti dainos**, after **Pauzė** → lobby → **Tęsti** | only the song |
+| The song after an answer does not start | the background music goes on |
+| Dainų spėjimas and Laiko juosta from start to pause, **Pauzė**, results, home screen, a reloaded big screen | silence |
 
 Not checked: real phones being locked, real YouTube sound, how the background music sounds in a room full of people.
 
