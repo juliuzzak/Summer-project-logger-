@@ -197,9 +197,8 @@ window.HK = window.HK || {};
         if (phase !== 'q') return;
         clear();
         phase = 'res'; asked = true;
-        var before = R.players(true);
-        res = {picks: {}, gains: {}, hot: {}, was: {}, at: {}}; // hot – kelintas teisingas iš eilės, was ir at – taškai ir vieta prieš šį klausimą
-        before.forEach(function (p, i) { res.was[p.id] = p.score; res.at[p.id] = i; });
+        res = P.tally(R.players(true));
+        res.picks = {};
         R.list().forEach(function (p) {
           var a = answers[p.id], s = R.score[p.id];
           if (!a) { s.hot = 0; return; }
@@ -232,9 +231,7 @@ window.HK = window.HK || {};
 
       /* ----- didžiojo ekrano vaizdas ----- */
       function top() {
-        for (var k = 0, d = ''; k < qs.length; k++) d += '<i class="' + (k < qi ? 'was' : k === qi ? 'now' : '') + '"></i>';
-        return '<div class="ph-bar"><p class="qz-n">' + (src === 'songs' ? 'Daina' : 'Klausimas') + ' <b>' + (qi + 1) + '</b> iš ' + qs.length + '</p><div class="qz-dots" aria-hidden="true">' + d + '</div>' +
-          (twice() ? '<b class="qz-x2">×2</b>' : '') + R.pauseBtn() + '</div>';
+        return P.bar(src === 'songs' ? 'Daina' : 'Klausimas', qi, qs.length, (twice() ? '<b class="qz-x2">×2</b>' : '') + R.pauseBtn());
       }
       function who() {
         var n = Object.keys(answers).length;
@@ -285,28 +282,17 @@ window.HK = window.HK || {};
       }
       function introHtml() {
         var k = P.KINDS[q.k];
-        return '<div class="qz-card">' + (q.k === 'song' ? HK.vinyl(true, 'qz-vin') : '<p class="qz-ico" aria-hidden="true">' + k[0] + '</p>') + '<h1>' + k[1] + '</h1>' + (twice() ? '<p class="qz-fin">Paskutinis klausimas – dvigubi taškai!</p>' : '') +
-          (q.snd ? '<button class="btn ghost sm qz-skip" data-act="skip">Praleisti dainą</button>' : '') + '</div>'; // atsiranda tik jei daina ilgai nesikrauna
+        return P.intro(q.k === 'song' ? HK.vinyl(true, 'qz-vin') : '<p class="qz-ico" aria-hidden="true">' + k[0] + '</p>', k[1], (twice() ? '<p class="qz-fin">Paskutinis klausimas – dvigubi taškai!</p>' : '') +
+          (q.snd ? '<button class="btn ghost sm qz-skip" data-act="skip">Praleisti dainą</button>' : '')); // atsiranda tik jei daina ilgai nesikrauna
       }
       function resHtml() {
-        var s = q.s, l = R.players(true), max = Math.max(1, l.length ? l[0].score : 1);
-        var play = yt() && HK.yt.ids(s).length > 0;
-        var card = '<div class="qz-song">' + HK.vinyl(play, 'sm') + '<div><h3>' + esc(name(s)) + '</h3><p>' + esc([s.a, HK.yearLabel(s)].filter(Boolean).join(' · ')) + '</p></div>' + HK.listenHtml(s) + '</div>';
-        var board = '<ol class="ph-board' + (l.length > 4 ? ' many' : '') + '">' + l.map(function (p, i) {
-          var g = res.gains[p.id], hot = res.hot[p.id], was = res.was[p.id] || 0;
-          return '<li style="--pc:' + p.color + ';--d:' + ((res.at[p.id] == null ? i : res.at[p.id]) - i) + ';--w0:' + (was / max * 100).toFixed(1) + '%;--w1:' + (p.score / max * 100).toFixed(1) + '%"><span class="place">' + p.place + '</span>' +
-            '<span class="pn">' + HK.av(p) + '<span>' + esc(p.name) + '</span></span>' + (hot ? '<em class="hot">🔥' + hot + '</em>' : '') +
-            (g > 0 ? '<em class="up">+' + g + '</em>' : '<em class="no">' + (g === 0 ? '✗' : '–') + '</em>') + '<b data-up="' + was + '">' + p.score + '</b></li>';
-        }).join('') + '</ol>';
         return '<h2 class="ph-q">' + esc(q.h) + (q.x && q.k !== 'year' ? ' <span class="qz-sub' + (q.k === 'emoji' ? ' emo' : '') + '">' + esc(q.x) + '</span>' : '') + '</h2><div class="qz-two"><div>' + (q.k === 'year' ? scale() : tiles()) +
-          (q.f ? '<p class="qz-f">' + esc(q.f) + '</p>' : '') + card + '</div><div>' + board + '<div class="row end">' + R.nextBtn() + '</div></div></div>';
+          (q.f ? '<p class="qz-f">' + esc(q.f) + '</p>' : '') + P.songCard(q.s) + '</div><div>' + P.board(R.players(true), res) + '<div class="row end">' + R.nextBtn() + '</div></div></div>';
       }
       G.html = function () {
         return '<div class="qz qz-' + phase + (fresh ? '' : ' still') + '">' + top() + (phase === 'get' ? introHtml() : phase === 'q' ? askHtml() : resHtml()) + '</div>';
       };
-      G.drawn = function (root) { // taškai suskaičiuojami akyse
-        if (fresh && phase === 'res') HK.$$('[data-up]', root).forEach(function (el) { HK.countUp(el, +el.getAttribute('data-up'), +el.textContent, 700, 900); });
-      };
+      G.drawn = function (root) { if (fresh && phase === 'res') P.countUp(root); };
 
       /* ----- ryšys su kambariu ----- */
       G.ready = function () { return src === 'songs' ? HK.yt.songs(packs).length >= 5 : HK.pool(packs).length >= 8; };
@@ -340,7 +326,7 @@ window.HK = window.HK || {};
       };
       G.next = function () { if (phase === 'res') ask(); };
       G.last = last;
-      G.end = function () { return {unit: 'tšk.', rec: {rounds: qs.length, time: limit, packs: packs}}; };
+      G.end = function () { return {unit: 'tšk.', rec: {rounds: qs.length, songs: src === 'songs', time: limit, packs: packs}}; };
       G.pack = function () { return {qs: qs.map(function (x) { return HK.slim(x, 's'); }), spare: HK.ids(spare), qi: qi, asked: asked, limit: limit, packs: packs}; };
       G.load = function (o) { qs = o.qs.map(function (x) { return HK.fat(x, 's'); }); spare = HK.songsOf(o.spare); qi = o.qi; asked = o.asked; limit = o.limit; packs = o.packs; q = qs[qi]; cold = true; };
       G.acts = {skip: function () { if (phase === 'get' && q.snd) swap('Daina praleista.'); }};

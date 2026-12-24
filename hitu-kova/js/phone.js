@@ -33,6 +33,8 @@ window.HK = window.HK || {};
     var mine = {}, heard = {}, years = {}; // pagal klausimą: mano atsakymas, kas jau suskambo ar parodyta, „Kelinti metai?“ – {v: metai, t: ar liesta}
     var rv = null, see = {};     // rv – kiek kartų vedėjas atšaukė veiksmą; see – kieno juosta žiūrima: {key, id}
     var guessOpen = {}, guessDraft = {}, gState = {}, gTimer = null, gFocus = false; // „Žinau dainą“: atidaryta, tekstas, siuntimas; gFocus – ką tik paspausta, iškart rašyti
+    var snips = {};              // Dainos gabalėlis, pagal dainą: {q – rašomas tekstas, bad – kas jau spėta: [{s, m}], hit – atspėta daina}
+    var full = 0, keys = false;  // rašant: matomo ekrano aukštis be klaviatūros ir ar ji atidaryta
     var tokN = null, tokH = '', saving = false, later = null, aniNow = ''; // žetonų vaizdas; vardo ir gyvūno išsaugojimas; gyvūnai atidarytame lange
     var pg = HK.store.get('pg', null); // perkrovus telefoną savo rašytas spėjimas nedingsta
     if (pg && pg.g) { guessDraft[pg.id] = pg.g; guessOpen[pg.id] = true; }
@@ -121,9 +123,9 @@ window.HK = window.HK || {};
 
     /* ---------- Paspaudimai ----------
      * mark – kuris mygtukas pažymėtas kaip paspaustas: žymė nuimama, kai didysis ekranas patvirtina gavęs (tada matoma tikra būsena)
-     * arba kai jis tyli per ilgai – kad mygtukas neliktų užrakintas. */
-    function act(data, mark, done) {
-      var p = {n: 0, at: Date.now(), mark: mark, data: data, done: done};
+     * arba kai jis tyli per ilgai – kad mygtukas neliktų užrakintas. done(klaida) – išsiųsta ar ne, ok – didysis ekranas jau įvykdė */
+    function act(data, mark, done, ok) {
+      var p = {n: 0, at: Date.now(), mark: mark, data: data, done: done, ok: ok};
       pend.push(p);
       if (!pendT) pendT = setInterval(settle, 500);
       if (link) put(p); // o jei kaip tik grįžtama į kambarį – išsiųs open()
@@ -142,7 +144,7 @@ window.HK = window.HK || {};
     function settle() {
       var last = (st && st.last) || 0, now = Date.now(), late = false;
       pend.slice().forEach(function (p) {
-        if (p.n && p.n <= last) unmark(p);
+        if (p.n && p.n <= last) { unmark(p); if (p.ok) p.ok(); }
         else if (p.mark && now - p.at > 7000) { delete sentTl[p.mark]; p.mark = null; late = true; }
       });
       if (!pend.length && pendT) { clearInterval(pendT); pendT = null; }
@@ -172,7 +174,13 @@ window.HK = window.HK || {};
       if (st.t === 'q') {
         deadline = Date.now() + ((typeof st.left === 'number' ? st.left : st.dur) - lag) * 1000;
         if (mine[st.id] == null && (st.done || []).indexOf(me.id) >= 0) mine[st.id] = -1; // atsakyta prieš perkraunant – kas, nebežinom
-        if (once('q' + st.id)) buzz(30);
+        if (!guessed() && once('q' + st.id)) buzz(30);
+      }
+      if (st.t === 'snip') {
+        deadline = st.left == null ? 0 : Date.now() + (st.left - lag) * 1000; // null – gabalėlis dar nesuskambo
+        if (once('s' + st.id)) { buzz(30); window.scrollTo(0, 0); }
+        if (guessed() && once('sg' + st.id)) { HK.sfx('ok'); buzz([40, 60, 40]); if (st.got[me.id] === 0) HK.confetti(); } // iš pusės sekundės!
+        if (st.marks[me.id] && st.marks[me.id] !== 'skip' && once('sb' + st.id + '.' + st.s)) { HK.sfx('bad'); buzz(150); }
       }
       if (st.t === 'tl') {
         deadline = st.left != null ? Date.now() + (st.left - lag) * 1000 : 0;
@@ -184,7 +192,7 @@ window.HK = window.HK || {};
         if (st.ph === 'pick' && st.pk === me.id && once('tc' + tlId())) buzz([40, 60, 40]); // laukiama šio žaidėjo iššūkio
         if (st.ph === 'placed' && (st.ask || {})[me.id] === 'ask' && once('ta' + tlId())) buzz(30);
       }
-      if (st.t === 'res' && once('r' + st.id)) {
+      if (st.t === 'res' && st.src !== 'snip' && once('r' + st.id)) {
         var g = st.gains ? st.gains[me.id] : undefined;
         if (g > 0) { HK.sfx('ok'); buzz([40, 60, 40]); } else if (g === 0) { HK.sfx('bad'); buzz(150); }
       }
@@ -259,6 +267,57 @@ window.HK = window.HK || {};
       if (b) b.textContent = y.v;
     }
 
+    /* ---------- Dainos gabalėlis ---------- */
+    function guessed() { return !!st.got && st.got[me.id] != null; }
+    function snip() { return snips[st.id] || (snips[st.id] = {q: '', bad: [], hit: null}); }
+    function guess(song) { // spėjimas – daina iš sąrašo, todėl rašybos klaidų nebūna
+      var my = snip(), key = 'sg' + st.id, sid = st.id;
+      if (view !== 'live' || st.t !== 'snip' || guessed() || sentTl[key] != null) return;
+      sentTl[key] = song.id; my.q = '';
+      HK.sfx('tap'); buzz(25);
+      act({t: 'sg', id: sid, k: st.s, s: song.id}, key, unsent, function () { // ar pataikė, pasako tik didysis ekranas
+        var m = st.id === sid && (st.marks || {})[me.id];
+        if (st.id === sid && guessed()) my.hit = song; else my.bad.push({s: song, m: m === 'near' || m === 'twin' ? m : 'bad'});
+      });
+      draw();
+    }
+    function dunno() { // „Nežinau“ – laukiam ilgesnio gabalėlio
+      var key = 'sx' + st.id + '.' + st.s;
+      if (view !== 'live' || !st || st.t !== 'snip' || sentTl[key] != null) return;
+      sentTl[key] = 1;
+      HK.sfx('tap'); buzz(25);
+      act({t: 'sx', id: st.id, k: st.s}, key, unsent);
+      draw();
+    }
+    function replay() { // gabalėlį dar kartą išgirsta visi
+      if (view !== 'live' || !st || st.t !== 'snip' || st.on || st.left == null) return;
+      HK.sfx('tap'); buzz(15);
+      HK.spinSet(root, true); // iš karto parodom; patvirtins didysis ekranas
+      act({t: 'sr', id: st.id}, null, unsent);
+    }
+    function unsent(e) { if (alive && e) HK.toast('Išsiųsti nepavyko – spausk dar kartą'); }
+    function mountFind() {
+      var my = snip(), inp = HK.$('#pj-f', root), list = HK.$('.ac-list', inp.parentNode);
+      inp.value = my.q;
+      HK.autocomplete(inp, list, HK.SONGS, guess, function (s) { return my.bad.some(function (b) { return b.s.id === s.id; }); }, {max: 30, one: true});
+      inp.addEventListener('input', function () { my.q = inp.value; fit(); });
+      inp.addEventListener('focus', function () { full = window.visualViewport ? window.visualViewport.height : 0; keys = false; setTimeout(typing, 60); }); // rašant viršuje lieka tik laikas – kad po laukeliu tilptų pasiūlymai
+      inp.addEventListener('blur', function () { setTimeout(typing, 200); });
+      list.addEventListener('mousedown', function (e) { e.preventDefault(); }); // kol spaudžiamas pasiūlymas, klaviatūra neužsidaro
+    }
+    function typing() {
+      var inp = root && HK.$('#pj-f', root);
+      document.body.classList.toggle('typing', !!inp && document.activeElement === inp);
+      fit();
+    }
+    function fit() { // pasiūlymų sąrašas – tik iki klaviatūros viršaus
+      var inp = root && HK.$('#pj-f', root), v = window.visualViewport, end = v ? v.offsetTop + v.height : window.innerHeight;
+      if (v && inp && document.activeElement === inp) { // „Android“ klaviatūra paslėpta mygtuku „atgal“: laukelis lieka aktyvus, bet nieko neberašoma – vėl rodom vinilą ir „Nežinau“
+        if (v.height < full - 120) keys = true; else if (keys) { keys = false; inp.blur(); }
+      }
+      if (inp) HK.$('.ac-list', inp.parentNode).style.maxHeight = Math.max(130, Math.round(end - inp.getBoundingClientRect().bottom - 14)) + 'px';
+    }
+
     /* ---------- Laiko juosta ---------- */
     function tlId() { return st.id + '.' + st.rv; } // po „Atgal“ tą patį mygtuką vėl galima spausti
     function seeId() { return see.key === tlId() + st.ph && st.lines[see.id] ? see.id : st.who; } // pasikeitus ėjimui vėl rodoma einančiojo juosta
@@ -322,7 +381,7 @@ window.HK = window.HK || {};
       return '<div class="pj-me" id="pj-me" style="--pc:' + color() + '"><button type="button" class="pj-id" data-act="edit" aria-label="Keisti vardą ar gyvūną">' + face() + '<b>' + esc(me.name) + '</b></button>' + (right || '') + '</div>';
     }
     function points() { var p = self(); return '<strong>' + (p ? p.score : 0) + ' <small>tšk.</small></strong>'; }
-    function number() { return (st.src === 'songs' ? 'Daina ' : 'Klausimas ') + st.n + ' / ' + st.of; }
+    function number() { return (st.src === 'trivia' ? 'Klausimas ' : 'Daina ') + st.n + ' / ' + st.of; }
     function waitHtml(title, text, still) {
       return '<div class="pj-card center">' + (still ? '' : P.EQ) + '<h2>' + title + '</h2>' + (text ? '<p>' + text + '</p>' : '') + '</div>';
     }
@@ -362,19 +421,54 @@ window.HK = window.HK || {};
           '<span class="ph-l">' + (st.l || LETTERS)[k] + '</span><span>' + esc(o) + '</span></button>';
       }).join('') + '</div>';
       return [['me', meHtml(points())],
-        ['top', '<div class="pj-top"><span class="kicker">' + number() + '</span>' + (st.x2 ? '<b class="qz-x2">×2</b>' : '') + '<b id="pj-sec"></b></div><div class="timer"><i id="pj-bar"></i></div>'],
+        ['top', topHtml()],
         ['qt', '<p class="pj-qt">' + esc(st.q) + (st.x ? '<span class="' + (st.k === 'emoji' ? 'q-emoji' : 'q-x') + '">' + esc(st.x) + '</span>' : '') + '</p>'],
         ['opts', opts], ['sent', done ? '<p class="pj-sent">Atsakyta!</p>' : '']];
     }
+    function topHtml() { return '<div class="pj-top"><span class="kicker">' + number() + '</span>' + (st.x2 ? '<b class="qz-x2">×2</b>' : '') + '<b id="pj-sec"></b></div><div class="timer"><i id="pj-bar"></i></div>'; }
+    function placeHtml() { // kelinta vieta ir kiek trūksta iki aukštesnės
+      var p = self(), l = st.players || [], up = p && l.filter(function (x) { return x.score > p.score; }).pop(); // artimiausias priekyje
+      return st.fin ? '<p class="pj-place">Tuoj paaiškės nugalėtojas!</p>' : p && l.length > 1 ? '<p class="pj-place">' + p.place + ' vieta' + (up ? '<small>iki ' + up.place + ' vietos trūksta ' + (up.score - p.score) + ' tšk.</small>' : '') + '</p>' : '';
+    }
     function resHtml() {
-      var p = self(), l = st.players || [], g = st.gains ? st.gains[me.id] : undefined, hot = (st.hot || {})[me.id], my = (st.picks || {})[me.id];
+      var g = st.gains ? st.gains[me.id] : undefined, hot = (st.hot || {})[me.id], my = (st.picks || {})[me.id];
       var off = st.k === 'year' && my != null ? Math.abs(my - st.a) : -1, ok = g > 0, right = '<b>' + (st.by ? '„' + esc(st.text) + '“' : esc(st.text)) + '</b>' + (st.by ? '<span>' + esc(st.by) + '</span>' : '');
-      var up = p && l.filter(function (x) { return x.score > p.score; }).pop(); // artimiausias priekyje
       return '<div class="pj-res full ' + (ok ? 'ok' : g === 0 ? 'bad' : 'none') + '"><p class="pj-ic" aria-hidden="true">' + (ok ? '✓' : g === 0 ? '✗' : '⏱') + '</p>' +
         '<h2>' + (g == null ? 'Neatsakei laiku' : off === 0 ? 'Tiksliai!' : off > 0 ? (ok ? 'Netoli!' : 'Per toli') : ok ? 'Teisingai!' : 'Neteisingai') + '</h2>' +
         (ok ? '<p class="pj-gain">+' + g + '</p>' : '') + (hot ? '<p class="pj-hot">🔥 ' + hot + ' iš eilės</p>' : '') +
-        '<p class="pj-ans">' + (off > 0 ? '<span>Tu: ' + my + ' m.</span>' + right : ok ? (st.by ? right : '') : '<span>Atsakymas</span>' + right) + '</p>' +
-        (st.fin ? '<p class="pj-place">Tuoj paaiškės nugalėtojas!</p>' : p && l.length > 1 ? '<p class="pj-place">' + p.place + ' vieta' + (up ? '<small>iki ' + up.place + ' vietos trūksta ' + (up.score - p.score) + ' tšk.</small>' : '') + '</p>' : '') + '</div>';
+        '<p class="pj-ans">' + (off > 0 ? '<span>Tu: ' + my + ' m.</span>' + right : ok ? (st.by ? right : '') : '<span>Atsakymas</span>' + right) + '</p>' + placeHtml() + '</div>';
+    }
+
+    /* Dainos gabalėlis: viršuje paieška, viduryje vinilas (pakartoti) ir laipteliai, apačioje „Nežinau“. Paskutinis gabalėlis – keturi variantai (qParts) */
+    function snipParts() {
+      var X = P.SNIP, my = snip(), g = guessed() ? st.got[me.id] : null, m = (st.marks || {})[me.id], out = sentTl['sg' + st.id], b = my.bad[my.bad.length - 1], k = st.s, find = '', mid, bar = '';
+      function song(s) { return '„' + esc(s.t) + '“ – ' + esc(s.a); }
+      function hint(x) { return x.m !== 'bad'; }
+      if (g != null) {
+        mid = '<div class="pj-res full ok"><p class="pj-ic" aria-hidden="true">✓</p><h2>Atspėjai!</h2><p class="pj-gain">+' + (X.pts(g) + (st.first === me.id ? 1 : 0)) + '</p>' + (st.first === me.id ? '<p class="pj-hot">⚡ +1 už greitį</p>' : '') +
+          (my.hit ? '<p class="pj-ans"><b>„' + esc(my.hit.t) + '“</b><span>' + esc(my.hit.a) + '</span></p>' : '') + '<p class="pj-place">Laukiam kitų…</p></div>';
+        return [['me', meHtml(points())], ['top', ''], ['find', ''], ['mid', mid], ['sbar', '']];
+      }
+      mid = '<div class="sn-ph' + (my.bad.length ? ' sm' : '') + '">' + HK.spinBtn(false, 'sr', 'Pakartoti gabalėlį visiems') + '<div class="sn-mini" aria-hidden="true">' + X.steps.map(function (d, i) { return '<i class="' + (i < k ? 'was' : i === k ? 'now' : '') + '" style="--h:' + X.pts(i) + '"></i>'; }).join('') + '</div>' +
+        '<p class="sn-lab"><b>' + X.lab(k) + '</b><span>+' + X.pts(k) + '</span></p></div>';
+      if (out != null) find = '<div class="pj-res chk"><h2>Tikrinama…</h2><p>' + song(HK.byId[out]) + '</p></div>';
+      else if (m && m !== 'skip') {
+        find = '<div class="pj-res ' + (m === 'bad' ? 'bad' : 'near') + '"><h2>' + (m === 'near' ? 'Atlikėjas – tas!' : m === 'twin' ? 'Pavadinimas – toks!' : 'Ne ta daina') + '</h2>' + (b ? '<p>' + (m === 'near' ? 'Bet daina – ne „' + esc(b.s.t) + '“' : m === 'twin' ? 'Bet dainuoja ne ' + esc(b.s.a) : song(b.s)) + '</p>' : '') + '</div>';
+      } else {
+        find = '<div class="ac pj-find"><input id="pj-f" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Daina ar atlikėjas…" aria-label="Kokia tai daina? Rašyk pavadinimą arba atlikėją"><div class="ac-list" role="listbox"></div></div>' +
+          (my.bad.length ? '<p class="pj-tried">' + my.bad.filter(hint).concat(my.bad.filter(function (x) { return !hint(x); }).reverse()).map(function (x) { // kas jau spėta; kas iš to teisinga – pažymėta ir pirma
+            return '<span>' + (x.m === 'twin' ? '<b>' + esc(x.s.t) + ' ✓</b>' : '<s>' + esc(x.s.t) + '</s>') + (x.m === 'near' ? ' <b>' + esc(x.s.a) + ' ✓</b>' : '') + '</span>';
+          }).join('') + '</p>' : '');
+      }
+      if (out != null || (m && m !== 'skip')) bar = '<p class="pj-note">Palauk – tuoj skambės ilgiau</p>';
+      else if (m === 'skip' || sentTl['sx' + st.id + '.' + k] != null) bar = btn('sx', '✓ Laukiam kitų…', 'big', true);
+      else bar = btn('sx', 'Nežinau <small>+ ilgiau</small>', 'big', st.left == null);
+      return [['me', meHtml(points())], ['top', topHtml()], ['find', find], ['mid', mid], ['sbar', bar]];
+    }
+    function snipRes() {
+      var ok = guessed(), g = ok ? st.got[me.id] : 0, X = P.SNIP;
+      return '<div class="pj-res full ' + (ok ? 'ok' : 'none') + '"><p class="pj-ic" aria-hidden="true">' + (ok ? '✓' : '🎧') + '</p><h2>' + (!ok ? 'Neatspėjai' : X.pts(g) > 1 ? 'Atspėjai iš ' + X.lab(g) + '!' : 'Paskutinę akimirką!') + '</h2>' +
+        (ok ? '<p class="pj-gain">+' + (st.gains || {})[me.id] + '</p>' : '') + '<p class="pj-ans">' + (ok ? '' : '<span>Tai buvo</span>') + '<b>„' + esc(st.text) + '“</b><span>' + esc(st.by) + '</span></p>' + placeHtml() + '</div>';
     }
     function endHtml() {
       var p = self(), l = st.players || [], n = l.length;
@@ -467,8 +561,9 @@ window.HK = window.HK || {};
       if (st.t === 'lobby') return lobbyParts();
       if (st.t === 'pause') return [['me', meHtml()], ['wait', waitHtml('Pauzė', esc(st.note || 'Tuoj tęsime'), true)]];
       if (st.t === 'get') return [['me', meHtml(points())], ['get', getHtml()]];
+      if (st.t === 'snip' || (st.t === 'q' && guessed())) return snipParts(); // atspėjęs anksčiau variantų nebemato
       if (st.t === 'q') return qParts();
-      if (st.t === 'res') return [['me', meHtml(points())], ['res', resHtml()]];
+      if (st.t === 'res') return [['me', meHtml(points())], ['res', st.src === 'snip' ? snipRes() : resHtml()]];
       if (st.t === 'tl') return tlParts();
       return [['end', endHtml()]];
     }
@@ -496,6 +591,10 @@ window.HK = window.HK || {};
           HK.$('#pj-yr', root).addEventListener('input', function () { setYear(+this.value); });
         }
         cd = setInterval(tickQ, 100); tickQ();
+      } else if (kind === 'snip') {
+        HK.spinSet(root, !!st.on);
+        if (ch.find && HK.$('#pj-f', root)) mountFind();
+        cd = setInterval(tickQ, 100); tickQ();
       } else if (kind === 'tl') {
         HK.spinSet(root, !!st.playing);
         HK.$$('.pj-lis .vin', root).forEach(function (v) { v.classList.toggle('on', !!st.playing); });
@@ -509,6 +608,7 @@ window.HK = window.HK || {};
         }
         look();
       }
+      if (!HK.$('#pj-f', root)) typing();
       if (ch.form && !HK.isTouch) HK.focus(HK.$(code.length === 4 ? '#pj-name' : '#pj-code', root));
       HK.undoBtn();
     }
@@ -523,9 +623,9 @@ window.HK = window.HK || {};
       if (el) el.textContent = String(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
     }
     function tickQ() {
-      var dur = st.dur || 15, left = Math.max(0, (deadline - Date.now()) / 1000), b = HK.$('#pj-bar', root), s = HK.$('#pj-sec', root);
+      var dur = st.dur || 15, left = deadline ? Math.max(0, (deadline - Date.now()) / 1000) : dur, b = HK.$('#pj-bar', root), s = HK.$('#pj-sec', root);
       if (b) b.style.width = Math.min(100, left / dur * 100) + '%';
-      if (s) { s.textContent = String(Math.ceil(left)); s.className = left <= 5 ? 'low' : ''; }
+      if (s) { s.textContent = String(Math.ceil(Math.min(dur, left))); s.className = left <= 5 ? 'low' : ''; }
       if (st.k === 'year' && left < 0.8 && years[st.id] && years[st.id].t) answer(years[st.id].v); // laikas baigiasi – siunčiami parinkti metai
     }
 
@@ -534,12 +634,15 @@ window.HK = window.HK || {};
       render: function () { return '<section class="game pj"><div id="pj"></div><p class="pj-net" id="pj-net" role="status" hidden></p></section>'; },
       mount: function (v) {
         root = HK.$('#pj', v); painted = [];
+        if (window.visualViewport) { window.visualViewport.addEventListener('resize', fit); window.visualViewport.addEventListener('scroll', fit); } // atsidarė ar užsidarė klaviatūra
         document.body.classList.add('toast-top'); // mygtukai apačioje – pranešimas jų neuždengia
         if (pj && view === 'joining' && !me) { draw(); join(pj.name, pj); return; } // grįžtam į tą patį kambarį
         draw();
       },
       unmount: function () {
         alive = false; root = null;
+        document.body.classList.remove('typing');
+        if (window.visualViewport) { window.visualViewport.removeEventListener('resize', fit); window.visualViewport.removeEventListener('scroll', fit); }
         clearInterval(cd); clearInterval(pendT); clearTimeout(retryT); clearTimeout(gTimer);
         if (link) { link.close(); link = null; }
         document.body.classList.remove('toast-top');
@@ -557,6 +660,7 @@ window.HK = window.HK || {};
         edit: edit,
         ani: function (el) { var k = el.getAttribute('data-k'); if (k !== me.animal) { HK.sfx('pop'); buzz(15); save({animal: k}); } },
         ans: function (el) { answer(+el.getAttribute('data-i')); },
+        sx: dunno, sr: replay,
         ym: function (el) { setYear(year().v + +el.getAttribute('data-d')); },
         yok: function () { answer(year().v); },
         see: function (el) { see = {key: tlId() + st.ph, id: el.getAttribute('data-id')}; HK.sfx('tap'); draw(); },

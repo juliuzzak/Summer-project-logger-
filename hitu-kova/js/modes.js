@@ -47,7 +47,7 @@ window.HK = window.HK || {};
     var opts = HK.shuffle([right].concat(wrong), rnd);
     return {q: q, o: opts, a: opts.indexOf(right), f: f || '', s: song || null};
   }
-  HK.qTools = {make: makeQ, artists: distinctArtists, songs: otherSongs, overlap: overlap}; // klausimams kambaryje (party-quiz.js)
+  HK.qTools = {make: makeQ, artists: distinctArtists, songs: otherSongs, overlap: overlap, split: rawArtists}; // klausimams kambaryje (party-quiz.js, party-snip.js)
   function placed(s) { return !!s.ev && typeof s.ev[1] === 'number'; }
   /* Eurovizijos miestų šaknys (faktuose minimi kaip „Kopenhagos“, „Malmės“ ir pan.) */
   var EV_CITY = {1994: 'Dublin', 1999: 'Jeruzal', 2001: 'Kopenhag', 2002: 'Talin', 2004: 'Stambul', 2005: 'Kijev', 2006: 'Atėn',
@@ -231,18 +231,29 @@ window.HK = window.HK || {};
   /* ======================================================================
    * Paieška su pasiūlymais (spėjimams)
    * ====================================================================== */
-  HK.autocomplete = function (input, list, songs, onPick, isBlocked) {
-    var items = songs.map(function (s) {
-      return {s: s, key: HK.norm(s.t + ' ' + s.a), label: s.t, sub: s.a};
-    }).sort(function (a, b) { return a.label.localeCompare(b.label, 'lt'); });
+  var AC = null; // paruoštas dainų sąrašas: tam pačiam žaidimui rikiuojamas vieną kartą
+  function acItems(songs) {
+    if (!AC || AC.src !== songs || AC.n !== songs.length) {
+      AC = {src: songs, n: songs.length, items: songs.map(function (s) {
+        return {s: s, key: ' ' + HK.norm(s.t + ' ' + s.a), k: HK.norm(s.t), label: s.t, sub: s.a};
+      }).sort(function (a, b) { return a.label.localeCompare(b.label, 'lt'); })};
+    }
+    return AC.items;
+  }
+  /* o.max – kiek dainų rodyti; o.one – „Enter“ parenka tik jei likusi viena tinkama (telefono klaviatūros „Baigta“ neturi spėti už žmogų) */
+  HK.autocomplete = function (input, list, songs, onPick, isBlocked, o) {
+    var items = acItems(songs), max = (o && o.max) || 60, one = !!(o && o.one);
     var shown = [];
     function close() { list.innerHTML = ''; list.classList.remove('on'); shown = []; }
     function open(all) {
       var q = HK.norm(input.value), toks = q ? q.split(' ') : [];
       if (!q && !all) { close(); return; }
-      shown = items.filter(function (it) {
-        return toks.every(function (t) { return it.key.indexOf(t) >= 0; });
-      }).slice(0, 60);
+      var by = [[], [], [], []]; // viršuje – visas pavadinimas, tada pavadinimo pradžia, žodžių pradžios ir galiausiai bet kuri vieta
+      items.forEach(function (it) {
+        if (!toks.every(function (t) { return it.key.indexOf(t) >= 0; })) return;
+        by[q && it.k === q ? 0 : q && it.k.indexOf(q) === 0 ? 1 : toks.every(function (t) { return it.key.indexOf(' ' + t) >= 0; }) ? 2 : 3].push(it);
+      });
+      shown = by[0].concat(by[1], by[2], by[3]).slice(0, max);
       if (!shown.length) {
         list.innerHTML = '<p class="ac-none">Tokios dainos sąraše nėra</p>';
       } else {
@@ -262,7 +273,12 @@ window.HK = window.HK || {};
         if (f) { HK.focus(f); e.preventDefault(); }
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        var first = shown.filter(function (it) { return !(isBlocked && isBlocked(it.s)); })[0];
+        var free = shown.filter(function (it) { return !(isBlocked && isBlocked(it.s)); }), first = free[0];
+        if (one && free.length > 1) { // vienas tiksliai toks pavadinimas – irgi aišku
+          free = free.filter(function (it) { return it.k === HK.norm(input.value); });
+          first = free.length === 1 ? free[0] : null;
+          if (!first) { input.blur(); return; }
+        }
         if (first) { onPick(first.s); close(); }
         else if (input.value.trim()) HK.toast('Pasirink dainą iš sąrašo');
       } else if (e.key === 'Escape' && list.classList.contains('on')) { close(); e.stopPropagation(); }
@@ -655,14 +671,14 @@ window.HK = window.HK || {};
       '<span class="st-q" aria-hidden="true">?</span></button>';
   };
   /* Vinilas – grojimo mygtukas: daina pasileidžia tik jį paspaudus (kaip „Muzikiniame žaidime“ – nuskenavus kortelę), dar kartą – sustoja */
-  HK.spinBtn = function (on, act) {
-    return '<button type="button" class="tm-play spin-b' + (on ? ' on' : '') + '" data-act="' + act + '" aria-label="' + (on ? 'Sustabdyti dainą' : 'Groti dainą') + '">' +
+  HK.spinBtn = function (on, act, label) { // label – jei mygtukas ne leidžia ir stabdo, o, pvz., pakartoja
+    return '<button type="button" class="tm-play spin-b' + (on ? ' on' : '') + '" data-act="' + act + '" aria-label="' + (label || (on ? 'Sustabdyti dainą' : 'Groti dainą')) + '"' + (label ? ' data-lab' : '') + '>' +
       HK.vinyl(on, 'tm-vin') + '<span class="playbtn' + (on ? ' on' : '') + '" aria-hidden="true"><span></span></span></button>';
   };
   HK.spinSet = function (box, on) { // pakeičia būseną nepiešiant iš naujo (kad neprapultų fokusas ar rašomas tekstas)
     HK.$$('.spin-b', box).forEach(function (b) {
       b.classList.toggle('on', on);
-      b.setAttribute('aria-label', on ? 'Sustabdyti dainą' : 'Groti dainą');
+      if (!b.hasAttribute('data-lab')) b.setAttribute('aria-label', on ? 'Sustabdyti dainą' : 'Groti dainą');
       HK.$$('.vin, .playbtn', b).forEach(function (x) { x.classList.toggle('on', on); });
     });
   };

@@ -25,7 +25,7 @@ Where it runs:
 
 | Mode | Players | How it works |
 |---|---|---|
-| **Kova telefonais** (phone battle, own website only) | 2–6 phones + a big screen | The TV or computer opens a **room**: a QR code, a 4-letter code, the players and three games to choose from. Friends scan the code and play on their phones. **Dainų spėjimas** (songs from YouTube, guess the title), **Viktorina** (a different kind of question every time) or **Laiko juosta** (turns go round the phones). The room stays open after the game, so the next one can be chosen without joining again. See [How Kova telefonais works](#how-kova-telefonais-works). |
+| **Kova telefonais** (phone battle, own website only) | 2–6 phones + a big screen | The TV or computer opens a **room**: a QR code, a 4-letter code, the players and four games to choose from. Friends scan the code and play on their phones. **Dainų spėjimas** (songs from YouTube, guess the title), **Dainos gabalėlis** (everybody guesses the same song from half a second, see [With friends](#with-friends-everybody-guesses-at-once)), **Laiko juosta** (turns go round the phones) or **Viktorina** (a different kind of question every time). The room stays open after the game, so the next one can be chosen without joining again. See [How Kova telefonais works](#how-kova-telefonais-works). |
 | **Dainos gabalėlis** (song snippet, like Songless; own website only) | 1 or 2–6 (turns) | Half a second of a well-known song. A wrong guess or **Praleisti** plays the same snippet longer: 0.5 → 1 → 2 → 4 → 8 → 15 s. Right on the first try = 6 pts … sixth = 1 pt. Only hits are used (see [Dainos gabalėlis](#dainos-gabalėlis-how-the-snippet-mode-was-designed)), and the snippet always starts at the same place near the chorus. On the home screen it takes the place of Viktorina. |
 | **Klausyk ir spėk** (listen and guess, own website only) | | Real songs from YouTube, played inside the game with the video hidden until the answer: |
 | · Greitas raundas | 1 or 2–6 (turns) | The song plays, pick the title from 4 options. 100 pts + up to 100 for speed. The timer (10/15/20 s) starts only when the song really plays. Clips start at a slightly different point each time. |
@@ -166,6 +166,40 @@ YouTube's rules expect embedded players to be visible. Playing them hidden is fi
 - **Only hits.** A song counts as a hit if its most-watched video has at least 1 million views (`pv`), or it is marked as known to everyone (`d:1`), or as well known (`d:2`) with at least 300,000 views, because older hits have fewer YouTube views than new ones. That is 382 of the 1154 songs (Eurovizija 10, Iki 2000 46, Po 2000 318, Kalėdinės 16). The pack buttons in its setup count only hits. If the chosen packs have fewer hits than the game needs, the most-watched other songs from those packs fill the gap, and the setup screen says so.
 - **A bad start can be fixed.** If a snippet starts at a bad place, find the song in **Dainų sąrašas**, press **Kitas įrašas** and paste its YouTube link with the time (`…&t=62s`). That device then uses this start for the song. To fix it for everyone, write the second into `ys` in `js/data.js`.
 
+### With friends: everybody guesses at once
+
+In **Kova telefonais** the big screen plays the snippet and everybody guesses it on their own phone (`js/party-snip.js`).
+
+**What similar games do** (looked up on 24 December 2026, links under [Sources](#sources)):
+
+| Game | How several people play | Used here |
+|---|---|---|
+| Music Quizly, Microguesser rooms | everybody hears the same tiny clip; a wrong guess or a skip unlocks a longer one; fewer points for a longer clip; the first right guess gets a little more | yes, this is the base |
+| Music Assistant's quiz | join by a QR code, answer on your own phone, the shared screen shows the players, the scores and a podium | yes, the room already works like that |
+| Name That Tune, "Bid-a-Note" | players bid how few notes they need, then **one** of them guesses | no: the others only watch |
+| Buzzer games | the fastest finger answers | no: the same person would win every time |
+
+**The scenario:**
+
+1. The big screen plays 0.5 s of a hit. Everybody hears the same thing at the same time.
+2. Everybody guesses on their own phone: type the start of a title or an artist, tap the song in the list. Spelling does not matter, because the list has every song in the game.
+3. A wrong guess or **Nežinau** only means waiting for the next, longer snippet of the same place: 0.5 → 1 → 2 → 4 → 8 → 15 s. It plays when everybody still guessing has had their say, or when the time is up (15, 20 or 30 s, in the room's settings).
+4. The steps are the points: 6, 5, 4, 3, 2, 1. Everybody who guesses on the same step gets the same, and only the very first right guess of the song gets one more (⚡).
+5. The last snippet comes with **four options**, so that those who do not know the song can still score.
+6. Then the answer: the song plays on, the animals stand on the steps where they guessed it, the scoreboard counts up.
+
+**What makes it work for everybody:**
+
+- Nobody drops out and no points are taken away. Party games seldom throw players out, so that people of every skill can stay in.
+- Speed matters little (1 point of 7): someone who types slowly gets the same six points on the same step.
+- Anybody can have the snippet repeated for all: tap the record on a phone or on the big screen.
+- The phone says when a wrong guess was close: **Atlikėjas – tas!** (right artist, another song) or **Pavadinimas – toks!** (same title, another artist). The big screen shows only a ✗, so nothing is given away.
+- The same song under a different list of artists counts as right ("Panelė verta milijono" by YVA, or by Remis Retro and YVA).
+- Nobody has to wait for a phone that is away, or that has done nothing for two snippets in a row. The host can also press **Groti ilgiau**. If every phone loses the connection, the song waits for them.
+- The title reaches the phones only with the answer, so it cannot be looked up in the page's traffic.
+
+The ladder is one line in `js/party-snip.js` (`steps`); the points follow from its length.
+
 ## Muzikinis žaidimas cards
 
 The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas* were added from photos of all 450 cards (December 2026). Only the songs and their years are in `js/data.js`; the card list itself is not in this repository.
@@ -209,11 +243,11 @@ The years, titles and artists from the Lithuanian card game *Muzikinis žaidimas
 - The game itself runs on the big screen: it picks the questions, measures when each answer **arrives** and counts the points. A phone sends only its choice, so its clock does not matter and it cannot claim a faster time.
 - A phone that reloads, or loses the connection for a moment, comes back into the same room with its score and the text it was typing. After a restart of the rooms server the big screen brings its room back with the same code, the phones return to their seats, and a press the old server did not manage to take is sent again. The big screen comes back to the same game: after a reload, or when it was closed and opened again, it waits for one press on **Tęsti** (browsers allow sound only after somebody presses something) and goes on from the same card or question, in the middle of a challenge too.
 - Limits: 6 phones per room, 100 rooms, messages up to 8 KB. Six, because there are six player colours and every screen was checked with six; the number itself is `MAX_PLAYERS` in `server/rooms.py`, and the pages ask the server for it. **A room never closes while people play.** It closes when the host presses **Uždaryti kambarį**, when the big screen has been away for 3 hours, or after 12 hours once nothing has happened in it for an hour.
-- **The room lives longer than a game.** The lobby has everything in one place: the QR code, the players, the three games and their settings. After a game (or from **Pauzė**) **Kitas žaidimas** leads back to it, and the phones stay connected. The home screen, the settings or a one-screen game can be opened meanwhile; the phones then say that a game is being chosen.
+- **The room lives longer than a game.** The lobby has everything in one place: the QR code, the players, the four games and their settings. After a game (or from **Pauzė**) **Kitas žaidimas** leads back to it, and the phones stay connected. The home screen, the settings or a one-screen game can be opened meanwhile; the phones then say that a game is being chosen.
 - **Name and animal** are chosen on the phone, in the lobby or later by tapping your own name at the top. An animal somebody else has is dimmed. The big screen shows the change at once.
 - **Dainų spėjimas and Viktorina** look like a quiz show: a short title card for every question, big coloured tiles, a clock ring, the players' animals jumping up as they answer and landing on the answer they chose, the scoreboard counting up and changing places, a podium at the end.
   - Points: 100 for a right answer + up to 100 for speed; from the second right answer in a row +10 to +50. In Viktorina the last question counts double; in Dainų spėjimas every question is worth the same. **Kelinti metai?** gives 200 for the exact year down to 20 for ten years off.
-  - **Background music** plays in the lobby and in **Viktorina**, never in Dainų spėjimas or Laiko juosta. While a song sounds, there is no background music anywhere.
+  - **Background music** plays in the lobby and in **Viktorina**, never in Dainų spėjimas, Dainos gabalėlis or Laiko juosta. While a song sounds, there is no background music anywhere.
     - `js/music.js` plays it note by note with Web Audio (there is no recording). The gear turns it off for good.
     - `tune()` in `js/party.js` decides for the whole room: silence, unless it is the lobby or the game has its own `tune()`, as Viktorina does. A new game therefore stays silent until somebody asks for music.
     - `startJob()` in `js/yt.js` switches it off when a song starts, on one screen too.
@@ -252,10 +286,11 @@ hitu-kova/
   js/audio.js       "Mano muzika": ID3/MP4 tag reader, IndexedDB library, Web Audio player with layers; growing-clip and quick-round games (for MP3s and YouTube)
   js/music.js       background music for the lobby and Viktorina: two short tunes written as notes, played by the browser (Web Audio)
   js/net.js         Kova telefonais: the connection to the rooms server, shared by both sides (asking for news, sending presses again, noticing a dead connection)
-  js/party.js       Kova telefonais, the big screen: the room (QR, lobby, players, pause, results, saving)
+  js/party.js       Kova telefonais, the big screen: the room (QR, lobby, players, pause, results, saving) and the screen parts shared by its question games
   js/party-tl.js    Kova telefonais: Laiko juosta (turns, challenges, coins; what the big screen shows and what the phones get)
   js/party-quiz.js  Kova telefonais: Dainų spėjimas and Viktorina (questions, clock, points, the quiz-show screens)
-  js/phone.js       Kova telefonais: the phone (join, name and animal, answers, timelines)
+  js/party-snip.js  Kova telefonais: Dainos gabalėlis (snippets, steps, who is waited for, what the phones get)
+  js/phone.js       Kova telefonais: the phone (join, name and animal, answers, song search, timelines)
   js/vendor/qrcode.js  QR code generator (MIT), loaded only on the host screen
   js/app.js         home, "Klausyk ir spėk" hub, setup (packs), results, records, rules, song list, header buttons, start-up
   server/rooms.py   rooms server for Kova telefonais (Python standard library)
@@ -552,7 +587,25 @@ Background music (24 December 2026, sound level measured at the browser's audio 
 | The song after an answer does not start | the background music goes on |
 | Dainų spėjimas and Laiko juosta from start to pause, **Pauzė**, results, home screen, a reloaded big screen | silence |
 
-Not checked: real phones being locked, real YouTube sound, how the background music sounds in a room full of people.
+Dainos gabalėlis over the phones (24 December 2026; the YouTube player is a stand-in):
+
+| Check | Result |
+|---|---|
+| Length of the snippets | 0.52, 1.0, 4.05 and 8.0 s for the 0.5, 1, 4 and 8 s steps; all of them, and the song after the answer, start at the same second |
+| Points | 7 / 4 / 3 for guesses on steps 1, 3 and 4; equal points on the same step; +1 only for the first right guess, never for the four options |
+| Hints and lists | right artist, same title, other artists' version of the same song; a tried song cannot be picked again; the four options are different for all 382 hits (20 draws each) |
+| The answer before its time | the title and the song's id are in none of the messages to the phones, and not on the big screen |
+| Typing | news from other players, and the next snippet, leave the text and the keyboard alone; the list ends above the keyboard |
+| Waiting | a silent phone holds the others up for two snippets at most; when everybody has answered, the next snippet comes after 0.7 s; with every phone offline the song waits |
+| A phone leaves, another joins in the middle of a song, **Pauzė**, a reloaded phone, the big screen reloaded in every phase | the same song, step, guesses and points; nothing is counted twice |
+| A recording that does not play | nobody has guessed yet: a spare song; somebody has: straight to the answer |
+| Late, repeated and invalid presses | ignored; a late but right guess counts for the current step |
+| The time runs out at the very moment the snippet ends (15 s and 15 s) | the answer appears, 15 times out of 15. The first version stopped there: stopping the player ended the same clip twice (`Y.stop` in `js/yt.js`, corrected) |
+| Played at random by scripts: 2–6 phones and the big screen press anything at any moment (guesses, silence, **Pauzė**, reloads, broken recordings), 6 games, 31 songs | never stuck; the phones, the steps and the scoreboard always agree on the points |
+| Fits without scrolling, six players with long names and the longest titles | big screen at 1024×768, 1180×700, 1280×600, 1280×720, 1366×768 and 1920×1080; phones from 320×568 |
+| Largest message | 1 KB of 8 KB |
+
+Not checked: real phones being locked, real YouTube sound, how the background music sounds in a room full of people, how half a second sounds from a Bluetooth speaker (some cut the first moment after silence).
 
 ## Ideas for later
 
@@ -582,6 +635,8 @@ Not checked: real phones being locked, real YouTube sound, how the background mu
 **Well-known songs of popular artists** (December 2026). For the artists with the most YouTube views whose official channel the game already knew, the channel's uploads were read through the YouTube Data API (about 2,000 videos for some 100 quota units), and up to 5 more songs were added for each, by views: 74 songs, among them Jessica Shy, Marijonas Mikutavičius, Adrina, Žemaitukai, GJan, Saulius Prūsaitis and 8 kambarys. Left out: live, teaser, interview, karaoke, remix and cover videos, videos shorter than 1:40 or longer than 8 minutes, and songs the game already had. The year is the upload date on the official channel; it is approximate (`ya:true`) when the channel put up several songs on one day (an old catalogue) or before 2013. Mikutavičius's channel uploaded his older songs in October 2014, so only his later songs with their own upload dates were added. Seven little-known songs without any year were removed (their artists still have other songs in the game).
 
 **How Songless works** (for Dainos gabalėlis, December 2026): [aqviz.com](https://aqviz.com/songless-game/) (which Songless site is which; the LessGames lanes and the 0.13 → 0.53 → 2 → 8 → 15 s ladder), [DEV Community](https://dev.to/songlessanswers/songless-hints-without-spoilers-how-the-daily-music-puzzle-actually-works-1jc8), [heardlegame.github.io](https://heardlegame.github.io/songless) and [dailydles.com](https://dailydles.com/games/songless) (clips from the start of the song), [songless.info](https://songless.info/) (a variant that takes the clip from anywhere in the song). [lessgames.com/songless](https://lessgames.com/songless) itself could not be opened from the build machine.
+
+**Playing it with friends** (24 December 2026). Music Quizly: [Microguesser](https://www.musicquizly.com/microguesser), [FAQ](https://www.musicquizly.com/faq) (points by clip length, rooms) and [events help](https://www.musicquizly.com/events/help) (players can ask for a longer clip); [Songless](https://songless.xyz/blog/what-is-songless-game) (rooms with friends); [Music Assistant's music quiz](https://www.music-assistant.io/plugins/music-quiz/) (QR code, phones, a shared screen); Wikipedia on [Name That Tune](https://en.wikipedia.org/wiki/Name_That_Tune) (Bid-a-Note) and on [party games](https://en.wikipedia.org/wiki/Party_game) (why players are seldom eliminated). Only search results could be read for the Music Quizly, Songless and Music Assistant pages, because the build machine may not open those sites.
 
 **Views** (`pv`) and video lengths (for `yh`) come from the YouTube Data API answers saved when every video was checked (20 December 2026).
 

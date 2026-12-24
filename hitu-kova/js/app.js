@@ -32,7 +32,7 @@ window.HK = window.HK || {};
     listen: {name: 'Klausyk ir spėk', short: 'Greitas raundas ir dvikova', team: 'none'},
     phones: {name: 'Kova telefonais', short: 'Draugai atsako telefonais',
       team: 'phones', opts: ['src', 'rounds', 'time', 'target', 'packs'], rounds: [5, 10, 15], roundsLabel: 'Klausimų', times: [10, 15, 20], targets: [5, 8, 10],
-      def: {src: 'songs', rounds: 10, time: 15, target: 10, packs: []}},
+      def: {src: 'songs', rounds: 10, time: 15, think: 20, target: 10, packs: []}}, // think – laikas vienam gabalėliui (Dainos gabalėlis)
     clue: {name: 'Atspėk dainą', short: 'Šešios užuominos',
       team: 'players', opts: ['rounds', 'packs'], rounds: [3, 5, 10], roundsLabel: 'Dainų kiekvienam', def: {rounds: 5, packs: []}},
     trivia: {name: 'Viktorina', short: 'Klausimai apie hitus',
@@ -52,6 +52,7 @@ window.HK = window.HK || {};
     'y-quick': ['Skamba daina.', 'Rink pavadinimą iš keturių.', 'Kuo greičiau atsakai, tuo daugiau taškų.'],
     'y-duel': ['Du žaidėjai, vienas ekranas.', 'Skamba daina – spausk jos pavadinimą.', 'Suklydai – šioje dainoje nebespėji.'],
     phones: ['Didysis ekranas parodo QR kodą – iki 6 draugų jį nuskenuoja telefonais.', 'Atsakymai – telefonuose. Greičiau atsakai – daugiau taškų, o teisingi iš eilės duoda priedą.', 'Kambarys lieka atidarytas: baigę galite rinktis kitą žaidimą.'],
+    snip: ['Didysis ekranas pagroja pusę sekundės dainos.', 'Atpažinai? Įrašyk ją savo telefone. Ne – spausk „Nežinau“, ir skambės ilgiau.', 'Trumpesnis gabalėlis – daugiau taškų: nuo 6 iki 1. Už greitį – dar vienas.', 'Paskutinis gabalėlis – su keturiais variantais, kad spėtų visi.'],
     clue: ['Užuominos atsiveria po vieną: emodži, metai, faktai…', 'Rašyk pavadinimą arba atlikėją.', 'Kuo mažiau užuominų prireikė, tuo daugiau taškų.'],
     trivia: ['Keturi atsakymai, vienas teisingas.', 'Klausimai apie atlikėjus, metus ir Euroviziją.', 'Greičiau atsakai – daugiau taškų.'],
     timeline: ['Spausk vinilą – pasigirs daina, o jos kortelė užversta.', 'Įstatyk ją į juostą pagal metus: viršuje – senesnės, apačioje – naujesnės. Pataikei – kortelė lieka.', 'Žinai dainą? Spausk „Žinau dainą“ ir įrašyk pavadinimą bei atlikėją – atspėjęs gausi žetoną.'],
@@ -66,7 +67,7 @@ window.HK = window.HK || {};
   HK.howModal = function (k) {
     var H = HK.HOW[k];
     if (!H) return;
-    HK.modal('<h2>' + esc(HK.modeName(k)) + '</h2><ol class="how">' + H.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+    HK.modal('<h2>' + esc(k === 'snip' ? HK.party.games.snip.name : HK.modeName(k)) + '</h2><ol class="how">' + H.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
       '<div class="row"><button class="btn pri" data-close autofocus>Aišku</button></div>');
   };
   HK.modeInfo = function (m) {
@@ -272,10 +273,11 @@ window.HK = window.HK || {};
         (list.length < max ? '<button class="btn ghost" data-act="add">+ Pridėti ' + (M.team === 'teams' ? 'komandą' : 'žaidėją') + '</button>' : '') + '</div>';
     }
     /* Dainų paketai: „Visos dainos“ arba vienas ar keli paketai (jų dainos sudedamos kartu) */
+    function snips() { return mode === 'y-short' || (room && cfg.src === 'snip'); } // „Dainos gabalėlis“ – vienas ar su telefonais: tik hitai
     function playable(ks, songsSrc, all) { // kiek dainų tinka šiam žaidimui (all – „Dainos gabalėliui“ ir ne hitai)
       var yt = songsSrc || /^y-/.test(mode) || (mode === 'timeline' && cfg.hide !== false && ytOn());
       var list = yt && HK.yt ? HK.yt.songs(ks) : HK.pool(ks);
-      if (mode === 'y-short' && !all) list = list.filter(HK.isHit);
+      if (snips() && !all) list = list.filter(HK.isHit);
       if (mode === 'timeline' || (room && cfg.src === 'timeline')) list = list.filter(HK.exactYear);
       if (mode === 'clue') list = list.filter(function (s) { return s.e && HK.facts(s).length; });
       return list.length;
@@ -283,7 +285,7 @@ window.HK = window.HK || {};
     function packsBlock(songsSrc) {
       if (!HK.settings.genres) cfg.packs = cfg.packs.filter(function (k) { return HK.packOf(k).grp !== 'zanras'; }); // žanrai išjungti nustatymuose
       var ks = cfg.packs, n = playable(ks, songsSrc);
-      var hits = mode === 'y-short', nAll = hits ? playable(ks, songsSrc, true) : n; // „Dainos gabalėlis“ skaičiuoja hitus
+      var hits = snips(), nAll = hits ? playable(ks, songsSrc, true) : n; // „Dainos gabalėlis“ skaičiuoja hitus
       var chip = function (k, name, on, count) {
         return '<button type="button" role="checkbox" aria-checked="' + on + '" class="' + (on ? 'on' : '') + '" data-act="pack" data-p="' + k + '">' +
           esc(name) + (count != null ? ' <small>' + count + '</small>' : '') + '</button>';
@@ -321,8 +323,10 @@ window.HK = window.HK || {};
       var songsSrc = room && cfg.src !== 'trivia' && ytOn();
       var tlPh = room && cfg.src === 'timeline'; // Laiko juosta per telefonus: vietoj klausimų ir laiko – kortelių tikslas
       if (M.opts.indexOf('rounds') >= 0 && !(mode === 'timeline' && !cfg.multi) && !tlPh)
-        h += '<div class="field"><p class="f-lab">' + (room && cfg.src === 'songs' ? 'Dainų' : M.roundsLabel) + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
-      if (M.opts.indexOf('time') >= 0 && !tlPh)
+        h += '<div class="field"><p class="f-lab">' + (room && cfg.src !== 'trivia' ? 'Dainų' : M.roundsLabel) + '</p>' + seg('rounds', M.rounds, M.rounds.map(String)) + '</div>';
+      if (room && snips())
+        h += '<div class="field"><p class="f-lab">Laikas vienam gabalėliui</p>' + seg('think', [15, 20, 30], ['15 s', '20 s', '30 s']) + '</div>';
+      else if (M.opts.indexOf('time') >= 0 && !tlPh)
         h += '<div class="field"><p class="f-lab">' + (mode === 'party' ? 'Laikas komandai' : 'Laikas atsakyti') + '</p>' +
           seg('time', M.times, M.times.map(function (t) { return t ? t + ' s' : 'Be laiko'; })) + '</div>';
       if (M.opts.indexOf('hide') >= 0 && ytOn())
@@ -381,7 +385,7 @@ window.HK = window.HK || {};
           HK.sfx('tap'); HK.rerender();
           var b = HK.$('.avb[data-i="' + i + '"]'); if (b && !HK.isTouch) HK.focus(b);
         },
-        how: function () { readNames(); HK.howModal(room && cfg.src === 'timeline' ? 'timeline' : mode); },
+        how: function () { readNames(); HK.howModal(room && (cfg.src === 'timeline' || cfg.src === 'snip') ? cfg.src : mode); },
         back: function () { leaveSetup(); },
         go: function () {
           readNames();
@@ -465,7 +469,7 @@ window.HK = window.HK || {};
   };
   function describe(res) {
     var o = res.opts || {}, parts = o.game ? [o.game] : []; // game – kuris kambario žaidimas
-    if (o.rounds && !(res.mode === 'timeline' && res.match.solo())) parts.push(o.rounds + ' ' + (res.mode === 'clue' || /^[ay]-/.test(res.mode) ? HK.plural(o.rounds, 'daina', 'dainos', 'dainų') : res.mode === 'timeline' ? HK.plural(o.rounds, 'ėjimas', 'ėjimai', 'ėjimų') : 'kl.'));
+    if (o.rounds && !(res.mode === 'timeline' && res.match.solo())) parts.push(o.rounds + ' ' + (o.songs || res.mode === 'clue' || /^[ay]-/.test(res.mode) ? HK.plural(o.rounds, 'daina', 'dainos', 'dainų') : res.mode === 'timeline' ? HK.plural(o.rounds, 'ėjimas', 'ėjimai', 'ėjimų') : 'kl.'));
     if (o.time && res.mode !== 'party') parts.push(o.time + ' s');
     if (o.packs && o.packs.length) parts.push(HK.packLabel(o.packs));
     if (res.mode === 'party') parts.push('iki ' + o.target);

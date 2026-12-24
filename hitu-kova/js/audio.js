@@ -495,6 +495,7 @@ window.HK = window.HK || {};
       wait = false;
       st = {song: song, att: 1, marks: [], labels: [], wrong: {}, over: false, ok: false, buf: null, start: 0, ready: false};
       if (yt) { // „YouTube“ nereikia iš anksto įkelti – klipas prasideda iš karto
+        HK.sawSong(song); // kitame žaidime – pirma tos, kurios dar neskambėjo
         st.start = HK.yt.clipStart(song, 'hook'); // visada ta pati vieta prie priedainio, ilgėja tik klipas
         st.ready = true;
         draw(); playClip();

@@ -1,6 +1,6 @@
 /* Hitų kova – „Kova telefonais“: kambarys didžiajame ekrane.
- * Žaidimai kambaryje – party-tl.js (Laiko juosta) ir party-quiz.js (Dainų spėjimas, Viktorina), telefono pusė – phone.js,
- * ryšys – net.js, serveris – server/rooms.py.
+ * Žaidimai kambaryje – party-tl.js (Laiko juosta), party-quiz.js (Dainų spėjimas, Viktorina) ir party-snip.js (Dainos gabalėlis),
+ * telefono pusė – phone.js, ryšys – net.js, serveris – server/rooms.py.
  *
  * Didysis ekranas (televizorius ar kompiuteris) yra VEDĖJAS: rodo klausimus, groja dainas, skaičiuoja taškus. Iki 4 draugų prisijungia
  * telefonais per QR kodą; telefonai siunčia tik paspaudimus.
@@ -19,7 +19,7 @@ window.HK = window.HK || {};
   HK.games = HK.games || {};
 
   /* state: off – netikrinta, checking – tikrinama, ok – serveris yra, no – nėra.
-     games – žaidimai kambaryje: raktas → {name, short, ico, sum(nustatymai), make(R)}; prideda party-tl.js ir party-quiz.js */
+     games – žaidimai kambaryje: raktas → {name, short, ico, sum(nustatymai), make(R)}; prideda party-tl.js, party-quiz.js ir party-snip.js */
   var P = HK.party = {state: 'off', max: 6, games: {}};
   var LIVE = null; // atidarytas kambarys šiame puslapyje
   var listeners = [], roomers = [];
@@ -48,7 +48,7 @@ window.HK = window.HK || {};
   /* Kurie žaidimai galimi kambaryje: dainoms spėti reikia „YouTube“ */
   P.list = function () {
     var yt = !!HK.yt && HK.yt.possible();
-    return ['songs', 'timeline', 'trivia'].filter(function (k) { return P.games[k] && (k !== 'songs' || yt); });
+    return ['songs', 'snip', 'timeline', 'trivia'].filter(function (k) { return P.games[k] && (yt || (k !== 'songs' && k !== 'snip')); });
   };
 
   /* QR biblioteka (qrcode-generator, MIT) įkeliama tik vedėjui – telefonams jos nereikia */
@@ -125,6 +125,32 @@ window.HK = window.HK || {};
       (rank.length > 3 ? '<ol class="podium rest">' + rank.slice(3).map(function (p) {
         return '<li style="--pc:' + esc(p.color) + '"><span class="place">' + p.place + '</span><span class="pn">' + HK.av(p) + esc(p.name) + '</span><b>' + p.score + '</b></li>';
       }).join('') + '</ol>' : '');
+  };
+
+  /* ----- Bendros klausimų žaidimų dalys (party-quiz.js, party-snip.js) ----- */
+  P.bar = function (word, i, n, more) { // viršus: kelintas klausimas, taškeliai ir mygtukai
+    for (var k = 0, d = ''; k < n; k++) d += '<i class="' + (k < i ? 'was' : k === i ? 'now' : '') + '"></i>';
+    return '<div class="ph-bar"><p class="qz-n">' + word + ' <b>' + (i + 1) + '</b> iš ' + n + '</p><div class="qz-dots" aria-hidden="true">' + d + '</div>' + more + '</div>';
+  };
+  P.intro = function (pic, title, more) { return '<div class="qz-card">' + pic + '<h1>' + title + '</h1>' + (more || '') + '</div>'; };
+  /* Klausimo rezultatas: gains – kiek kas gavo, hot – kelintas teisingas iš eilės (ar kitas ženklas, pvz. ⚡), was ir at – taškai ir vieta prieš klausimą */
+  P.tally = function (ranked) {
+    var res = {gains: {}, hot: {}, was: {}, at: {}};
+    ranked.forEach(function (p, i) { res.was[p.id] = p.score; res.at[p.id] = i; });
+    return res;
+  };
+  P.board = function (l, res) { // taškų lentelė: stulpeliai paauga, eilutės susikeičia vietomis
+    var max = Math.max(1, l.length ? l[0].score : 1);
+    return '<ol class="ph-board' + (l.length > 4 ? ' many' : '') + '">' + l.map(function (p, i) {
+      var g = res.gains[p.id], hot = res.hot[p.id], was = res.was[p.id] || 0;
+      return '<li style="--pc:' + p.color + ';--d:' + ((res.at[p.id] == null ? i : res.at[p.id]) - i) + ';--w0:' + (was / max * 100).toFixed(1) + '%;--w1:' + (p.score / max * 100).toFixed(1) + '%"><span class="place">' + p.place + '</span>' +
+        '<span class="pn">' + HK.av(p) + '<span>' + esc(p.name) + '</span></span>' + (hot ? '<em class="hot">' + (hot > 0 ? '🔥' : '') + hot + '</em>' : '') +
+        (g > 0 ? '<em class="up">+' + g + '</em>' : '<em class="no">' + (g === 0 ? '✗' : '–') + '</em>') + '<b data-up="' + was + '">' + p.score + '</b></li>';
+    }).join('') + '</ol>';
+  };
+  P.countUp = function (root) { HK.$$('[data-up]', root).forEach(function (el) { HK.countUp(el, +el.getAttribute('data-up'), +el.textContent, 700, 900); }); }; // taškai suskaičiuojami akyse
+  P.songCard = function (s) { // kokia tai buvo daina
+    return '<div class="qz-song">' + HK.vinyl(!!HK.yt && HK.yt.possible() && HK.yt.ids(s).length > 0, 'sm') + '<div><h3>„' + esc(s.t) + '“</h3><p>' + esc([s.a, HK.yearLabel(s)].filter(Boolean).join(' · ')) + '</p></div>' + HK.listenHtml(s) + '</div>';
   };
 
   HK.games.phones = function (opts, old) { // old – tęsiamas išsaugotas žaidimas (žr. pack)

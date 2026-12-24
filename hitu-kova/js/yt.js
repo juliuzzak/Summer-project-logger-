@@ -391,9 +391,11 @@ window.HK = window.HK || {};
     try { P.playVideo(); } catch (e) { /* */ }
   };
   Y.stop = function () {
-    if (!job || job.kind !== 'clip') return;
+    var j = job;
+    if (!j || j.kind !== 'clip') return;
+    j.phase = 'done'; // jei klipas baigiasi tą pačią akimirką, grotuvo žinia „sustojau“ jo antrą kartą neužbaigs
     try { if (P && P.pauseVideo) P.pauseVideo(); } catch (e) { /* */ }
-    end(job, 'stop');
+    end(j, 'stop');
   };
   Y.close = function () {
     if (job) end(job, 'stop');
