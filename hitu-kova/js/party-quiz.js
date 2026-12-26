@@ -20,9 +20,10 @@ window.HK = window.HK || {};
   /* ---------- Viktorinos klausimai ----------
    * Klausimas: k – rūšis, h – klausimas, x – kas rodoma didelėmis raidėmis, o – variantai, a – teisingo numeris, s – daina (skamba atsakius);
    * snd – daina skamba jau klausiant; „year“ vietoj variantų turi skalę lo–hi, o a – metai. */
-  function emo(s) { return s.e || (HK.EMO || {})[s.id] || ''; }
-  function marks(e) { return Array.from ? Array.from(e).filter(function (c) { return c.charCodeAt(0) > 255 && c !== '\u200d' && c !== '\ufe0f' && c !== '\u20e3'; }) : []; } // atskiri jaustukai
   function name(s) { return '„' + s.t + '“'; }
+  function full(s) { // jei tokiu pavadinimu yra kelios dainos – su atlikėju, kad būtų aišku, apie kurią klausiama
+    return name(s) + (HK.SONGS.some(function (o) { return o !== s && HK.norm(o.t) === HK.norm(s.t); }) ? ' (' + s.a + ')' : '');
+  }
   function opts(k, h, x, right, wrong, s, rnd) {
     if (wrong.length < 3) return null;
     var q = T.make(h, right, wrong, rnd, '', s);
@@ -30,13 +31,11 @@ window.HK = window.HK || {};
   }
   var MAKE = {
     song: function (s, rnd) { var q = HK.songQ(s, rnd); return {k: 'song', snd: true, h: q.q, x: '', o: q.o, a: q.a, s: s}; },
-    artist: function (s, rnd) { return opts('artist', 'Kas atlieka šią dainą?', name(s), s.a, T.artists(s.a, 3, rnd, HK.isHit), s, rnd); },
+    artist: function (s, rnd) { return opts('artist', 'Kas atlieka šią dainą?', name(s), s.a, T.artists(s, 3, rnd, HK.isHit), s, rnd); },
     emoji: function (s, rnd) {
-      var e = emo(s), m = marks(e);
-      if (!m.length) return null; // („39“ jaustukais – tas pats pavadinimas, o ne mįslė)
-      return opts('emoji', 'Kokia tai daina?', e, s.t, T.songs(s, 3, rnd, function (o) { // variantas panašiais jaustukais būtų toks pat teisingas
-        return HK.isHit(o) && !T.overlap(o.t, s.t) && !marks(emo(o)).some(function (c) { return m.indexOf(c) >= 0; });
-      }).map(function (o) { return o.t; }), s, rnd);
+      var e = T.emo(s), ok = T.unlike(s);
+      if (!T.marks(e).length) return null; // („39“ jaustukais – tas pats pavadinimas, o ne mįslė)
+      return opts('emoji', 'Kokia tai daina?', e, s.t, T.songs(s, 3, rnd, function (o) { return HK.isHit(o) && ok(o); }).map(function (o) { return o.t; }), s, rnd);
     },
     tr: function (s, rnd) {
       var t = HK.trPick(s, rnd);
@@ -46,8 +45,8 @@ window.HK = window.HK || {};
     odd: function (s, rnd, all) { // trys to paties atlikėjo dainos ir viena svetima; skamba svetimoji
       var a = HK.shuffle(all, rnd).filter(function (o) { return o.a === s.a && o !== s; });
       if (a.length < 2 || T.overlap(a[0].t, a[1].t)) return null;
-      var own = HK.SONGS.filter(function (o) { return T.overlap(o.a, s.a) || T.overlap(s.a, o.a); }); // ir duetai: svetimos dainos pavadinimas neturi sutapti nė su viena jo daina
-      var other = T.songs(s, 1, rnd, function (o) { return HK.isHit(o) && own.indexOf(o) < 0 && !own.some(function (x) { return T.overlap(x.t, o.t) || T.overlap(o.t, x.t); }); })[0];
+      var own = HK.SONGS.filter(function (o) { return T.same(o.a, s.a); }); // ir duetai: svetimos dainos pavadinimas neturi sutapti nė su viena jo daina
+      var other = T.songs(s, 1, rnd, function (o) { return HK.isHit(o) && !T.sings(s.a, o.t) && !own.some(function (x) { return T.overlap(x.t, o.t); }); })[0];
       return other ? opts('odd', 'Kuri daina – NE šio atlikėjo?', s.a, other.t, [s.t, a[0].t, a[1].t], other, rnd) : null;
     },
     older: function (s, rnd) {
@@ -68,9 +67,9 @@ window.HK = window.HK || {};
         o = T.songs(s, 1, rnd, function (p) { return HK.isHit(p) && HK.exactYear(p) && Math.abs(p.y - s.y) >= 4; })[0];
         if (!o) return null;
         var first = (s.y < o.y) === yes ? s : o, second = first === s ? o : s;
-        x = name(first) + ' pasirodė anksčiau nei ' + name(second); f = name(first) + ' – ' + first.y + ', ' + name(second) + ' – ' + second.y;
+        x = full(first) + ' pasirodė anksčiau nei ' + full(second); f = name(first) + ' – ' + first.y + ', ' + name(second) + ' – ' + second.y;
       } else {
-        var wrong = T.artists(s.a, 1, rnd, HK.isHit)[0];
+        var wrong = T.artists(s, 1, rnd, HK.isHit)[0];
         if (!wrong) return null;
         x = 'Dainą ' + name(s) + ' atlieka ' + (yes ? s.a : wrong);
       }
@@ -91,7 +90,7 @@ window.HK = window.HK || {};
     } while (++i < 80 && (plan[0] === 'year' || plan.some(function (k, j) { return k === plan[j - 1]; })));
     all.forEach(function (s) { inAll[s.id] = 1; });
     var facts = HK.fresh(HK.TRIVIA.filter(function (t) { return t.id && inAll[t.id]; }), function (t) { return 't' + HK.hash(t.q); }, rnd);
-    var puzzles = HK.freshSongs(HK.yt.hits(all.filter(emo), 4), rnd), words = HK.freshSongs(HK.yt.hits(all.filter(function (s) { return (HK.TR || {})[s.id]; }), 4), rnd);
+    var puzzles = HK.freshSongs(HK.yt.hits(all.filter(T.emo), 4), rnd), words = HK.freshSongs(HK.yt.hits(all.filter(function (s) { return (HK.TR || {})[s.id]; }), 4), rnd);
     function one(kind) {
       var list = kind === 'emoji' ? puzzles : kind === 'tr' ? words : hits, q = null;
       if (kind === 'fact') {

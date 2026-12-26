@@ -21,13 +21,26 @@ window.HK = window.HK || {};
   }
   /* ar faktas mini dainos pavadinimą (pvz. žodis „kartu“ ir daina „Kartu“) – tada ta daina netinka klaidingu variantu */
   function namesTitle(nx, s) { return s.t.length > 3 && nx.indexOf(HK.norm(s.t)) >= 0; }
-  function distinctArtists(except, n, rnd, filter) {
-    var seen = {}, out = [];
-    HK.shuffle(HK.SONGS, rnd).forEach(function (s) {
-      if (out.length >= n || seen[s.a] || overlap(s.a, except)) return;
-      if (filter && !filter(s)) return;
-      if (out.some(function (o) { return overlap(o, s.a); })) return;
-      seen[s.a] = 1; out.push(s.a);
+  function sameArtist(a, b) { // bent vienas bendras: „Jazzu“ ir „Jazzu ir Leon Somov“ (bet ne „SEL“ kito vardo viduryje)
+    var x = ' ' + HK.norm(a) + ' ', y = ' ' + HK.norm(b) + ' ', l = HK.artistParts(b);
+    return x.indexOf(y) >= 0 || y.indexOf(x) >= 0 || HK.artistParts(a).some(function (n) { return l.indexOf(n) >= 0; });
+  }
+  /* Kas dainuoja dainas tokiu pavadinimu: „Kalėdos“ yra net septynios skirtingos, o „Kalėdų naktį tylią“ kartu įrašė daug atlikėjų (kiti, data.js) */
+  var SINGERS = null;
+  function sings(a, t) { // ar atlikėjas a dainuoja kurią nors dainą pavadinimu t
+    if (!SINGERS) {
+      SINGERS = {};
+      HK.SONGS.forEach(function (s) { var k = HK.norm(s.t); SINGERS[k] = (SINGERS[k] || []).concat(s.a, s.kiti || []); });
+    }
+    return (SINGERS[HK.norm(t)] || []).some(function (x) { return sameArtist(a, x); });
+  }
+  /* n kitų atlikėjų klausimui „Kas atlieka šią dainą?“ (kalėdinei – iš kitų kalėdinių dainų); kas dainuoja dainą tuo pačiu pavadinimu,
+     netinka – atsakymai būtų keli */
+  function otherArtists(s, n, rnd, filter) {
+    var out = [];
+    HK.decoys(s, rnd).forEach(function (o) {
+      if (out.length >= n || (filter && !filter(o)) || sameArtist(o.a, s.a) || sings(o.a, s.t)) return;
+      if (!out.some(function (a) { return sameArtist(a, o.a); })) out.push(o.a);
     });
     return out;
   }
@@ -45,7 +58,18 @@ window.HK = window.HK || {};
     var opts = HK.shuffle([right].concat(wrong), rnd);
     return {q: q, o: opts, a: opts.indexOf(right), f: f || '', s: song || null};
   }
-  HK.qTools = {make: makeQ, artists: distinctArtists, songs: otherSongs, overlap: overlap, split: rawArtists}; // klausimams kambaryje (party-quiz.js, party-snip.js)
+  /* Jaustukų mįslės. Mįslės su bendru jaustuku gali reikšti tą patį, todėl viena kitos variantuose nerodomos.
+     Eglutė nesiskaito: ji beveik visose kalėdinėse, o jas atskiria kiti jaustukai. */
+  function emo(s) { return s.e || (HK.EMO || {})[s.id] || ''; }
+  function marks(e) { // atskiri jaustukai (be jungiklių ir ♀ ♂ ženklų)
+    return Array.from ? Array.from(e).filter(function (c) { return c.charCodeAt(0) > 255 && '\u200d\ufe0f\u20e3\u2640\u2642🎄'.indexOf(c) < 0; }) : [];
+  }
+  function unlike(s) { // ar daina tinka klaidingu variantu mįslei apie s
+    var m = marks(emo(s));
+    return function (o) { return !overlap(o.t, s.t) && !marks(emo(o)).some(function (c) { return m.indexOf(c) >= 0; }); };
+  }
+  HK.qTools = {make: makeQ, artists: otherArtists, songs: otherSongs, overlap: overlap, same: sameArtist, sings: sings,
+    emo: emo, marks: marks, unlike: unlike}; // klausimams kambaryje (party-quiz.js, party-snip.js)
   function placed(s) { return !!s.ev && typeof s.ev[1] === 'number'; }
   /* Eurovizijos miestų šaknys (faktuose minimi kaip „Kopenhagos“, „Malmės“ ir pan.) */
   var EV_CITY = {1994: 'Dublin', 1999: 'Jeruzal', 2001: 'Kopenhag', 2002: 'Talin', 2004: 'Stambul', 2005: 'Kijev', 2006: 'Atėn',
@@ -56,13 +80,13 @@ window.HK = window.HK || {};
      Atlikėjų vardai rašomi vardininku, todėl jų linksniuoti nereikia. */
   var GEN = {
     artist: function (s, rnd) {
-      var w = distinctArtists(s.a, 3, rnd);
+      var w = otherArtists(s, 3, rnd);
       if (w.length < 3) return null;
       return makeQ(pick(rnd, ['Kas atlieka dainą „' + s.t + '“?', 'Kieno daina „' + s.t + '“?', 'Kas dainuoja „' + s.t + '“?']),
         s.a, w, rnd, HK.fact(s, rnd), s);
     },
     song: function (s, rnd) {
-      var w = otherSongs(s, 3, rnd, function (o) { return !overlap(o.a, s.a); }).map(function (o) { return o.t; });
+      var w = otherSongs(s, 3, rnd, function (o) { return !sings(s.a, o.t); }).map(function (o) { return o.t; });
       if (w.length < 3) return null;
       return makeQ(pick(rnd, ['Kurią iš šių dainų atlieka ' + s.a + '?', 'Kurią dainą dainuoja ' + s.a + '?', 'Kurią dainą išgarsino ' + s.a + '?']),
         s.t, w, rnd, HK.fact(s, rnd), s);
@@ -108,7 +132,7 @@ window.HK = window.HK || {};
     },
     evArtist: function (s, rnd) {
       if (!s.ev) return null;
-      var w = distinctArtists(s.a, 3, rnd, function (o) { return !!o.ev; });
+      var w = otherArtists(s, 3, rnd, function (o) { return !!o.ev; });
       if (w.length < 3) return null;
       var y = s.ev[0];
       var q = s.ev[1] === 'X' ? 'Kas turėjo atstovauti Lietuvai atšauktoje ' + y + ' m. Eurovizijoje?' :
@@ -116,7 +140,7 @@ window.HK = window.HK || {};
       return makeQ(q, s.a, w, rnd, HK.fact(s, rnd), s);
     },
     evOdd: function (s, rnd) {
-      if (s.ev) return null; // atsakymas – daina, kuri Eurovizijoje neskambėjo
+      if (s.ev || s.p) return null; // atsakymas – daina, kuri Eurovizijoje neskambėjo (bet ne kalėdinė – ji iškart išsiduotų)
       var w = otherSongs(s, 3, rnd, function (o) { return placed(o) || (!!o.ev && o.ev[1] === 'SF'); }).map(function (o) { return o.t; });
       if (w.length < 3) return null;
       return makeQ(pick(rnd, ['Kuri iš šių dainų NEATSTOVAVO Lietuvai Eurovizijoje?', 'Kuri iš šių dainų NESKAMBĖJO Eurovizijoje?']),
@@ -153,9 +177,9 @@ window.HK = window.HK || {};
         s.t, w, rnd, HK.fact(s, rnd), s);
     },
     emoji: function (s, rnd) {
-      var e = s.e || (HK.EMO || {})[s.id];
+      var e = emo(s);
       if (!e || !/[^\x00-\xff\u200d\ufe0f\u20e3]/.test(e)) return null; // vien skaičiai („39“) – ne mįslė
-      var w = otherSongs(s, 3, rnd).map(function (o) { return o.t; });
+      var w = otherSongs(s, 3, rnd, unlike(s)).map(function (o) { return o.t; });
       return makeQ(pick(rnd, ['Kurią dainą slepia šie emodži?', 'Kokia daina užšifruota emodži?', 'Atspėk dainą iš emodži']) + '\n' + e,
         s.t, w, rnd, HK.fact(s, rnd), s);
     },
@@ -1191,7 +1215,7 @@ window.HK = window.HK || {};
     rnd = typeof rnd === 'function' ? rnd : Math.random; // gali būti iškviesta per .map() – tada antras argumentas yra indeksas
     var q = null;
     if (rnd() < 0.3) {
-      var w = distinctArtists(s.a, 3, rnd);
+      var w = otherArtists(s, 3, rnd);
       if (w.length === 3) q = makeQ('Kas atlieka šią dainą?', s.a, w, rnd, '', s);
     }
     if (!q) q = makeQ('Kokia tai daina?', s.t, otherSongs(s, 3, rnd).map(function (o) { return o.t; }), rnd, '', s);

@@ -30,12 +30,8 @@ window.HK = window.HK || {};
   var LAST = X.steps.length - 1, taught = false; // taught – kaip žaisti, šiame puslapyje jau parodyta
 
   /* Ką žaidėjas spėjo (o) ir kas skamba (s): ok, near – to paties atlikėjo kita daina, twin – kita daina tuo pačiu pavadinimu, bad */
-  function sameArtist(a, b) { // bent vienas bendras: „Jazzu“ ir „Jazzu ir Leon Somov“ (bet ne „SEL“ kito vardo viduryje)
-    var x = ' ' + HK.norm(a) + ' ', y = ' ' + HK.norm(b) + ' ', l = T.split(b).map(HK.norm);
-    return x.indexOf(y) >= 0 || y.indexOf(x) >= 0 || T.split(a).some(function (n) { return !!n && l.indexOf(HK.norm(n)) >= 0; });
-  }
   function verdict(o, s) {
-    var t = HK.norm(o.t) === HK.norm(s.t), a = sameArtist(o.a, s.a);
+    var t = HK.norm(o.t) === HK.norm(s.t), a = T.same(o.a, s.a);
     return o.id === s.id || (t && a) ? 'ok' : a ? 'near' : t ? 'twin' : 'bad';
   }
 
