@@ -167,10 +167,18 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 | Pranešimas `.resume` | „Kambarys“, „Tęsti žaidimą“: ta pati ikona ir spalva kaip meniu, geltonas rėmelis, ✕ dešinėje |
 | Langas `.modal` | plokštė su kreminiu rėmeliu ir vienu geltonu mygtuku |
 | Žetonas `.tok` | auksinė moneta; tuščia vieta – brūkšniuotas ratukas |
+| Rankenėlė `.grip` | šeši taškeliai: ką su ja matai, tą gali tempti (žaidėjų eilė, padėta kortelė) |
+
+### Tempimas
+
+- **Kur geltona, ten ir nukris.** Pakeltos kortelės vieta lieka tuščia: į ją galima ir grąžinti. Paleista toli nuo juostos kortelė grįžta pati.
+- **Pirštu padėtą kortelę reikia palaikyti** (0,16 s), nes tuo pačiu pirštu slenkama ir juosta: brūkštelėjus slenka puslapis, palaikius pakyla kortelė, telefonas suvibruoja. Pele ir už rankenėlės – iš karto.
+- Tempti niekada nebūtina: tą patį padaro ir mygtukas („Čia“), nes televizoriaus pultas ir klaviatūra tempti negali.
+- Naujam tempimui – `HK.tlDrag` (kortelė į vietą) arba `HK.dragSort` (sąrašo eilė).
 
 ### Po atsakymo visur ta pati tvarka
 
-1. „Teisingai! +187“ arba „Neteisingai“
+1. „Teisingai! +187“ arba „Neteisingai“; jei taškai priklauso nuo greičio, šalia jų – per kiek atsakyta („1,9 s“)
 2. dainos kortelė
 3. **▶ Klausyti dainos** ir geltonas **Toliau**
 
@@ -186,6 +194,7 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 
 - **Žaidimas telpa į vieną ekraną.** Kompiuteryje (nuo 900 px) ir televizoriuje slinkti nereikia; vieta atsakymui palikta iš anksto, todėl atsakius niekas nepašoka.
 - **Telefone** atsakymas ir „Toliau“ svarbiau už viską: arba jie viršuje, arba puslapis pats pavažiuoja iki jų (`HK.intoView`).
+- **Laiko juosta** kompiuteryje ir televizoriuje – eilute: seniausios kairėje, naujausios dešinėje. Telefone – stulpeliu: **naujausios viršuje**, seniausios apačioje. Puslapyje kortelės visada surašytos nuo seniausios, o apverčia tik stilius (`.tl`, `column-reverse`). Rodyklės ◀ ▶ ▲ ▼ rodo tikrą kryptį tame ekrane.
 - **Prilipti (`position: sticky`) gali tik tai, kas stovi šalia.** Kompiuteryje atsakymas prilimpa šalia užuominų. Telefone stulpelis vienas, todėl prilipęs blokas liktų vietoje, o kiti pavažiuotų po juo.
 - **Langas aukštesnis už ekraną slenka pats** (`.modal`, `.splash`): centruojama `margin: auto`, nes `align-items: center` nukerpa viršų, ir iki jo nebenuslinksi.
 - Aukštis skaičiuojamas `vh` su mažiausia ir didžiausia riba (`clamp`), nes nešiojamo kompiuterio ekranas platus, bet žemas.

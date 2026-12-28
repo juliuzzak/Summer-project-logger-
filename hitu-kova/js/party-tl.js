@@ -15,11 +15,11 @@ window.HK = window.HK || {};
   function dirSlot(k, y) { // pirmame ėjime: kuri pusė anksčiau, kuri vėliau
     var early = k === 0;
     return '<button class="slot dirs ' + (early ? 'early' : 'late') + '" data-act="tlk" data-i="' + k + '" aria-label="' + (early ? 'Anksčiau' : 'Vėliau') + ' nei ' + y + '">' +
-      '<b class="dir" aria-hidden="true">' + (early ? '▲' : '▼') + '</b>' + (early ? 'Anksčiau' : 'Vėliau') + ' nei ' + y + '</button>'; // telefone juosta stati
+      '<b class="dir" aria-hidden="true">' + (early ? '▼' : '▲') + '</b>' + (early ? 'Anksčiau' : 'Vėliau') + ' nei ' + y + '</button>'; // telefone juosta stati: naujausios viršuje
   }
 
   /* Vieno žaidėjo juosta – ta pati didžiajame ekrane ir telefonuose: kortelės, padėta „?“, iššūkiai, laisvos vietos „Čia“ (act – galima
-     spausti), o atvertus (done) – kas kur spėjo ir kur buvo teisinga vieta. pl(id) – žaidėjo veidukas su vardu, name(id) – tik vardas. */
+     spausti; move – padėtą galima ir nutempti), o atvertus (done) – kas kur spėjo ir kur buvo teisinga vieta. pl(id) – žaidėjo veidukas su vardu, name(id) – tik vardas. */
   P.tlLine = function (o) {
     var n = o.line.length, items = n, at = {}, h = '';
     (o.chs || []).forEach(function (c) { at[o.done && o.ok && c.pos > o.pos ? c.pos + 1 : c.pos] = c; }); // įdėjus kortelę, vietos po ja pasislenka
@@ -31,7 +31,7 @@ window.HK = window.HK || {};
       } else if (o.pos === k || at[k]) {
         var ch = o.pos !== k;
         items++;
-        h += '<div class="tl-card tl-ghost' + (ch ? ' chg' : '') + '" data-k="' + k + '"><b class="tm-q">?</b><span>' + o.pl(ch ? at[k].id : o.who) + (ch ? ' <small>iššūkis</small>' : '') + '</span></div>';
+        h += '<div class="tl-card tl-ghost' + (ch ? ' chg' : o.move ? ' grab' : '') + '" data-k="' + k + '"><b class="tm-q">?</b><span>' + o.pl(ch ? at[k].id : o.who) + (ch ? ' <small>iššūkis</small>' : '') + '</span>' + (o.move && !ch ? HK.tlGrip : '') + '</div>';
       } else if (o.act) h += n === 1 ? dirSlot(k, o.line[0][0]) : '<button class="slot" data-act="tlk" data-i="' + k + '">Čia</button>';
       if (k < n) {
         var c = o.line[k], nw = o.done && o.card && c.join('|') === o.card.join('|');
@@ -349,7 +349,7 @@ window.HK = window.HK || {};
           tl.phase === 'pick' ? btn('tlpass', 'Be iššūkio', 'ghost') : btn('tlreveal', 'Nebelaukti');
         return '<div class="ph-bar"><div class="board' + (R.players().length > 4 ? ' many' : '') + '">' + board + '</div>' + R.pauseBtn() + '</div>' +
           '<div class="ph-tl' + (tl.was ? ' peeking" data-act="tlseen' : '') + '"><div class="tl-head">' + card + '<div class="tl-side"><p class="tl-msg">' + message() + '</p>' + queue() + said + '<div class="row">' + btns + '</div></div></div>' +
-          '<div>' + (!done && line.length === 1 ? '<p class="tl-dir">◀ senesnės · naujesnės ▶</p>' : '') + // pirmame žaidėjo ėjime
+          '<div>' + (!done && line.length === 1 ? '<p class="tl-dir"><span class="h">◀ senesnės · naujesnės ▶</span><span class="v">▲ naujesnės · senesnės ▼</span></p>' : '') + // pirmame žaidėjo ėjime
           P.tlLine({line: line.map(small), pos: tl.pos, right: tl.right, who: tl.who, chs: tl.chs, done: done, ok: tl.ok, card: small(c), fresh: fresh, cls: ' fit', pl: pl, name: R.name}) + '</div></div>';
       };
       G.drawn = function (root) {

@@ -71,8 +71,10 @@ window.HK = window.HK || {};
   HK.tlDeal = function (root, line) { // nauja kortelė iš kaladės; line – ir kito žaidėjo juosta: kortelės išdėliojamos viena po kitos
     var m = HK.$('.tl-myst, .pj-mus', root);
     if (m) m.classList.add('deal');
-    if (line) HK.$$('.tl > *', root).forEach(function (x, i) { x.style.animationDelay = Math.min(i, 16) * 30 + 'ms'; x.classList.add('deal'); });
+    if (!line) return;
+    HK.tlSeen(HK.$$('.tl > *', root)).forEach(function (x, i) { x.style.animationDelay = Math.min(i, 16) * 30 + 'ms'; x.classList.add('deal'); });
   };
+  HK.tlSeen = function (l) { return l.length > 1 && l[0].offsetTop > l[l.length - 1].offsetTop ? l.reverse() : l; }; // juostos dalys tokia tvarka, kaip matomos: stačia juosta prasideda nuo naujausių
   HK.tlFly = function (el, from) { // padėta kortelė atskrenda: el jau stovi savo vietoje, from – kur ji (ar žaidėjo ženkliukas) buvo prieš perpiešiant
     var to = el && from && !HK.calm() && el.getBoundingClientRect(), k;
     if (!to || !to.width || !from.width) return;
@@ -97,6 +99,115 @@ window.HK = window.HK || {};
       ';--dx:' + Math.round(q.left + q.width / 2 - r.left - r.width / 2) + 'px;--dy:' + Math.round(q.top + q.height / 2 - r.top - r.height / 2) + 'px';
     d.innerHTML = HK.tlCard(c[0], c[1], c[2], 'flip');
     tl.classList.add('miss'); // žymos pasirodo, kai kortelė pajuda
+  };
+
+  /* ---------- Kortelės tempimas (Laiko juosta) ----------
+   * Bendras vienam ekranui (modes.js) ir telefonui kambaryje (phone.js). Tempiama tai, kas pažymėta „grab“: užversta kortelė viršuje arba
+   * jau padėta „?“. Pele – iš karto. Pirštu padėtą kortelę reikia palaikyti (HOLD): tuo pačiu pirštu slenkama ir juosta, todėl brūkštelėjus
+   * slenka puslapis, o palaikius – pakyla kortelė. Viršutinė kortelė ir rankenėlė (.grip) tempiamos iš karto.
+   * Tempiant ekranas neperpiešiamas: po pirštu keliauja kortelės kopija, o jos vieta juostoje lieka tuščia (klasė „lift“) – padėti galima ir atgal.
+   * o: text() – kas parašyta kortelėje ('' – ji užversta), drop(k, kur) – paleista ant vietos k; kur – iš čia ji atskrenda į savo vietą */
+  var HOLD = 160; // ms
+  HK.tlGrip = '<i class="grip" aria-hidden="true">' + HK.GRIP + '</i>'; // ženklas, kad padėtą kortelę galima tempti
+  HK.tlEdges = function (root) { // matoma juostos dalis: viršuje prilipę antraštė ir užversta kortelė, apačioje – mygtukai
+    var top = 0, bot = window.innerHeight, b = HK.$('.tl-bar, .p-bar', root), r;
+    HK.$$('.top, .tl-top').forEach(function (el) { // prilipęs, kai stovi ties savo „sticky“ viršumi
+      r = el.getBoundingClientRect();
+      if (r.top <= (parseFloat(getComputedStyle(el).top) || 0) + 1 && r.bottom > top) top = r.bottom;
+    });
+    if (b) { r = b.getBoundingClientRect(); if (r.bottom >= bot - 4 && r.top < bot) bot = r.top; }
+    return {top: top, bot: bot};
+  };
+  HK.tlDrag = function (o) {
+    var root = null, d = null, end = 0; // d – kas tempiama: el, k – jos vieta juostoje (null – viršutinė kortelė), x, y, y0 – kur pirštas, up – jau pakelta, g – kopija, mid – pirštas jau buvo juostos viduryje
+    function down(e) {
+      var el = e.target.closest ? e.target.closest('.grab') : null, k;
+      if (d && e.isPrimary) stop();
+      if (!el || d || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      k = el.getAttribute('data-k');
+      d = {el: el, k: k == null ? null : +k, id: e.pointerId, x: e.clientX, y: e.clientY, y0: e.clientY, touch: e.pointerType !== 'mouse'};
+      if (d.touch && k != null && !e.target.closest('.grip')) d.hold = setTimeout(lift, HOLD);
+    }
+    function move(e) {
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.up) {
+        if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 8) return;
+        if (d.hold) { stop(); return; } // brūkštelėta, o ne palaikyta
+        lift();
+      }
+      e.preventDefault();
+      d.x = e.clientX; d.y = e.clientY;
+      follow();
+    }
+    function lift() {
+      var t = o.text(), g = document.createElement('div');
+      clearTimeout(d.hold); d.hold = 0; d.up = true; d.g = g;
+      g.className = 'tl-drag' + (t ? ' open' : ''); g.innerHTML = t ? '<h4>' + esc(t) + '</h4>' : '<b class="tm-q">?</b>';
+      document.body.appendChild(g);
+      document.body.classList.add('tl-dragging');
+      if (d.k != null) d.el.classList.add('lift');
+      if (d.touch) HK.net.buzz(15);
+      d.tick = setInterval(slide, 30);
+      follow();
+    }
+    function follow() { // kopija – po pirštu (truputį aukščiau, kad jis jos neuždengtų), o vieta, kur ji nukris, – geltona
+      var s = spot(), g = d.g;
+      g.style.transform = 'translate(' + Math.round(d.x - g.offsetWidth / 2) + 'px,' + Math.round(d.y - g.offsetHeight * (d.touch ? 0.8 : 0.5)) + 'px) rotate(-4deg)';
+      HK.$$('.near', root).forEach(function (x) { if (x !== s) x.classList.remove('near'); });
+      if (s) s.classList.add('near');
+    }
+    function spot() { // artimiausia matoma vieta. Matuojama iki jos krašto: telefone „Čia“ – per visą plotį, tad vidurys gali būti toli
+      var m = HK.$('#myst', root), r = m && m.getBoundingClientRect(), e = HK.tlEdges(root), best = null, bd = 130;
+      if (r && d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom) return null; // ant viršutinės kortelės – tempimas atšaukiamas
+      HK.$$('.slot, .tl-ghost.lift', root).forEach(function (el) {
+        var q = el.getBoundingClientRect(), cy = (q.top + q.bottom) / 2, dx = Math.max(q.left - d.x, 0, d.x - q.right), dy = Math.max(q.top - d.y, 0, d.y - q.bottom), w = Math.sqrt(dx * dx + dy * dy);
+        if (cy >= e.top && cy <= e.bot && w < bd) { bd = w; best = el; } // paslėptos po prilipusia dalimi nesiūlom
+      });
+      return best;
+    }
+    function slide() { // arti matomos juostos krašto puslapis slenka pats: kuo arčiau, tuo greičiau
+      var e = HK.tlEdges(root), z = Math.max(50, Math.min(90, (e.bot - e.top) * 0.2)), y = d.y, v = 0;
+      function may(way) { return d.mid || (d.k != null && (y - d.y0) * way > 16); } // bet ne iškart pakėlus: pirštas turi būti pabuvęs viduryje arba judėti link to krašto
+      if (y > e.top + z && y < e.bot - z) d.mid = true;
+      if (y < e.top + z) { if (may(-1)) v = -(4 + 18 * Math.min(1, (e.top + z - y) / z)); }
+      else if (y > e.bot - z && may(1)) v = 4 + 18 * Math.min(1, (y - (e.bot - z)) / z);
+      if (v) { window.scrollBy(0, Math.round(v)); follow(); }
+    }
+    function drop(e) {
+      if (!d || e.pointerId !== d.id) return;
+      var c = d, s = c.up && e.type === 'pointerup' ? spot() : null, at = c.g && c.g.getBoundingClientRect();
+      stop();
+      if (!c.up) return;
+      end = Date.now();
+      if (s && s.hasAttribute('data-i')) o.drop(+s.getAttribute('data-i'), at);
+      else if (c.k != null) HK.tlFly(c.el, at); // grįžta, kur buvo
+    }
+    function stop() {
+      if (!d) return;
+      clearTimeout(d.hold); clearInterval(d.tick);
+      if (d.g) document.body.removeChild(d.g);
+      document.body.classList.remove('tl-dragging');
+      HK.$$('.near, .lift', root).forEach(function (x) { x.classList.remove('near'); x.classList.remove('lift'); });
+      d = null;
+    }
+    function still(e) { if (d && d.up && e.cancelable) e.preventDefault(); } // kortelė pakelta – puslapis po pirštu nebeslenka
+    function menu(e) { if (e.target.closest && e.target.closest('.grab')) e.preventDefault(); } // ilgai palaikius neiššoka naršyklės meniu
+    function each(how) {
+      var w = window, l = [[root, 'pointerdown', down], [root, 'contextmenu', menu], [w, 'pointermove', move], [w, 'pointerup', drop], [w, 'pointercancel', drop]];
+      if (root && w.PointerEvent) l.forEach(function (x) { x[0][how](x[1], x[2], {passive: false}); });
+    }
+    return {
+      on: function (r) { root = r; each('addEventListener'); },
+      off: function () { stop(); each('removeEventListener'); },
+      busy: function () { return !!d && !!d.up; },
+      ended: function () { return Date.now() - end < 400; }, // ką tik tempta – tai ne paspaudimas
+      redrawn: function () { // ekranas perpieštas: kortelė tebėra – tempiam toliau, nebėra – paleidžiam
+        var el = d && HK.$(d.k == null ? '#myst.grab' : '.tl-ghost.grab[data-k="' + d.k + '"]', root);
+        HK.$$('.tl-ghost.grab', root).forEach(function (x) { x.addEventListener('touchmove', still, {passive: false}); }); // tik kortelėje: kitur puslapis slenka mūsų nelaukdamas
+        if (d && !el) stop();
+        else if (el) { d.el = el; if (d.up && d.k != null) el.classList.add('lift'); }
+      }
+    };
   };
 
   /* ---------- Žetonai ---------- */

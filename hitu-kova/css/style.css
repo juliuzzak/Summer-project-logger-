@@ -237,7 +237,7 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .tl-card .yr { grid-row: 1 / span 2; align-self: stretch; display: grid; place-items: center; font: 800 1.22rem/1 var(--disp); color: var(--pap); background: var(--band); } /* stulpelis – plačiausiems metams (2004) ir truputis oro šonuose */
 .tl-card.new { border-color: var(--ok); box-shadow: 0 0 0 4px var(--ok), 0 0 1.4rem var(--ok); }
 @keyframes pop { 0% { transform: scale(.85); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
-.tl { display: flex; flex-direction: column; gap: .4rem; }
+.tl { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: .4rem; } /* telefone juosta stati: naujausios viršuje, seniausios apačioje (puslapyje kortelės surašytos nuo seniausios) */
 .slot { min-height: 2.75rem; border: 2px dashed var(--ink); border-radius: var(--r1); background: transparent; font-weight: 800; color: var(--mute); cursor: pointer; }
 .slot:focus-visible { background: var(--pri); color: var(--pri-ink); border-style: solid; }
 @media (hover: hover) { .slot:hover { background: var(--pri); color: var(--pri-ink); border-style: solid; } } /* telefone „hover“ prilimptų po palietimo */
@@ -269,7 +269,7 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .tl-top { position: sticky; top: var(--hdr, 4.4rem); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: .3rem 0 .5rem; background: var(--bg); }
 /* didžioji kortelė: viena, be krūvelės po ja */
 .tl-myst { position: relative; width: 16rem; max-width: 80vw; min-height: 7.5rem; margin-bottom: .75rem; display: flex; border-radius: var(--r2); border: 3px solid var(--pap); background: var(--pap); color: var(--pap-ink); box-shadow: var(--sh); transition: transform .2s, opacity .2s; }
-.tl-myst.grab, .tl-ghost.grab { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.tl-myst.grab, .tl-ghost.grab { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } .tl-ghost.grab { touch-action: pan-y; } /* brūkštelėjus per padėtą kortelę puslapis slenka, palaikius – ji pakyla (HK.tlDrag) */
 .tl-myst.set { opacity: .5; transform: scale(.9); }
 /* kortelės nugarėlė: žali rombai, auksinis rėmelis, kampuose – klaustukai (kaip tikrų kortų) */
 .tm-back, .tl-ghost, .tl-drag, .tl-myst.open::after, .tl-card.flip::after { background: var(--back); color: var(--pri); }
@@ -298,7 +298,9 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .tl-gap { display: none; } .tl-msg .ok { color: var(--ok); } .tl-msg .bad { color: var(--bad); }
 .tl-ghost { display: flex; justify-content: center; gap: .7rem; padding: .3rem .7rem; border: 3px dashed var(--ink); color: var(--ink); font-weight: 800; }
 .tl-ghost .tm-q { font-size: 1.6rem; color: var(--pri); }
-.slot.near { background: var(--pri); color: var(--pri-ink); border-style: solid; }
+.tl-ghost .grip { position: absolute; right: 0; top: 0; bottom: 0; min-height: 0; color: inherit; }
+.tl-ghost.lift { background: none; } .tl-ghost.lift > * { visibility: hidden; } /* kortelė pakelta – jos vieta tuščia */
+.slot.near, .tl-ghost.lift.near { background: var(--pri); color: var(--pri-ink); border-style: solid; }
 .tl-drag { position: fixed; left: 0; top: 0; z-index: 60; width: 7.5rem; min-height: 5rem; display: grid; place-items: center; padding: .5rem .7rem; border-radius: var(--r2); border: 3px solid var(--pap); box-shadow: 0 14px 26px rgba(0, 0, 0, .5); pointer-events: none; text-align: center; }
 .tl-drag.open { background: var(--pap); color: var(--pap-ink); } .tl-drag h4 { font: 800 .9rem/1.25 var(--body); margin: 0; }
 body.tl-dragging { -webkit-user-select: none; user-select: none; cursor: grabbing; }
@@ -766,7 +768,7 @@ button.board-p { color: inherit; cursor: pointer; }
 .ph-board li > * { position: relative; }
 .ph-board .av { width: 2.5rem; height: 2.5rem; } .ph-board .pn { display: flex; align-items: center; gap: .1rem; font-size: 1.1rem; } .ph-board .pn span:last-child { overflow-wrap: anywhere; }
 .ph-board em { font-style: normal; font-weight: 800; } .ph-board .up { color: var(--ok); font: 800 1.15rem var(--disp); } .ph-board .no { color: var(--mute); }
-.ph-board .hot { color: var(--pri); white-space: nowrap; }
+.ph-board .fast { font-size: .95rem; white-space: nowrap; }
 .ph-board.many { --step: 3.35rem; gap: .4rem; } .ph-board.many li { min-height: 2.95rem; padding-top: .2rem; padding-bottom: .2rem; } .ph-board.many .av { width: 2.2rem; height: 2.2rem; } /* 5–6 žaidėjai */
 .ph-board li > b { font: 800 1.35rem var(--disp); min-width: 3ch; text-align: right; }
 .qz-res:not(.still) .ph-board li { animation: move .7s cubic-bezier(.4, 0, .2, 1) 1.7s both; }
@@ -934,7 +936,7 @@ button.board-p { color: inherit; cursor: pointer; }
 .pj-ic { display: grid; place-items: center; width: 6rem; height: 6rem; border-radius: 50%; background: var(--pap); color: var(--pap-ink); font: 800 3.4rem/1 var(--disp); }
 .pj-res.full .pj-ic { margin: 0 0 1rem; } .pj-res.ok .pj-ic { color: var(--ok-bg); } .pj-res.bad .pj-ic { color: var(--bad-bg); }
 .pj-gain { font: 800 3.4rem/1.1 var(--disp); color: var(--pri); animation: score-up .6s var(--hop) .15s both; }
-.pj-hot { font: 800 1.2rem var(--disp); }
+.pj-fast { font: 800 1.2rem var(--disp); }
 .pj-ans span, .pj-ans b { display: block; } .pj-ans b { font: 700 1.25rem/1.25 var(--disp); } .pj-res .pj-ans { margin-top: .8rem; } .pj-ans:empty { display: none; }
 .pj-res .tl-myst { width: 100%; max-width: 19rem; min-height: 7.4rem; margin: 1.1rem auto .75rem; } .pj-res .tm-open .yr { font-size: 1.7rem; } .pj-res .tm-open h3 { font-size: 1.25rem; margin: .5rem 0 .1rem; } .pj-res .tm-open h3.lg { font-size: 1.05rem; }
 .pj-res .pj-place { margin-top: 1.4rem; font: 700 1.25rem var(--disp); } .pj-place small { display: block; margin-top: .2rem; font: 700 .92rem var(--body); opacity: .85; }
@@ -943,7 +945,7 @@ button.board-p { color: inherit; cursor: pointer; }
   .pj-qt { font-size: 1.05rem; margin-bottom: .5rem; } .pj-qt .q-emoji { font-size: 2.1rem; margin-top: .3rem; } .pj-qt .q-x { margin-top: .35rem; padding: .3rem .6rem .3rem 2.8rem; }
   .pj-opts { grid-auto-rows: minmax(4.4rem, 1fr); gap: .5rem; } .pj-o { font-size: 1rem; line-height: 1.15; } .pj-o .ph-l { padding: .1rem 0 .15rem; font-size: 1rem; } .pj-o > span:last-child { padding: .3rem; } .pj-opts.n2 .pj-o { font-size: 1.1rem; }
   .pj-y { font-size: 3.4rem; } .pj-year { gap: .3rem; }
-  .pj-res.full h2 { font-size: 1.7rem; } .pj-ic { width: 4.2rem; height: 4.2rem; font-size: 2.4rem; } .pj-res.full .pj-ic { margin-bottom: .6rem; } .pj-gain { font-size: 2.6rem; } .pj-res .pj-place { margin-top: .8rem; }
+  .pj-res.full h2 { font-size: 1.7rem; } .pj-ic { width: 4.2rem; height: 4.2rem; font-size: 2.4rem; } .pj-res.full .pj-ic { margin-bottom: .6rem; } .pj-gain { font-size: 2.6rem; } .pj-pts { display: flex; align-items: baseline; justify-content: center; gap: .6rem; } .pj-res .pj-place { margin-top: .8rem; }
 }
 /* Dainos gabalėlis telefone: klausimas ir laukelis rašyti, vinilas „pakartoti“ su laipteliais ir „Praleisti“ */
 .pj-num { margin: 0 0 .2rem; text-align: center; } .pj-ask { display: block; margin: 0 0 .5rem; text-align: center; font: 800 1.55rem/1.2 var(--disp); }
@@ -1126,7 +1128,7 @@ button.board-p { color: inherit; cursor: pointer; }
 @media (hover: hover) { .slot.dirs:hover, .slot.dirs:hover .dir { color: var(--pri-ink); } }
 .dir { color: var(--pri); font-size: 1.2em; line-height: 1; }
 .dir i { font-style: normal; } .dir .h, .tl-dir .h { display: none; }
-.slot.dirs.early .dir { animation: nudge-up 1.1s ease-in-out infinite; } .slot.dirs.late .dir { animation: nudge-dn 1.1s ease-in-out infinite; }
+.slot.dirs.early .dir { animation: nudge-dn 1.1s ease-in-out infinite; } .slot.dirs.late .dir { animation: nudge-up 1.1s ease-in-out infinite; }
 .slot.dirs:focus-visible .dir, .slot.dirs.near .dir { color: inherit; }
 @keyframes nudge-up { 50% { transform: translateY(-.25rem); } } @keyframes nudge-dn { 50% { transform: translateY(.25rem); } }
 .tl-dir { margin: 0; text-align: center; font-weight: 800; color: var(--pri); }
@@ -1179,7 +1181,7 @@ button.board-p { color: inherit; cursor: pointer; }
   .tl.fit .tl-card h4 { font: 800 1.08em/1.2 var(--body); font-size: clamp(.62rem, calc(var(--cw) / var(--w, 1) / .6), 1.08em); margin: .15em 0 .3em; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
   .tl.fit .tl-card p { font-size: .9em; font-size: clamp(.58rem, calc(var(--cw) / var(--v, 1) / .58), .9em); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .tl.fit .tl-card .yr { display: block; margin: 0 -.6rem .55rem; padding: .45em 0 .5em; font-size: 1.55em; font-size: clamp(.8rem, calc(min(20.6rem, 26.6vw) / var(--n, 8) - .53rem), 1.86rem); } /* plačiausi metai (2000) telpa ir į siauriausią kortelę */
-  .tl.fit .tl-ghost { display: flex; flex-direction: column; justify-content: center; gap: .3rem; padding: .6rem .3rem; text-align: center; overflow: visible; } .tl.fit .tl-ghost .tm-q { font-size: 2.2rem; }
+  .tl.fit .tl-ghost { display: flex; flex-direction: column; justify-content: center; gap: .3rem; padding: .6rem .3rem; text-align: center; overflow: visible; } .tl.fit .tl-ghost .tm-q { font-size: 2.2rem; } .tl.fit .tl-ghost .grip { position: static; width: auto; height: 1rem; } .tl.fit .tl-ghost .grip svg { transform: rotate(90deg); } .tl.fit.two .tl-ghost .grip { display: none; }
   .tl-card.flip { animation-name: turn; } .tl-card.flip::after { transform: scaleX(-1); } .tl-myst.deal { animation-name: deal-x; }
   /* kortelės kampe – vos matoma plokštelė */
   .tl.fit .tl-card:not(.tl-ghost)::before { content: ''; position: absolute; right: -2.1rem; bottom: -2.1rem; width: 6rem; height: 6rem; border-radius: 50%; opacity: .13; background: radial-gradient(circle, var(--pap) 0 6%, var(--band) 7% 30%, var(--pap-ink) 31% 44%, var(--pap-mute) 45% 47%, var(--pap-ink) 48% 57%, var(--pap-mute) 58% 60%, var(--pap-ink) 61%); }

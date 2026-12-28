@@ -129,18 +129,21 @@ window.HK = window.HK || {};
     return '<div class="ph-bar">' + HK.counter(word, i, n) + more + '</div>';
   };
   P.intro = function (pic, title, more) { return '<div class="qz-card">' + pic + '<h1>' + title + '</h1>' + (more || '') + '</div>'; };
-  /* Klausimo rezultatas: gains – kiek kas gavo, hot – kelintas teisingas iš eilės (ar kitas ženklas, pvz. ⚡), was ir at – taškai ir vieta prieš klausimą */
+  /* Kada telefone paspausta – šio ekrano laikrodžiu (telefonas jį žino, žr. N.clock faile net.js). Vėliau, nei atėjo, būti negalėjo;
+     senesnis telefono puslapis laiko nepasako – tada imama, kada atėjo */
+  P.when = function (d) { var now = Date.now(); return typeof d.at === 'number' && d.at < now ? d.at : now; };
+  /* Klausimo rezultatas: gains – kiek kas gavo, note – už ką (per kiek atsakė arba ⚡ pirmam), was ir at – taškai ir vieta prieš klausimą */
   P.tally = function (ranked) {
-    var res = {gains: {}, hot: {}, was: {}, at: {}};
+    var res = {gains: {}, note: {}, was: {}, at: {}};
     ranked.forEach(function (p, i) { res.was[p.id] = p.score; res.at[p.id] = i; });
     return res;
   };
   P.board = function (l, res) { // taškų lentelė: stulpeliai paauga, eilutės susikeičia vietomis
     var max = Math.max(1, l.length ? l[0].score : 1);
     return '<ol class="ph-board' + (l.length > 4 ? ' many' : '') + '">' + l.map(function (p, i) {
-      var g = res.gains[p.id], hot = res.hot[p.id], was = res.was[p.id] || 0;
+      var g = res.gains[p.id], note = res.note[p.id], was = res.was[p.id] || 0;
       return '<li style="--pc:' + p.color + ';--d:' + ((res.at[p.id] == null ? i : res.at[p.id]) - i) + ';--w0:' + (was / max * 100).toFixed(1) + '%;--w1:' + (p.score / max * 100).toFixed(1) + '%"><span class="place">' + p.place + '</span>' +
-        '<span class="pn">' + HK.av(p) + '<span>' + esc(p.name) + '</span></span>' + (hot ? '<em class="hot">' + (hot > 0 ? '🔥' : '') + hot + '</em>' : '') +
+        '<span class="pn">' + HK.av(p) + '<span>' + esc(p.name) + '</span></span>' + (note ? '<em class="fast">' + note + '</em>' : '') +
         (g > 0 ? '<em class="up">+' + g + '</em>' : '<em class="no">' + (g === 0 ? '✗' : '–') + '</em>') + '<b data-up="' + was + '">' + p.score + '</b></li>';
     }).join('') + '</ol>';
   };

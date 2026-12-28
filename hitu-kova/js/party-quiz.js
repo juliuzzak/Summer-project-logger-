@@ -8,6 +8,7 @@ window.HK = window.HK || {};
   'use strict';
   var esc = HK.esc, P = HK.party, T = HK.qTools;
   var AUTO = 12, INTRO = 2400, LETTERS = ['A', 'B', 'C', 'D']; // po kiek sekundžių pats rodomas kitas klausimas; kiek ms matoma klausimo pradžia
+  var LATE = 600; // ms: tiek po laiko pabaigos dar palaukiam atsakymų, kurie paspausti laiku, bet tebekeliauja
   var NEAR = [200, 170, 145, 120, 100, 80, 65, 50, 40, 30, 20]; // „Kelinti metai?“: taškai pagal tai, per kiek metų prašauta
 
   /* Klausimų rūšys: ženklas ir pavadinimas klausimo pradžiai */
@@ -118,7 +119,7 @@ window.HK = window.HK || {};
     return function (R) {
       var G = {src: src}, c0 = R.cfg(), rounds = c0.rounds || 10, limit = c0.time || 15, packs = c0.packs || [];
       var qs = [], spare = [], qi = -1, q = null, qid = Date.now(), answers = {}, res = null; // answers – žaidėjo id → {i, ms}, res – klausimo rezultatas
-      var phase = 'get', t0 = 0, left = 0, tick = null, soonT = null, introT = null; // t0 – kada prasidėjo laikas, left – kiek jo buvo likę per pauzę
+      var phase = 'get', t0 = 0, left = 0, was = null, tick = null, soonT = null, introT = null; // t0 – kada prasidėjo laikas, left – kiek jo buvo likę per pauzę, was – t0 iki jos
       var asked = false, cold = false, fresh = true, late = {}, lastSec = 0; // asked – į klausimą jau atsakyta, fresh – vaizdas rodomas pirmą kartą (animacijos), late – kieno atsakymas jau parodytas
 
       function yt() { return !!HK.yt && HK.yt.possible(); }
@@ -160,6 +161,7 @@ window.HK = window.HK || {};
       }
       function begin(sec) {
         clear();
+        was = sec < limit ? {till: Date.now(), t0: t0} : null;
         phase = 'q'; fresh = true; lastSec = limit; t0 = Date.now() - (limit - sec) * 1000;
         R.show(); fresh = false;
         tick = setInterval(onTick, 100);
@@ -172,13 +174,17 @@ window.HK = window.HK || {};
           if (el) { el.textContent = String(s); el.parentNode.classList.toggle('low', s <= 5); }
           if (s <= 5 && s > 0) HK.sfx('tick');
         }
-        if (secs() <= 0) reveal();
+        if (Date.now() - t0 > limit * 1000 + LATE) reveal();
+      }
+      function pressed(d, held) { // kada paspausta (ms nuo klausimo pradžios); per pauzę laikas neina
+        var at = P.when(d), ms = at - (was && at < was.till ? was.t0 : t0);
+        return Math.max(0, held ? Math.min(ms, (limit - left) * 1000) : ms);
       }
       G.msg = function (from, d, held) { // tik dabartiniam klausimui, tik pirmas atsakymas, tik šio kambario žaidėjui
         if (d.t !== 'a' || phase !== 'q' || d.id !== qid || !R.score[from] || answers[from]) return;
         var i = d.i;
         if (typeof i !== 'number' || i !== Math.floor(i) || (q.k === 'year' ? i < q.lo || i > q.hi : i < 0 || i >= q.o.length)) return;
-        answers[from] = {i: i, ms: held ? (limit - left) * 1000 : Date.now() - t0};
+        answers[from] = {i: i, ms: pressed(d, held)};
         if (held) return;
         HK.sfx('pop');
         R.send(); R.part('#ph-who', who());
@@ -189,9 +195,10 @@ window.HK = window.HK || {};
         if (soonT || !l.length || !l.every(function (p) { return !!answers[p.id]; })) return;
         soonT = setTimeout(function () { soonT = null; reveal(); }, 800);
       }
-      function points(a) {
+      function took(a) { return Math.round(a.ms / 100) / 10; } // per kiek sekundžių atsakė – dešimtųjų tikslumu, kaip ir rodoma: tas pats laikas – tiek pat taškų
+      function points(a) { // 100 taškų ir dar iki 100 už greitį. Visiems vienodai: su priedu už teisingus iš eilės vėlesnis aplenkdavo pirmesnį
         if (q.k === 'year') return NEAR[Math.abs(a.i - q.a)] || 0;
-        return a.i === q.a ? 100 + Math.round(100 * Math.max(0, limit - a.ms / 1000) / limit) : 0; // 100 taškų ir iki 100 papildomų už greitį
+        return a.i === q.a ? 100 + Math.round(100 * Math.max(0, 1 - took(a) / limit)) : 0;
       }
       function reveal() {
         if (phase !== 'q') return;
@@ -201,11 +208,10 @@ window.HK = window.HK || {};
         res.picks = {};
         R.list().forEach(function (p) {
           var a = answers[p.id], s = R.score[p.id];
-          if (!a) { s.hot = 0; return; }
+          if (!a) return;
           var g = points(a), ok = q.k === 'year' ? Math.abs(a.i - q.a) <= 3 : a.i === q.a;
-          s.hot = ok ? (s.hot || 0) + 1 : 0;
           if (ok) s.right++; else s.wrong++;
-          if (g && s.hot > 1) { g += 10 * Math.min(5, s.hot - 1); res.hot[p.id] = s.hot; } // teisingi iš eilės – priedas
+          if (g && q.k !== 'year') res.note[p.id] = took(a).toFixed(1).replace('.', ',') + ' s'; // greta taškų – per kiek atsakė: iškart matyti, už ką jų daugiau
           if (twice()) g *= 2;
           s.score += g;
           res.picks[p.id] = a.i; res.gains[p.id] = g;
@@ -225,7 +231,7 @@ window.HK = window.HK || {};
         o.q = q.h; o.x = q.x; o.a = null;
         if (phase === 'q') { o.o = q.o; o.l = q.l; o.lo = q.lo; o.hi = q.hi; o.dur = limit; o.left = Math.round(secs() * 10) / 10; o.done = Object.keys(answers); return o; }
         o.a = q.a; o.card = [HK.yearTag(q.s), q.s.t, q.s.a]; o.text = q.k === 'year' ? q.a + ' m.' : q.o[q.a]; o.by = q.snd && q.o[q.a] === q.s.t ? q.s.a : '';
-        o.picks = res.picks; o.gains = res.gains; o.hot = res.hot; o.fin = last();
+        o.picks = res.picks; o.gains = res.gains; o.note = res.note; o.fin = last();
         return o;
       };
 

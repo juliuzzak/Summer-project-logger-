@@ -680,7 +680,7 @@ window.HK = window.HK || {};
       '<p class="help-sub">Už ką mokėti</p><ul class="help-list">' +
         li('Praleisti – ' + T.skip + '.', 'Pamatai, kokia tai buvo daina, ir gauni kitą. Galima ir jau padėjus kortelę.') +
         (o.solo ? '' : li('Iššūkis – ' + T.challenge + '.', 'Kitas padėjo ne ten? Parodyk savo vietą – pataikęs pasiimi kortelę. Spėjama ratu: pirmas – kitas žaidėjas su žetonu.')) + '</ul>' +
-      '<p class="help-sub">Ne ten paspaudei?</p><p class="help-note">„Atgal“ viršuje atšaukia po vieną ' + (o.phone ? 'tavo ėjimo veiksmą, o didžiajame ekrane – bet kurį.' : 'veiksmą.') + '</p>' + end);
+      '<p class="help-sub">Ne ten padėjai?</p><p class="help-note">Palaikyk kortelę ir nutempk kitur. „Atgal“ viršuje atšaukia po vieną ' + (o.phone ? 'tavo ėjimo veiksmą, o didžiajame ekrane – bet kurį.' : 'veiksmą.') + '</p>' + end);
   };
   /* Pasiūlymai vienam laukui – tik pavadinimai arba tik atlikėjai: padeda neapsirikti rašant, bet neišduoda kitos pusės.
      Rodomi nuo 2 raidžių, ne daugiau 6; rašyti galima ir savaip. */
@@ -761,13 +761,14 @@ window.HK = window.HK || {};
     var closed = saved ? saved.closed : opts.hide !== false && !!HK.yt && HK.yt.possible();
     var hide = closed && !!HK.yt && HK.yt.possible(); // užversta kortelė – tik kai dainos gali skambėti
     var all, deck, used = []; // all – visa kaladė, used – jau ištrauktų dainų id; deck – likusios (imamos nuo galo)
-    var card = null, st = null, root = null, drag = null, offs = [], fails = 0, dragEnd = 0, fixAt = 0, shownTok = {}, shownLives = null, splash = false;
+    var card = null, st = null, root = null, fails = 0, fixAt = 0, shownTok = {}, shownLives = null, splash = false;
     var fly = null;  // ką tik padėta kortelė: [iš kur ji atskrenda, kuri tai kortelė juostoje]
     var peek = null; // ką tik praleista daina {c, at, t}: parodoma, kokia ji buvo, ir nuskrenda (žaidime jau nauja kortelė)
     var hist = [];  // „Atgal“: [ką pasakyti atšaukus, būsena prieš veiksmą]
     var said = {};  // „Žinau dainą“ pagal dainos id: {t, a, open} – atšaukus veiksmą parašytas spėjimas neprapuola
     var known = {}; // kortelės, kurios jau buvo atverstos, bet atvertimas atšauktas: jas galima pakeisti nemokamai
     var goal, lives = 3, gfocus = false; // gfocus – ką tik atidaryti „Žinau dainą“ laukai: iškart rašyti
+    var D = HK.tlDrag({text: function () { return hide ? '' : card.t; }, drop: place}); // kortelę ir jau padėtą „?“ galima nutempti iki bet kurio „Čia“
     if (saved) {
       all = HK.songsOf(saved.all); used = saved.used; hist = saved.hist; said = saved.said; known = saved.known; goal = saved.goal; splash = saved.splash;
       load(saved.now);
@@ -799,7 +800,7 @@ window.HK = window.HK || {};
       if (hist.length > 40) hist.shift();
     }
     function undo(ended) { // ended – atšaukiama iš rezultatų ekrano
-      if (drag && drag.moving) return;
+      if (D.busy()) return;
       var h = hist.pop(), was = card, old = st;
       if (!h) return;
       if (HK.modalClose) HK.modalClose();
@@ -880,7 +881,7 @@ window.HK = window.HK || {};
         '<p class="tl-msg">' + msg() + (hide ? HK.tlSaid(st.bonus, st.gtried ? guess() : null) : '') + '</p>' + (w ? '<span class="vd-sc" aria-label="Kortelių: ' + w.score + '"><s>' + (w.score - 1) + '</s><b>' + w.score + '</b></span>' : '') + '</div>';
     }
     function showMarks() { // atvertus: kad iškart matytųsi teisinga vieta ir visi spėjimai
-      var m = HK.$$('.slot-mark, .tl-card.new', root), e = edges(), top = 1e9, bot = -1e9;
+      var m = HK.$$('.slot-mark, .tl-card.new', root), e = HK.tlEdges(root), top = 1e9, bot = -1e9;
       if (!m.length) return false;
       m.forEach(function (x) { var r = x.getBoundingClientRect(); top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); });
       if (top >= e.top && bot <= e.bot) return false;
@@ -893,7 +894,7 @@ window.HK = window.HK || {};
       if (!first) return '<button class="slot" data-act="place" data-i="' + k + '" aria-label="Įdėti čia">Čia</button>';
       var y = line[0].y, early = k === 0;
       return '<button class="slot dirs ' + (early ? 'early' : 'late') + '" data-act="place" data-i="' + k + '" aria-label="' + (early ? 'Anksčiau' : 'Vėliau') + ' nei ' + y + '">' +
-        '<b class="dir" aria-hidden="true"><i class="v">' + (early ? '▲' : '▼') + '</i><i class="h">' + (early ? '◀' : '▶') + '</i></b>' + (early ? 'Anksčiau' : 'Vėliau') + ' nei ' + y + '</button>';
+        '<b class="dir" aria-hidden="true"><i class="v">' + (early ? '▼' : '▲') + '</i><i class="h">' + (early ? '◀' : '▶') + '</i></b>' + (early ? 'Anksčiau' : 'Vėliau') + ' nei ' + y + '</button>';
     }
     function lineHtml() {
       var p = cur(), line = p.line, done = st.phase === 'done', items = [];
@@ -904,7 +905,7 @@ window.HK = window.HK || {};
       for (var k = 0; k <= line.length; k++) {
         var mine = st.pos === k, ch = at[k], chP = ch ? match.players[ch.pi] : null, hit = !!ch && !st.ok && ch.fit;
         if (!done && (mine || chP)) items.push('<div class="tl-card tl-ghost' + (chP ? ' chg' : '') + (mine && live() ? ' grab' : '') + '" data-k="' + k + '"' +
-          (chP ? '' : ' style="--pc:' + p.color + '"') + '><b class="tm-q">?</b><span>' + (chP ? HK.av(chP) + esc(chP.name) + ' <small>iššūkis</small>' : (solo ? 'Tavo vieta' : HK.av(p) + esc(p.name))) + '</span></div>');
+          (chP ? '' : ' style="--pc:' + p.color + '"') + '><b class="tm-q">?</b><span>' + (chP ? HK.av(chP) + esc(chP.name) + ' <small>iššūkis</small>' : (solo ? 'Tavo vieta' : HK.av(p) + esc(p.name))) + '</span>' + (mine && live() ? HK.tlGrip : '') + '</div>');
         else if (showSlots) items.push(slot(k, line, first));
         if (done) {
           if (!st.ok && st.pos === k) items.push('<div class="slot-mark bad">✗ ' + (solo ? 'Spėta čia' : esc(p.name) + ' spėjo čia') + '</div>');
@@ -942,6 +943,7 @@ window.HK = window.HK || {};
       var a = document.activeElement, foc = a && (a.id === 'tl-gt' || a.id === 'tl-ga') ? a.id : null;
       HK.tlStill();
       root.innerHTML = head() + '<div class="tl-wrap' + (peek ? ' peeking" data-act="peek' : '') + '">' + mystery() + (st.phase === 'done' || st.phase === 'pick' ? '<p class="tl-gap"></p>' : '<p class="tl-msg">' + msg() + '</p>') + lineHtml() + bar() + '</div>';
+      D.redrawn();
       if (st.phase === 'done' && !st.verdictShown) { st.verdictShown = true; if (!showMarks() && !st.ok) HK.tlMiss(root, [card.y, card.t, card.a]); }
       if (!peek && !st.dealt) { HK.tlDeal(root, st.row); st.dealt = true; } // nauja kortelė iš kaladės, o ėjimo pradžioje – ir visa juosta
       if (fly) { HK.tlFly(HK.$(fly[1], root), fly[0]); fly = null; }
@@ -956,7 +958,7 @@ window.HK = window.HK || {};
           return;
         }
       }
-      var f = HK.$('[autofocus]', root) || HK.$('.slot', root);
+      var f = HK.$('[autofocus]', root) || HK.tlSeen(HK.$$('.slot', root))[0];
       if (f && !HK.isTouch) HK.focus(f, {preventScroll: true});
     }
     function setVin(on) { HK.spinSet(root, on); }
@@ -990,7 +992,7 @@ window.HK = window.HK || {};
       if (st.playing) play();
     }
     function spot(sel) { var el = HK.$(sel, root); return el ? el.getBoundingClientRect() : null; }
-    function place(k, moved, from) { // moved – kortelė nutempta iš kitos vietos (būsena jau įsiminta), from – kur ji buvo paleista
+    function place(k, from) { // from – kur kortelė paleista ją tempiant
       if (st.phase === 'pick') {
         if (taken(k)) return;
         fly = [spot('.board-p:nth-child(' + (st.pk + 1) + ')'), '.tl-ghost[data-k="' + k + '"]'];
@@ -999,7 +1001,7 @@ window.HK = window.HK || {};
         st.chs.push({pi: st.pk, pos: k}); st.pk = null; st.phase = 'placed'; HK.sfx('tap'); draw(); return;
       }
       if (!live() || k === st.pos) return;
-      if (!moved) step(st.pos == null ? 'Kortelė vėl nepadėta' : 'Kortelė grįžo į ankstesnę vietą');
+      step(st.pos == null ? 'Kortelė vėl nepadėta' : 'Kortelė grįžo į ankstesnę vietą');
       fly = [from || spot(st.pos == null ? '#myst' : '.tl-ghost'), '.tl-ghost[data-k="' + k + '"]'];
       st.pos = k; st.phase = 'placed'; HK.sfx('tap'); draw();
     }
@@ -1051,98 +1053,18 @@ window.HK = window.HK || {};
       HK.undoBtn(); HK.session.touch();
     }
 
-    /* Tempimas: kortelę (arba jau padėtą „?“) galima nutempti iki bet kurio „Čia“. Arti matomos juostos krašto puslapis slenka pats.
-       Viršuje prilipę antraštė ir užversta kortelė, todėl viršutinis kraštas – jų apačia, o ne ekrano viršus (kitaip aukštyn slinkti sunku). */
-    function edges() {
-      var top = 0, bot = window.innerHeight, r;
-      HK.$$('.top, .tl-top', document).forEach(function (el) { // prilipęs, kai stovi ties savo „sticky“ viršumi
-        r = el.getBoundingClientRect();
-        if (r.top <= (parseFloat(getComputedStyle(el).top) || 0) + 1 && r.bottom > top) top = r.bottom;
-      });
-      var b = HK.$('.tl-bar', root);
-      if (b) { r = b.getBoundingClientRect(); if (r.bottom >= bot - 4 && r.top < bot) bot = r.top; }
-      return {top: top, bot: bot};
-    }
-    function overMyst(x, y) { // paleista ant pačios kortelės – tempimas atšaukiamas
-      var m = HK.$('#myst', root), r = m && m.getBoundingClientRect();
-      return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    }
-    function slotAt(x, y) { // artimiausias matomas „Čia“ (telefone juosta stati, kompiuteryje ir TV – gulsčia)
-      if (overMyst(x, y)) return null;
-      var best = null, bd = 1e9, e = edges();
-      HK.$$('.slot', root).forEach(function (el) {
-        var r = el.getBoundingClientRect(), cy = (r.top + r.bottom) / 2;
-        if (cy < e.top || cy > e.bot) return; // paslėptas po prilipusia dalimi
-        var dx = x - (r.left + r.right) / 2, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy);
-        if (d < bd) { bd = d; best = el; }
-      });
-      return bd < 130 ? best : null;
-    }
-    function autoScroll() { // kas 30 ms: kuo arčiau krašto (ar už jo), tuo greičiau
-      if (!drag) return;
-      var e = edges(), y = drag.lastY, z = Math.max(50, Math.min(90, (e.bot - e.top) * 0.2)), v = 0;
-      if (y > e.top + z && y < e.bot - z) drag.armed = true; // slenkam tik kai pirštas jau buvo juostoje (ne iškart pakėlus kortelę)
-      if (!drag.armed) return;
-      if (y < e.top + z) v = -(4 + 18 * Math.min(1, (e.top + z - y) / z));
-      else if (y > e.bot - z) v = 4 + 18 * Math.min(1, (y - (e.bot - z)) / z);
-      if (v) window.scrollBy(0, Math.round(v));
-    }
-    function onDown(e) {
-      var el = e.target.closest ? e.target.closest('.grab') : null;
-      if (!el || !st || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      drag = {el: el, x: e.clientX, y: e.clientY, id: e.pointerId, moving: false, fromLine: el.classList.contains('tl-ghost')};
-    }
-    function onMove(e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.moving) {
-        if (Math.abs(e.clientY - drag.y) + Math.abs(e.clientX - drag.x) < 8) return;
-        drag.moving = true;
-        if (drag.fromLine) { drag.pos = st.pos; step('Kortelė grįžo į ankstesnę vietą'); st.pos = null; st.phase = 'play'; draw(); } // perkeliam jau padėtą kortelę
-        var g = document.createElement('div');
-        g.className = 'tl-drag' + (hide ? '' : ' open'); g.innerHTML = hide ? '<b class="tm-q">?</b>' : '<h4>' + esc(card.t) + '</h4>';
-        document.body.appendChild(g); drag.g = g;
-        document.body.classList.add('tl-dragging');
-      }
-      e.preventDefault();
-      drag.g.style.transform = 'translate(' + (e.clientX - 60) + 'px,' + (e.clientY - 40) + 'px) rotate(-4deg)';
-      HK.$$('.slot.near', root).forEach(function (s) { s.classList.remove('near'); });
-      var s = slotAt(e.clientX, e.clientY); if (s) s.classList.add('near');
-      drag.lastY = e.clientY;
-      if (!drag.tick) drag.tick = setInterval(autoScroll, 30);
-    }
-    function onUp(e) {
-      if (!drag || e.pointerId !== drag.id) return;
-      var d = drag; drag = null;
-      if (d.tick) clearInterval(d.tick);
-      var at = d.g && d.g.getBoundingClientRect();
-      if (d.g) d.g.parentNode.removeChild(d.g);
-      document.body.classList.remove('tl-dragging');
-      if (!d.moving) return;
-      dragEnd = Date.now();
-      var s = e.type === 'pointerup' ? slotAt(e.clientX, e.clientY) : null;
-      var k = s ? +s.getAttribute('data-i') : null;
-      if (d.fromLine && k === d.pos) hist.pop(); // padėta atgal, kur buvo – veiksmo nebuvo
-      if (s) place(k, d.fromLine, at); else draw();
-    }
-
     var scr = {
       title: 'Laiko juosta', wide: true,
       render: function () { return '<section class="game timeline' + (hide ? ' hidden-card' : '') + '" id="g"></section>'; },
       mount: function (v) {
         root = HK.$('#g', v);
         if (!st && !splash && !deck.length) { HK.toast('Šiame pakete per mažai dainų su metais.'); HK.go('home'); return; }
-        if (window.PointerEvent) {
-          offs = [['pointerdown', onDown, root], ['pointermove', onMove, window], ['pointerup', onUp, window], ['pointercancel', onUp, window]];
-          offs.forEach(function (o) { o[2].addEventListener(o[0], o[1], o[0] === 'pointermove' ? {passive: false} : false); });
-        }
+        D.on(root);
         score();
         if (st && !splash) draw(); else start(); // draw – tęsiamas žaidimas arba grįžta iš rezultatų
       },
       unmount: function () {
-        stop(); peekEnd();
-        offs.forEach(function (o) { o[2].removeEventListener(o[0], o[1], o[0] === 'pointermove' ? {passive: false} : false); });
-        if (drag && drag.g && drag.g.parentNode) drag.g.parentNode.removeChild(drag.g);
-        document.body.classList.remove('tl-dragging');
+        stop(); peekEnd(); D.off();
       },
       acts: {
         peek: seen,
@@ -1150,7 +1072,7 @@ window.HK = window.HK || {};
         reveal: reveal,
         next: function () { if (st.phase === 'done') next(); },
         spin: function () { // vinilas: groti / sustabdyti
-          if (seen() || !hide || !card || Date.now() - dragEnd < 400) return; // ką tik tempta kortelė – ne paspaudimas
+          if (seen() || !hide || !card || D.ended()) return; // ką tik tempta kortelė – ne paspaudimas
           if (st.playing) { stop(); st.playing = false; setVin(false); return; }
           st.playing = true; setVin(true); play();
         },

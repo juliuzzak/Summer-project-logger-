@@ -39,9 +39,9 @@ window.HK = window.HK || {};
     var G = {src: 'snip'}, c0 = R.cfg(), rounds = c0.rounds || 10, packs = c0.packs || [];
     var deck = [], spare = [], qi = -1, s = null, qid = Date.now(), at = 0; // at – nuo kur groja gabalėlis (visada ta pati vieta)
     /* phase: how – kaip žaisti (prieš pirmą dainą), get – „Klausyk!“ ir pirmas gabalėlis, on – spėjama, res – atsakymas; k – kelintas gabalėlis.
-       got – kas atspėjo (id → gabalėlis), first – pirmas atspėjęs, marks – kas pasisakė šiame gabalėlyje (skip, near, twin, bad),
+       got – kas atspėjo (id → gabalėlis), first – pirmas atspėjęs (firstAt – kada jis paspaudė), marks – kas pasisakė šiame gabalėlyje (skip, near, twin, bad),
        picks – paskutinio gabalėlio variantai; quiet – kas nuo šios dainos pradžios dar nieko nepaspaudė, idle – kas taip ištylėjo visą dainą */
-    var phase = 'get', k = 0, got = {}, first = null, marks = {}, picks = {}, quiet = {}, idle = {}, opts = null, res = null;
+    var phase = 'get', k = 0, got = {}, first = null, firstAt = 0, marks = {}, picks = {}, quiet = {}, idle = {}, opts = null, res = null;
     var later = null, heard = false; // heard – dabartinis gabalėlis jau suskambo (iki tol praleisti dar nėra ko)
     var playing = false, seq = 0, fresh = true, cold = false, look = {}; // seq – kelintas grojimas: pasenusio grojimo žinios nebegalioja
 
@@ -121,7 +121,7 @@ window.HK = window.HK || {};
         if (g) sc.right++; else sc.wrong++;
         sc.score += g; res.gains[p.id] = g;
       });
-      if (first != null) res.hot[first] = '⚡'; // už ką pirmam – taškas daugiau
+      if (first != null) res.note[first] = '⚡'; // už ką pirmam – taškas daugiau
       HK.sfx('reveal');
       if (yt()) HK.yt.clip(s, {start: at, dur: HK.TL.clip}); // atspėta ar ne – daina skamba toliau
       R.auto(AUTO);
@@ -151,7 +151,10 @@ window.HK = window.HK || {};
         picks[from] = d.i;
       } else if (o && o.id) {
         v = verdict(o, s);
-        if (v === 'ok') { got[from] = k; delete marks[from]; if (first == null && R.list().length > 1) first = from; }
+        if (v === 'ok') {
+          got[from] = k; delete marks[from];
+          if (R.list().length > 1 && (first == null || P.when(d) < firstAt)) { first = from; firstAt = P.when(d); } // pirmas – kas pirmas paspaudė, o ne kieno žinutė pirma atkeliavo
+        }
         else if (d.k !== k || k === LAST) return; // spėta dar per ankstesnį gabalėlį – šio neatima
         else marks[from] = v;
       } else return;
@@ -261,7 +264,7 @@ window.HK = window.HK || {};
       return {deck: HK.ids(deck), spare: HK.ids(spare), qi: qi, id: qid, phase: phase, k: k, got: got, first: first, marks: marks, picks: picks, opts: opts && {o: opts.o, a: opts.a}, packs: packs};
     };
     G.load = function (o) {
-      deck = HK.songsOf(o.deck); spare = HK.songsOf(o.spare); qi = o.qi; qid = o.id; phase = o.phase; k = o.k; got = o.got; first = o.first;
+      deck = HK.songsOf(o.deck); spare = HK.songsOf(o.spare); qi = o.qi; qid = o.id; phase = o.phase; k = o.k; got = o.got; first = o.first; firstAt = 0;
       marks = o.marks; picks = o.picks; opts = o.opts; packs = o.packs; s = deck[qi] || null; at = s ? HK.yt.clipStart(s, 'hook') : 0; cold = true;
     };
     G.acts = {

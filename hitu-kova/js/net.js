@@ -40,6 +40,23 @@ window.HK = window.HK || {};
   N.quiet = function () { /* klaida nesvarbi */ };
   N.tab = TAB;
 
+  /* ---------- Didžiojo ekrano laikrodis telefone ----------
+   * Kas pirmesnis, sprendžiama pagal tai, kada PASPAUSTA, o ne kada žinutė atkeliavo: ryšys vienam greitesnis, kitam lėtesnis. Įrenginių
+   * laikrodžiai nesutampa, todėl didysis ekranas prie kiekvieno vaizdo prirašo savo laiką (hc), o telefonas pagal jį sužino skirtumą.
+   * Žinutės kelionė skirtumą gali tik padidinti, todėl tikriausias yra mažiausias iš paskutinių dviejų minučių.
+   * N.clock() – kiek dabar rodo didžiojo ekrano laikrodis (undefined – dar nežinoma). Pats telefono laikas imamas iš performance.now():
+   * jis nešokinėja, kai telefonas pasitaiso valandas */
+  var gaps = [], gapsOf = '';
+  function here() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  function learn(s, age) {
+    var now = here();
+    if (!s.hc) return; // ekrane – senesnis puslapis
+    if (gapsOf !== s.h) { gapsOf = s.h; gaps = []; } // kitas ekranas – kitas laikrodis
+    gaps = gaps.filter(function (g) { return now - g[0] < 120000; });
+    gaps.push([now, now - age * 1000 - s.hc]);
+  }
+  N.clock = function () { return gaps.length ? Math.round(here() - Math.min.apply(null, gaps.map(function (g) { return g[1]; }))) : undefined; };
+
   /* ---------- Puslapio versija ----------
    * deploy.sh prie nuorodų prirašo ?v=<versija> (kitur jos nėra – tada ''). Kambarys gyvena ilgai, todėl po atnaujinimo telefone gali
    * likti atidarytas senas puslapis: jis nepažįsta naujų žaidimų. Todėl didysis ekranas pasako savo versiją, o telefonas pagal ją atsinaujina.
@@ -83,7 +100,7 @@ window.HK = window.HK || {};
         if (r.msgs) { n.msgs = r.msgs.filter(function (m) { return m.n > pos.last; }); any = any || n.msgs.length > 0; }
         if (r.last > pos.last) pos.last = r.last;
       } else {
-        if (r.state && r.v > pos.v) { n.state = r.state; n.age = r.age || 0; pos.v = r.v; any = true; }
+        if (r.state && r.v > pos.v) { n.state = r.state; n.age = r.age || 0; learn(n.state, n.age); pos.v = r.v; any = true; }
         if (typeof r.host === 'boolean' && r.host !== pos.host) { pos.host = n.host = r.host; any = true; }
       }
       return any || n.fresh ? n : null;
@@ -148,6 +165,7 @@ window.HK = window.HK || {};
       if (dead || busy || !next) return;
       var s = next;
       next = null; busy = true; sendAt = sendAt || Date.now(); sending = true;
+      s.hc = Date.now(); // išsiuntimo laikas – žr. N.clock
       ask(url + 'send', me({sv: ++sv, data: s}), (1 + slack()) * 1000, function (r) {
         busy = sending = false; sendAt = 0;
         var n = take(r);

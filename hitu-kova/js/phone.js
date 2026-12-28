@@ -40,6 +40,8 @@ window.HK = window.HK || {};
     var wasId = '', wasOff = '', wasH = '', wasT = null, hadCoin = '', laid = ''; // Laiko juosta: praleista daina (kuri, ar jau pamatyta, vaizdas), ar šiame ėjime gautas žetonas ir kur padėta kortelė
     var pg = HK.store.get('pg', null); // perkrovus telefoną savo rašytas spėjimas nedingsta
     if (pg && pg.g) { guessDraft[pg.id] = pg.g; guessOpen[pg.id] = true; }
+    var dropAt = null; // kur paleista tempta kortelė – iš ten ji atskrenda į naują vietą
+    var D = HK.tlDrag({text: function () { return st.card ? st.card.t : ''; }, drop: function (k, at) { dropAt = at; say('tlp', k, true); }}); // padėtą kortelę galima nutempti kitur
 
     /* ---------- Kambarys ---------- */
     function join(name, creds) {
@@ -274,7 +276,7 @@ window.HK = window.HK || {};
       mine[qid] = i;
       HK.sfx('tap'); buzz(25);
       draw();
-      act({t: 'a', id: qid, i: i}, null, function (e) {
+      act({t: 'a', id: qid, i: i, at: N.clock()}, null, function (e) {
         if (!alive || !e) return;
         if (st && st.t === 'q' && st.id === qid && (st.done || []).indexOf(me.id) < 0) {
           delete mine[qid]; draw();
@@ -299,7 +301,7 @@ window.HK = window.HK || {};
       if (view !== 'live' || st.t !== 'snip' || guessed() || sentTl[key] != null) return;
       sentTl[key] = song.id; my.q = '';
       HK.sfx('tap'); buzz(25);
-      act({t: 'sg', id: sid, k: st.s, s: song.id}, key, unsent, function () { // ar pataikė, pasako tik didysis ekranas
+      act({t: 'sg', id: sid, k: st.s, s: song.id, at: N.clock()}, key, unsent, function () { // ar pataikė, pasako tik didysis ekranas
         var m = st.id === sid && (st.marks || {})[me.id];
         if (st.id === sid && guessed()) my.hit = song; else my.bad.push({s: song, m: m === 'near' || m === 'twin' ? m : 'bad'});
       });
@@ -464,12 +466,12 @@ window.HK = window.HK || {};
       return st.fin ? '<p class="pj-place">Tuoj paaiškės nugalėtojas!</p>' : p && l.length > 1 ? '<p class="pj-place">' + p.place + ' vieta' + (up ? '<small>iki ' + up.place + ' vietos trūksta ' + (up.score - p.score) + ' tšk.</small>' : '') + '</p>' : '';
     }
     function resHtml() {
-      var g = st.gains ? st.gains[me.id] : undefined, hot = (st.hot || {})[me.id], my = (st.picks || {})[me.id];
+      var g = st.gains ? st.gains[me.id] : undefined, note = (st.note || {})[me.id], my = (st.picks || {})[me.id];
       var off = st.k === 'year' && my != null ? Math.abs(my - st.a) : -1, ok = g > 0, c = st.card, seen = c && (st.k === 'year' || st.k === 'older' || c.indexOf(st.text) > 0); // seen – atsakymas matomas pačioje kortelėje
       var right = '<b>' + (st.by ? '„' + esc(st.text) + '“' : esc(st.text)) + '</b>' + (st.by ? '<span>' + esc(st.by) + '</span>' : '');
       return '<div class="pj-res full ' + (ok ? 'ok' : g === 0 ? 'bad' : 'none') + '"><p class="pj-ic" aria-hidden="true">' + (ok ? '✓' : g === 0 ? '✗' : '⏱') + '</p>' +
         '<h2>' + (g == null ? 'Neatsakei laiku' : off === 0 ? 'Tiksliai!' : off > 0 ? (ok ? 'Netoli!' : 'Per toli') : ok ? 'Teisingai!' : 'Neteisingai') + '</h2>' +
-        (ok ? '<p class="pj-gain">+' + g + '</p>' : '') + (hot ? '<p class="pj-hot">🔥 ' + hot + ' iš eilės</p>' : '') +
+        (ok ? '<div class="pj-pts"><p class="pj-gain">+' + g + '</p>' + (note ? '<p class="pj-fast">per ' + esc(note) + '</p>' : '') + '</div>' : '') +
         '<p class="pj-ans">' + (off > 0 ? '<span>Tu: ' + my + ' m.</span>' : '') + (seen || (ok && off <= 0 && (c || !st.by)) ? '' : (ok || off > 0 ? '' : '<span>Atsakymas</span>') + right) + '</p>' + (c ? cardHtml(c) : '') + placeHtml() + '</div>';
     }
 
@@ -488,7 +490,7 @@ window.HK = window.HK || {};
       function song(s) { return '„' + esc(s.t) + '“ – ' + esc(s.a); }
       function hint(x) { return x.m !== 'bad'; }
       if (g != null) {
-        mid = '<div class="pj-res full ok"><p class="pj-ic" aria-hidden="true">✓</p><h2>Atspėjai!</h2><p class="pj-gain">+' + (X.pts(g) + (st.first === me.id ? 1 : 0)) + '</p>' + (st.first === me.id ? '<p class="pj-hot">⚡ +1 už greitį</p>' : '') +
+        mid = '<div class="pj-res full ok"><p class="pj-ic" aria-hidden="true">✓</p><h2>Atspėjai!</h2><div class="pj-pts"><p class="pj-gain">+' + (X.pts(g) + (st.first === me.id ? 1 : 0)) + '</p>' + (st.first === me.id ? '<p class="pj-fast">⚡ +1 už greitį</p>' : '') + '</div>' +
           (my.hit ? HK.songFace(my.hit) : '') + waitFor() + '</div>';
         return [['me', meHtml(points())], ['top', ''], ['find', ''], ['mid', mid], ['sbar', '']];
       }
@@ -587,7 +589,7 @@ window.HK = window.HK || {};
       return [['me', meHtml((coins ? tokens(tok) : '') + '<strong>' + (p0 ? p0.score : 0) + '<small>/' + st.target + '</small></strong>')], ['tabs', tabs],
         ['head', was ? '<div class="pj-was" data-act="tlseen">' + res + '</div>' : res || '<h2 class="pj-turn">' + title + '</h2>' + (sub ? '<div class="pj-sub">' + sub + '</div>' : '')], ['mus', mus],
         ['line', ph === 'wait' || !st.lines[view] ? '' : P.tlLine({line: st.lines[view], pos: cur ? pos : null, right: st.right, who: st.who, chs: cur ? chs : [], done: cur && ph === 'done', ok: st.ok,
-          card: c && c.y ? [c.y, c.t, c.a] : null, act: act && cur, fresh: true, pl: whoP, name: nameOf})], ['bar', bar]];
+          card: c && c.y ? [c.y, c.t, c.a] : null, act: act && cur, move: act && cur && ph === 'play', fresh: true, pl: whoP, name: nameOf})], ['bar', bar]];
     }
 
     function parts() {
@@ -625,8 +627,10 @@ window.HK = window.HK || {};
     function draw() {
       if (!root) return;
       clearInterval(cd); cd = null;
-      var kind = view === 'live' && st ? st.t : view, from = kind === 'tl' && (HK.$('.tl-ghost:not(.chg)', root) || HK.$('.tm-play, .pj-lis .vin', root)), r = from && from.getBoundingClientRect();
+      var kind = view === 'live' && st ? st.t : view, from = kind === 'tl' && (HK.$('.tl-ghost:not(.chg)', root) || HK.$('.tm-play, .pj-lis .vin', root)), r = dropAt || (from && from.getBoundingClientRect());
+      dropAt = null;
       var ch = paint(parts()), box = HK.$('#pj-ani2');
+      D.redrawn();
       root.parentNode.className = 'game pj at-' + kind;
       paintNet();
       if (ch.nm) mountName(HK.$('#pj-nm', root));
@@ -688,14 +692,14 @@ window.HK = window.HK || {};
       title: 'Kova telefonais',
       render: function () { return '<section class="game pj"><div id="pj"></div><p class="pj-net" id="pj-net" role="status" hidden></p></section>'; },
       mount: function (v) {
-        root = HK.$('#pj', v); painted = [];
+        root = HK.$('#pj', v); painted = []; D.on(root);
         if (window.visualViewport) { window.visualViewport.addEventListener('resize', fit); window.visualViewport.addEventListener('scroll', fit); } // atsidarė ar užsidarė klaviatūra
         document.body.classList.add('toast-top'); // mygtukai apačioje – pranešimas jų neuždengia
         if (pj && view === 'joining' && !me) { draw(); join(pj.name, pj); return; } // grįžtam į tą patį kambarį
         draw();
       },
       unmount: function () {
-        alive = false; root = null;
+        alive = false; root = null; D.off();
         document.body.classList.remove('typing');
         if (window.visualViewport) { window.visualViewport.removeEventListener('resize', fit); window.visualViewport.removeEventListener('scroll', fit); }
         clearInterval(cd); clearInterval(pendT); clearTimeout(retryT); clearTimeout(gTimer); clearTimeout(wasT);
