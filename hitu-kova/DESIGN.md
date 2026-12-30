@@ -166,7 +166,8 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 | Meniu plytelė `.mode` | ikona savo žaidimo spalva, pavadinimas, 2–4 žodžiai |
 | Pranešimas `.resume` | „Kambarys“, „Tęsti žaidimą“: ta pati ikona ir spalva kaip meniu, geltonas rėmelis, ✕ dešinėje |
 | Langas `.modal` | plokštė su kreminiu rėmeliu ir vienu geltonu mygtuku |
-| Žetonas `.tok` | auksinė moneta; tuščia vieta – brūkšniuotas ratukas |
+| Žetonas `.tok` | auksinė moneta; tuščia vieta – brūkšniuotas ratukas. Iššūkiui sumokėtas ir grįžtantis žetonas guli prie vardo juostoje (`.bet`) |
+| Ženklas „=“ `.tl-eq` | žalias ratukas siūlėje tarp dviejų tų pačių metų kortelių: iš karto aišku, kodėl tiko ir ši pusė. Vietos juostoje neužima |
 | Rankenėlė `.grip` | šeši taškeliai: ką su ja matai, tą gali tempti (žaidėjų eilė, padėta kortelė) |
 
 ### Tempimas
@@ -185,7 +186,8 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 ## 7. Judesys
 
 - Juda tik tai, kas ką nors pasako: kortelė apsiverčia (`turn`), dalijama nauja (`deal`), variantai atšoka vienas po kito (`tile-in`), teisingas krusteli (`right`, `right-s`), pliusas pakyla (`gain`, `plus-up`), paskutinės sekundės plaka (`beat`).
-- Trunka 0,3–0,75 s. Atšokimas visur tas pats – `var(--hop)`.
+- **Kryptis pasako, iš kur ir kam.** Pelnytas žetonas įkrenta iš viršaus (`coin-drop`), atimtas iškrenta žemyn (`coin-out`), o grįžtantis pakyla nuo žymos juostoje ir parskrenda pas žaidėją (`HK.coinBack`). Tada užtenka dviejų žodžių: „Žetonas grįžta“.
+- Trunka 0,3–0,75 s (skrydis per visą ekraną – iki 1,1 s). Atšokimas visur tas pats – `var(--hop)`.
 - Žaidimas judesio nelaukia: būsena pasikeičia iš karto, animacija ją tik parodo.
 - Kas telefone išjungė animacijas („Reduce motion“), jų nemato, o žaidimas veikia lygiai taip pat (`HK.calm()`).
 - Vinilas sukasi tik tada, kai daina iš tikrųjų skamba.
@@ -212,7 +214,7 @@ televizoriuje `.qz-ask`, viename ekrane `.q .q-x` / `.q .q-emoji`, telefone ir d
 | Teisingai! +187 / Neteisingai / Laikas baigėsi | Šaunu, tu atspėjai! |
 
 - Mygtukas pasako, kas įvyks. Ilgas aiškinimas slepiasi už „?“.
-- Žaidėjų lyties nespėjam: „Kortelė atitenka: Ona“, o ne „Ona gavo ją pats“.
+- Žaidėjų lyties nespėjam: „Kortelė atitenka: Ona“, „Žetonas grįžta: Jonas“, o ne „Ona gavo ją pats“.
 - Jei ekraną reikia paaiškinti sakiniu – pirma paprastinam ekraną.
 
 ## 10. Taip ir ne taip

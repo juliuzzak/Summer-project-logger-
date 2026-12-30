@@ -267,41 +267,30 @@ window.HK = window.HK || {};
   HK.freshSongs = function (list, rnd) { return HK.fresh(list, songKey, rnd); };
   HK.sawSong = function (s) { if (s && s.id) HK.saw(songKey(s)); };
   HK.songSeen = function (s) { return seen[songKey(s)] || 0; }; // kada daina paskutinį kartą skambėjo (0 – dar niekada)
-  /* Laiko juostos kaladė. Naujausių dainų (2020–2026) – beveik pusė, o jas tankiai dėti sunku, todėl dešimtmečiai
-     traukiami pagal „suplotus“ svorius (kiekis^0,4; iki 1980 – perpus). Dešimtmečio viduje pirmiau nematytos,
-     tarp jų – dažniau žinomesnės (daugiau peržiūrų). Grąžina sąrašą, iš kurio imama nuo galo (pop). */
-  HK.spreadDeck = function (list, rnd) {
+  /* Laiko juostos kaladė – kaip tikro „Muzikinio žaidimo“: sumaišoma ir imama iš viršaus. Kas bus, tas bus: gali iškristi ir tie patys,
+     ir gretimi metai. Originale iš kiekvienų metų – maždaug po 12 kortelių, o čia 2020–2025 m. dainų – po 60–85. Todėl bet kurie metai
+     kaladėje sveria ne daugiau kaip YEAR dainų: kitaip naujos užimtų pusę jos.
+     Penkmečio viduje pirmiau eina dar negirdėtos, tarp jų – dažniau žinomesnės. Grąžina sąrašą, iš kurio imama nuo galo (pop). */
+  var YEAR = 12;
+  HK.mixDeck = function (list, rnd) {
     rnd = rnd || Math.random;
-    var b = {}, keys = [];
-    list.forEach(function (s) {
-      var k = s.y < 1980 ? 1970 : Math.floor(s.y / 10) * 10;
-      if (!b[k]) { b[k] = []; keys.push(k); }
-      var w = 1 + Math.log(1 + (s.pv || 0)) / Math.LN10;
-      b[k].push({s: s, t: HK.songSeen(s), r: Math.pow(rnd(), 1 / w)});
+    var yr = {}, part = {}, out = [], box, keys;
+    function key(y) { return y < 1980 ? 0 : Math.floor(y / 5); }
+    function fame(s) { return 1 + Math.log(1 + (s.pv || 0)) / Math.LN10; } // 1 – mažai kam žinoma, 5 – 10 mln. peržiūrų
+    list.forEach(function (s) { var y = yr[s.y] = yr[s.y] || {n: 0, f: 0}; y.n++; y.f += fame(s); });
+    Object.keys(yr).forEach(function (y) { var k = key(+y), p = part[k] = part[k] || {n: 0, l: []}; yr[y].n = Math.min(YEAR, yr[y].n); p.n += yr[y].n; });
+    list.forEach(function (s) { // r – atsitiktinis eilės numeris; kuo daina sunkesnė (svoris y.n * fame / y.f), tuo dažniau jis mažas
+      var y = yr[s.y];
+      part[key(s.y)].l.push({s: s, t: HK.songSeen(s), r: -Math.log(1 - rnd()) * y.f / (y.n * fame(s))});
     });
-    keys.forEach(function (k) { b[k].sort(function (x, y) { return x.t - y.t || y.r - x.r; }); });
-    var wt = {}; keys.forEach(function (k) { wt[k] = Math.pow(b[k].length, 0.4) * (k < 1980 ? 0.5 : 1); });
-    var out = [];
-    for (;;) {
-      var live = keys.filter(function (k) { return b[k].length; });
-      if (!live.length) break;
-      var sum = 0; live.forEach(function (k) { sum += wt[k]; });
-      var x = rnd() * sum, pick = live[live.length - 1];
-      for (var i = 0; i < live.length; i++) { x -= wt[live[i]]; if (x <= 0) { pick = live[i]; break; } }
-      out.push(b[pick].shift().s);
-    }
+    keys = Object.keys(part);
+    keys.forEach(function (k) { part[k].l.sort(function (a, b) { return a.t - b.t || a.r - b.r; }); });
+    do { // viena kaladė; kita prasideda tik jai pasibaigus
+      box = [];
+      keys.forEach(function (k) { for (var i = Math.min(part[k].n, part[k].l.length); i > 0; i--) box.push(k); });
+      HK.shuffle(box, rnd).forEach(function (k) { out.push(part[k].l.shift().s); });
+    } while (box.length);
     return out.reverse();
-  };
-  /* Kita kortelė žaidėjui: iš 8 viršutinių imama pirma, kurios metai bent 3 metais skiriasi nuo visų jo juostoje
-     (kad 2022 ir 2023 m. dainos nesikrautų viena šalia kitos); jei tokios nėra – labiausiai nutolusi. */
-  HK.drawSpread = function (deck, line) {
-    var best = deck.length - 1, bd = -1;
-    for (var at = deck.length - 1; at >= 0 && at >= deck.length - 8; at--) {
-      var y = deck[at].y, d = (line || []).reduce(function (m, c) { return Math.min(m, Math.abs(c.y - y)); }, 999);
-      if (d >= 3) { best = at; break; }
-      if (d > bd) { bd = d; best = at; }
-    }
-    return best < 0 ? undefined : deck.splice(best, 1)[0];
   };
   /* Laiko juosta: ar įrašytas pavadinimas ir atlikėjas tinka. Nesvarbu didžiosios raidės, diakritikai, skyryba ir skliaustai;
      leidžiama smulki rašybos klaida. Atlikėjas – visas vardas, bet kuris iš kelių („X ir Y“, „X feat. Y“) arba jo pavardė. */
@@ -705,11 +694,11 @@ window.HK = window.HK || {};
     return {t: text, p: this.solo() ? [] : this.players.map(function (p) { return {name: p.name, animal: p.animal, color: p.color, score: p.score}; })};
   };
   /* gainIdx – kas ką tik gavo tašką/kortelę: jo langelis šoktelėja, o virš jo pakyla „+1“ */
-  HK.scoreboard = function (match, activeIdx, gainIdx, coins) { // coins – rodyti turimus žetonus (Laiko juosta: kas gali mesti iššūkį)
+  HK.scoreboard = function (match, activeIdx, gainIdx, coins, back) { // coins – rodyti turimus žetonus (Laiko juosta: kas gali mesti iššūkį), back – kam žetonas ką tik grįžo
     if (match.solo()) return '';
     return '<div class="board">' + match.players.map(function (p, i) {
       return '<div class="board-p' + (i === activeIdx ? ' on' : '') + (i === gainIdx ? ' gain' : '') + '" style="--pc:' + p.color + '">' + HK.av(p) + '<span>' +
-        HK.esc(p.name) + '</span><b>' + p.score + '</b>' + (coins && p.tokens ? HK.tokenSlots(p.tokens, 'sm') : '') + '</div>';
+        HK.esc(p.name) + '</span><b>' + p.score + '</b>' + (coins && p.tokens ? HK.tokenSlots(p.tokens, 'sm', back && back.indexOf(i) >= 0 ? {back: 1} : null) : '') + '</div>';
     }).join('') + '</div>';
   };
 

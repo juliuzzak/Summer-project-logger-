@@ -48,6 +48,19 @@ window.HK = window.HK || {};
       return '<li class="' + cls(i) + '" style="--h:' + n + ';--i:' + i + '">' + (on ? on(i) : '') + '<span class="sn-bar"><b>+' + n + '</b></span><small>' + lab + '</small></li>';
     }).join('') + '</ol>';
   };
+  /* Atvertus: kur buvo iššūkis (by – kieno). Jei pataikė ir jis, šalia vardo guli jo žetonas – iš čia jis grįžta (HK.coinBack) */
+  HK.tlChMark = function (c, by, name) {
+    return '<div class="slot-mark ch ' + (c.fit ? 'ok' : 'bad') + (c.back ? ' back' : '') + '" data-by="' + esc(by) + '">' + (c.back ? '<span class="tok bet"><i class="hole"></i>' + coin() + '</span>' : '') +
+      '<span>' + (c.fit ? '✓ ' : '✗ ') + esc(name) + ' (iššūkis)</span></div>';
+  };
+  /* Tie patys metai tinka iš abiejų pusių. Kad būtų aišku, kodėl įskaityta, tarp naujos (at) ir jos kaimynės atsiranda „=“, o jų metai krusteli.
+     k – kortelės vieta, year(j) – kokie metai vietoje j. Grąžina '=' – ženklas prieš šią kortelę, 'y' – tik jos metai tie patys, '' – ne. */
+  HK.tlSame = function (at, k, year) {
+    var near = function (j) { return j >= 0 && Math.abs(j - k) === 1 && (j === at || k === at) && year(j) === year(k); };
+    return near(k - 1) ? '=' : near(k + 1) ? 'y' : '';
+  };
+  HK.tlEq = function (fresh) { return '<i class="tl-eq' + (fresh ? ' in' : '') + '" aria-hidden="true"><b>=</b></i>'; };
+  HK.tlBackHtml = function (who) { return '<span class="tl-back">' + HK.tokensHtml(1, 'cost') + ' Žetonas grįžta: ' + who + '</span>'; };
   /* Praleista kortelė: atsiverčia, pabūna, kad spėtum perskaityti, ir nuskrenda – tada dalijama nauja. at – kada pradėta rodyti:
      perpiešus ekraną, judesys tęsiasi nuo tos pačios vietos. */
   HK.PEEK = 2900;
@@ -66,8 +79,8 @@ window.HK = window.HK || {};
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, ms);
     return d;
   }
-  HK.tlStill = function () { drop('tlfx'); }; // ekranas perpiešiamas – skrendanti kortelė nebereikalinga
-  HK.fxStop = function () { drop('coinfx'); drop('tlfx'); }; // „Atgal“ ir kitas ekranas: kas dar juda, dingsta
+  HK.tlStill = function () { drop('tlfx'); clearTimeout(backT); drop('coinback'); }; // ekranas perpiešiamas – skrendanti kortelė ar moneta nebereikalinga
+  HK.fxStop = function () { drop('coinfx'); HK.tlStill(); }; // „Atgal“ ir kitas ekranas: kas dar juda, dingsta
   HK.tlDeal = function (root, line) { // nauja kortelė iš kaladės; line – ir kito žaidėjo juosta: kortelės išdėliojamos viena po kitos
     var m = HK.$('.tl-myst, .pj-mus', root);
     if (m) m.classList.add('deal');
@@ -88,10 +101,10 @@ window.HK = window.HK || {};
     setTimeout(function () { el.classList.remove('fly'); el.style.transition = el.style.transform = ''; }, 520);
   };
   /* Ne ta vieta: kortelė atsiverčia ten, kur padėta, papurto galvą ir nuskrenda, kur jai priklausė (arba pas pataikiusį iššūkį).
-     root – jau nupieštas rezultatas, c – [metai, daina, atlikėjas]. Siaurame ekrane juosta stati ir ilga – ten užtenka žymų. */
+     root – jau nupieštas rezultatas, c – [metai, daina, atlikėjas]. Siaurame ekrane juosta stati ir ilga – ten užtenka žymų. Grąžina, ar kortelė juda. */
   HK.tlMiss = function (root, c) {
-    var tl = HK.$('.tl', root), a = HK.$('.tl .slot-mark.bad:not(.ch)', root), b = HK.$('.tl .slot-mark.ch.ok', root) || HK.$('.tl .slot-mark.right', root), d, r, q;
-    if (!a || !b || HK.calm() || window.innerWidth < 900) return;
+    var tl = HK.$('.tl', root), a = HK.$('.tl .slot-mark.bad:not(.ch)', root), b = HK.$('.tl .slot-mark.ch.ok:not(.back)', root) || HK.$('.tl .slot-mark.right', root), d, r, q;
+    if (!a || !b || HK.calm() || window.innerWidth < 900) return false;
     r = a.getBoundingClientRect(); q = b.getBoundingClientRect();
     d = layer('tlfx', 2300);
     d.className = 'tl fit';
@@ -99,6 +112,7 @@ window.HK = window.HK || {};
       ';--dx:' + Math.round(q.left + q.width / 2 - r.left - r.width / 2) + 'px;--dy:' + Math.round(q.top + q.height / 2 - r.top - r.height / 2) + 'px';
     d.innerHTML = HK.tlCard(c[0], c[1], c[2], 'flip');
     tl.classList.add('miss'); // žymos pasirodo, kai kortelė pajuda
+    return true;
   };
 
   /* ---------- Kortelės tempimas (Laiko juosta) ----------
@@ -222,11 +236,11 @@ window.HK = window.HK || {};
     return '<span class="tok' + (cls ? ' ' + cls : '') + '" title="Žetonai" aria-label="Žetonų: ' + n + '">' + (n ? coins(n) : '<em>0</em>') + '</span>';
   };
   /* Turimi žetonai – monetų krūvelė (kiek surinksi, tiek ir turi), o kai jų nėra – tuščias brūkšniuotas ratukas: 0 aiškiai skiriasi.
-     fx.gain – tiek naujų monetų įkrenta, fx.lost – tiek išleistų ar atimtų iškrenta. */
+     fx.gain – tiek naujų monetų įkrenta, fx.back – tiek grįžta (žr. HK.coinBack), fx.lost – tiek išleistų ar atimtų iškrenta. */
   HK.tokenSlots = function (n, cls, fx) {
-    var gain = Math.min(n, (fx && fx.gain) || 0), lost = (fx && fx.lost) || 0, h;
-    if (n > STACK) h = coin(gain ? 'fall' : '') + '<em' + (gain || lost ? ' class="bump"' : '') + '>×' + n + '</em>';
-    else h = coins(n - gain) + coins(gain, 'fall') + coins(Math.min(lost, STACK - n), 'spent') + (n ? '' : '<i class="hole"></i>');
+    var gain = Math.min(n, (fx && fx.gain) || 0), back = Math.min(n - gain, (fx && fx.back) || 0), lost = (fx && fx.lost) || 0, h;
+    if (n > STACK) h = coin(gain ? 'fall' : '') + '<em' + (back ? ' class="back" data-n="' + n + '"' : gain || lost ? ' class="bump"' : '') + '>×' + n + '</em>';
+    else h = coins(n - gain - back) + coins(gain, 'fall') + coins(back, 'back') + coins(Math.min(lost, STACK - n), 'spent') + (n ? '' : '<i class="hole"></i>');
     return '<span class="tok slots' + (cls ? ' ' + cls : '') + '" title="Žetonai" aria-label="Žetonų: ' + n + '">' + h + '</span>';
   };
   /* Žetonas gautas (n > 0): per visą ekraną nukrenta kelios monetos, viduryje – didelė su „+1“ (matyti ir nuslinkus žemyn).
@@ -237,6 +251,40 @@ window.HK = window.HK || {};
     else for (i = 0; i < 8; i++) h += '<i style="left:' + (6 + i * 11.5 + Math.random() * 5).toFixed(1) + '%;animation-delay:' + (Math.random() * 0.4).toFixed(2) + 's">' + COIN + '</i>';
     d.innerHTML = h + '<b>' + COIN + '<span>' + (minus ? '−1' : '+1') + '</span></b>';
     HK.sfx(minus ? 'back' : 'coin');
+  };
+  /* Iššūkis irgi pataikė, tik kortelė atiteko kitam: jo moneta pakyla nuo žymos juostoje ir parskrenda pas žaidėją.
+     list – [[kieno (žymos data-by), jo ženkliukas]…]; ko tuo metu ekrane nematyti, tą atstoja moneta prie užrašo „Žetonas grįžta“.
+     late – pirma baigiasi kiti judesiai (ne ten padėtos kortelės skrydis, „+1“ už dainą). */
+  var backT = null, FLY = 1100;
+  function coinSpot(root, sels) { // kur guli (ar atsiras) moneta: pirmoje iš šių krūvelių, kurią dabar matyti
+    for (var i = 0; i < sels.length; i++) {
+      var el = HK.$(sels[i] + ' .tok', root), r = el && el.getBoundingClientRect(), d = el && el.firstChild.offsetWidth;
+      var x = r && (HK.$('em', el) ? r.left + d / 2 : r.right - d / 2), y = r && r.top + r.height / 2, hit = d && document.elementFromPoint(x, y);
+      if (hit && el.contains(hit)) return {x: x, y: y, d: d};
+    }
+    return null;
+  }
+  HK.coinBack = function (root, list, late) {
+    var t = late ? 2400 : 1200;
+    if (!list.length || HK.calm()) return;
+    HK.$$('.bet', root).forEach(function (x) { x.classList.add('on'); }); // iki skrydžio moneta guli prie iššūkio, o žaidėjo krūvelėje atsiranda tik parskridusi
+    HK.$$('.tok i.back', root).forEach(function (x) { x.style.animationDelay = t + FLY + 'ms'; });
+    HK.$$('.tok em.back', root).forEach(function (x) { x.innerHTML = '×' + (x.getAttribute('data-n') - 1); });
+    clearTimeout(backT);
+    var land = function () { HK.$$('.tok em.back', root).forEach(function (x) { x.innerHTML = '×' + x.getAttribute('data-n'); }); };
+    backT = setTimeout(function () {
+      var fly = list.map(function (l) { return [coinSpot(root, ['.slot-mark[data-by="' + l[0] + '"]', '.tl-back']), coinSpot(root, [l[1], '.tl-back'])]; })
+        .filter(function (f) { return f[0] && f[1] && (f[0].x !== f[1].x || f[0].y !== f[1].y); });
+      if (!fly.length) { HK.$$('.bet', root).forEach(function (x) { x.classList.remove('on'); }); land(); return; } // nei žymos, nei žaidėjo nematyti (mažas ekranas) arba ekranas jau kitas
+      var box = layer('coinback', FLY + 40);
+      box.innerHTML = fly.map(function (f) { return '<i style="left:' + f[0].x + 'px;top:' + f[0].y + 'px;--dx:' + (f[1].x - f[0].x) + 'px;--dy:' + (f[1].y - f[0].y) + 'px">' + COIN + '</i>'; }).join('');
+      fly.forEach(function (f, i) { var el = box.children[i], w = el.offsetWidth; el.style.setProperty('--a', f[0].d / w); el.style.setProperty('--b', f[1].d / w); }); // pakyla ir nusileidžia tokio dydžio, kokios ten monetos
+      HK.$$('.bet', root).forEach(function (x) { x.classList.remove('on'); });
+      backT = setTimeout(function () {
+        HK.sfx('coin'); land();
+        list.forEach(function (l) { var x = HK.$(l[1], root); if (x) x.classList.add('got'); });
+      }, FLY);
+    }, t);
   };
   /* Po atvertimo: ar daina atspėta (g – kas buvo įrašyta, gali būti null) ir mygtukas, kuris visada pasako, kas įvyks jį paspaudus –
      žetonas bus gautas arba atimtas. Taip iškart aišku, kaip atšaukti, jei paspausta netyčia. */

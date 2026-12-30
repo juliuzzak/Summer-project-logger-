@@ -374,11 +374,12 @@ window.HK = window.HK || {};
     }
     function paintG() { var el = root && st && HK.$('#pj-gst', root); if (el) el.textContent = gState[st.id] || ''; }
     function tokens(n) { // žetonai viršuje; ką tik gauta moneta įkrenta vieną kartą
-      if (n === tokN) return tokH;
-      var fx = tokN == null ? null : n > tokN ? {gain: n - tokN} : {lost: tokN - n};
+      var home = st.ph === 'done' && !heard['cb' + tlId()] && (st.chs || []).some(function (c) { return c.id === me.id && c.back; }); // iššūkio moneta parskrenda iš juostos (žr. draw)
+      if (n === tokN && !home) return tokH;
+      var fx = home ? {back: st.cost.challenge} : tokN == null ? null : n > tokN ? {gain: n - tokN} : {lost: tokN - n};
       tokN = n; tokH = HK.tlStatHtml(n, null, 'tlhelp', fx);
       if (fx && fx.gain) HK.coinFx(1);
-      if (fx) setTimeout(function () { if (alive && tokN === n) { tokH = HK.tlStatHtml(n, null, 'tlhelp'); draw(); } }, 1700);
+      if (fx) setTimeout(function () { if (alive && tokN === n) { tokH = HK.tlStatHtml(n, null, 'tlhelp'); draw(); } }, fx.back ? 3000 : 1700);
       return tokH;
     }
     function spin() { // vinilas: groti / sustabdyti dainą didžiajame ekrane (galima spausti kiek nori kartų)
@@ -571,10 +572,11 @@ window.HK = window.HK || {};
           if (!pk) sub = 'Tuoj bus atversta…';
         }
       } else {
-        var ch = chs.filter(function (x) { return x.id === me.id; })[0], won = !!ch && st.gain === me.id, good = my ? st.ok : ch ? won : null;
-        title = my ? (st.ok ? 'Teisingai!' : 'Ne čia') : ch ? (won ? 'Kortelė tavo!' : ch.fit && !st.ok ? 'Pataikei, bet pirmesnis – kitas' : 'Iššūkis nepavyko') : whoP(st.who) + (st.ok ? ' atspėjo vietą' : ' suklydo');
+        var ch = chs.filter(function (x) { return x.id === me.id; })[0], won = !!ch && st.gain === me.id, good = my ? st.ok : ch ? won || !!ch.back : null;
+        var home = chs.filter(function (x) { return x.back; }).map(function (x) { return x.id === me.id ? 'tau' : whoP(x.id); }); // kam grįžo žetonas
+        title = my ? (st.ok ? 'Teisingai!' : 'Ne čia') : ch ? (won ? 'Kortelė tavo!' : ch.back ? 'Irgi pataikei!' : 'Iššūkis nepavyko') : whoP(st.who) + (st.ok ? ' atspėjo vietą' : ' suklydo');
         res = '<div class="pj-res tlr ' + (good === true ? 'ok' : good === false ? 'bad' : '') + (st.gain === me.id ? ' gain' : '') + '"><h2 class="pj-turn">' + title + '</h2>' + HK.songStrip(c) +
-          (st.stolen && !won ? '<p>Kortelė atitenka: ' + whoP(st.gain) + '</p>' : '') +
+          (!won && (st.stolen || (ch && ch.back)) ? '<p>Kortelė atitenka: ' + whoP(st.gain) + '</p>' : '') + (home.length ? '<p>' + HK.tlBackHtml(home.join(', ')) + '</p>' : '') +
           (st.bonus || (my && st.guess) ? '<p class="pj-said">' + HK.tlSaid(st.bonus, my ? st.guess : null) + '</p>' : '') + '</div>';
         if (my) {
           bar = btn('tlnx', st.fin ? 'Rezultatai' : 'Toliau', 'pri big nx', sent('tlnx')) + // kairėje – ten, kur ką tik buvo „Atversti“
@@ -650,6 +652,7 @@ window.HK = window.HK || {};
         look();
         HK.spinSet(root, !!st.playing);
         if (ch.line && st.ph === 'play' && st.pos == null && once('dl' + tlId())) HK.tlDeal(root, false); // nauja kortelė – iš kaladės
+        if (st.ph === 'done' && once('cb' + tlId())) HK.coinBack(root, (st.chs || []).filter(function (c) { return c.back; }).map(function (c) { return [c.id, c.id === me.id ? '.tl-stat' : '.tl-back']; }));
         var gh = HK.$('.tl-ghost:not(.chg)', root), at = gh ? tlId() + '.' + gh.getAttribute('data-k') : '';
         if (at !== laid) { if (gh) { if (st.who !== me.id) show(gh); HK.tlFly(gh, r); } laid = at; } // padėta kortelė atskrenda į savo vietą
         HK.$$('.pj-lis .vin', root).forEach(function (v) { v.classList.toggle('on', !!st.playing); });
