@@ -230,7 +230,7 @@ What the config file does (it is short and commented, so reading it is worthwhil
 |---|---|
 | `root /var/www/muzikinis-zaidimas` | the folder to serve |
 | `Referrer-Policy: strict-origin-when-cross-origin` | The browser tells YouTube which site embeds the player (only the address `https://muzikinis-zaidimas.getlumous.com/`, never the full page path). Without it YouTube refuses with **error 153**. |
-| `gzip on` | Compresses text files. Measured: the whole game goes from 197 KB to 61 KB, and `modes.js` from 39.6 KB to 10.9 KB. This matters most on phones. |
+| `gzip on` | Compresses text files. Measured with 1553 songs: the whole game goes from 994 KB to 330 KB (without pictures and fonts), and the song list `data.js` from 375 KB to 137 KB. This matters most on phones. |
 | `index.html`: `no-cache` | The browser asks "is the page still the same?" on every visit. If it is, the answer is a tiny "304 Not Modified" (about 300 bytes). |
 | CSS/JS: 7 days, images: 30 days | Repeat visits load these from the browser cache: 0 bytes over the network (measured). |
 | hidden files (`.git` …) denied, `/.well-known/acme-challenge/` allowed | safety; the allowed folder is for Let's Encrypt in step 5 |
@@ -358,7 +358,7 @@ curl -s -H 'Accept-Encoding: gzip' -o /dev/null -w 'compressed: %{size_download}
 
 - `grep -iE '^(…)'` keeps only lines that start with one of those words. `-i` ignores upper/lower case and `-E` allows the `( | )` "or" syntax.
 - `-H 'Accept-Encoding: gzip'` says "I understand compressed answers", as every browser does. `-o /dev/null` throws the file away and `-w` prints how many bytes arrived.
-- Expected: `200`, `no-cache`, `strict-origin-when-cross-origin`, and about 11 000 bytes. Without compression the same file is about 40 000.
+- Expected: `200`, `no-cache`, `strict-origin-when-cross-origin`, and about 28 000 bytes. Without compression the same file is about 92 000.
 
 ---
 
