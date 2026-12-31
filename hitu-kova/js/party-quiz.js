@@ -41,7 +41,8 @@ window.HK = window.HK || {};
     tr: function (s, rnd) {
       var t = HK.trPick(s, rnd);
       if (!t || HK.norm(t.text) === HK.norm(s.t)) return null;
-      return opts('tr', 'Kokia tai daina ' + t.lang + '?', '„' + t.text + '“', s.t, T.songs(s, 3, rnd, HK.isHit).map(function (o) { return o.t; }), s, rnd);
+      var same = function (o) { return ((HK.TR || {})[o.id] || []).indexOf(t.text) >= 0; }; // „Not Afraid“ ir „Man nebaisu“ išverčiama vienodai
+      return opts('tr', 'Kokia tai daina ' + t.lang + '?', '„' + t.text + '“', s.t, T.songs(s, 3, rnd, function (o) { return HK.isHit(o) && !same(o); }).map(function (o) { return o.t; }), s, rnd);
     },
     odd: function (s, rnd, all) { // trys to paties atlikėjo dainos ir viena svetima; skamba svetimoji
       var a = HK.shuffle(all, rnd).filter(function (o) { return o.a === s.a && o !== s; });

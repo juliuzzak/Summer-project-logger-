@@ -240,6 +240,52 @@ window.HK = window.HK || {};
   };
   function factKey(x) { return 'f' + HK.hash(x); }
 
+  /* Užuominos iš pačių duomenų, kai faktų mažai: atlikėjo ir dainos albumas, Eurovizija, grupė, nariai, kita daina. Grąžina iki dviejų
+     skirtingų eilučių, pirma – mažiau išduodančią; eilutės, kurioje minimas atlikėjas ar pavadinimas arba tai, kas jau faktuose, nebūna. */
+  var BY = null;
+  function people(s) { var p = artistParts(s.a); return p.length ? p : [HK.norm(s.a)].filter(Boolean); } // „L+“ – vienos raidės vardas
+  function ofArtist(n) { // n – vardas iš people(): visos jo dainos (ir duetai) ir eilutė iš HK.ART
+    if (!BY) {
+      BY = {};
+      HK.SONGS.forEach(function (s) { people(s).forEach(function (p) { (BY[p] = BY[p] || {l: []}).l.push(s); }); });
+      Object.keys(HK.ART || {}).forEach(function (k) { var p = HK.norm(k); (BY[p] = BY[p] || {l: []}).art = HK.ART[k]; });
+    }
+    return BY[n] || {l: []};
+  }
+  HK.listed = function (l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' ir ' + l[l.length - 1] : l.join(''); }; // „A, B ir C“
+  function quoted(x) { return '„' + x + '“'; }
+  HK.notes = function (s, rnd) {
+    if (!s || s.custom) return [];
+    rnd = rnd || Math.random;
+    var names = people(s), many = names.length > 1, who = many ? 'Vieno iš atlikėjų ' : 'Atlikėjo ', t = HK.norm(s.t), all = [], used = {};
+    var said = ' ' + HK.norm(HK.facts(s).join(' ')) + ' ';
+    function known(x) { return said.indexOf(' ' + HK.norm(x) + ' ') >= 0; }
+    function tells(x) { // ar tekstas išduoda dainą (trumpi vardai – tik kaip atskiri žodžiai)
+      x = ' ' + HK.norm(x) + ' ';
+      return names.concat(t).some(function (w) { return w && x.indexOf(w.length > 3 ? w : ' ' + w + ' ') >= 0; });
+    }
+    function title(x) { var n = HK.norm(x); return n && !known(x) && !tells(x) && !(n.length > 3 && t.indexOf(n) >= 0); } // kito kūrinio pavadinimas, nepanašus į dainos
+    function add(k, x) { if (x && !tells(x)) all.push({k: k, x: x}); }
+    if (s.alb && title(s.alb)) add(3, 'Iš albumo ' + quoted(s.alb));
+    names.forEach(function (n) {
+      var A = ofArtist(n), art = A.art || {}, tag = (s.p || []).join();
+      var al = (art.al || []).filter(function (x) { return title(x) && HK.norm(x) !== HK.norm(s.alb); });
+      if (al.length) add(1, who + 'albumas – ' + quoted(HK.pick(al, rnd)));
+      var ev = s.ev || said.indexOf('eurovizij') >= 0 ? [] : A.l.filter(function (o) { return o.ev && o.ev[1] !== 'X'; }).map(function (o) { return o.ev[0]; }).sort();
+      if (ev.length) add(2, (many ? 'Vienas iš atlikėjų Lietuvai Eurovizijoje atstovavo ' : 'Eurovizijoje Lietuvai atstovavo ') + HK.listed(ev) + ' m.');
+      var gr = (art.p || []).filter(function (x) { return !known(x); });
+      if (gr.length) add(4, who + (gr.length > 1 ? 'grupės – ' : 'grupė – ') + HK.listed(gr.map(quoted)));
+      if (art.m) add(5, (many ? 'Tarp atlikėjų – ' : 'Grupėje – ') + HK.listed(art.m.slice(0, 3)));
+      var more = A.l.filter(function (o) { return o !== s && (o.p || []).join() === tag && title(o.t); }).sort(function (a, b) { return (b.pv || 0) - (a.pv || 0); }).slice(0, 3);
+      if (more.length) add(6, (many ? 'Vieno iš atlikėjų kita daina – ' : 'Kita atlikėjo daina – ') + quoted(HK.pick(more, rnd).t));
+    });
+    return HK.shuffle(all, rnd).filter(function (o) { return used[o.k] ? false : (used[o.k] = 1); }).slice(0, 2)
+      .sort(function (a, b) { return a.k - b.k; }).map(function (o) { return o.x; });
+  };
+  HK.artNames = function (s) { // grupės nariai ir kitos atlikėjo grupės – dainų sąrašo paieškai
+    return people(s).map(function (n) { var a = ofArtist(n).art || {}; return (a.m || []).concat(a.p || []).join(' '); }).join(' ');
+  };
+
   /* ---------- Kas neseniai rodyta (kad dainos ir klausimai nesikartotų iš eilės) ---------- */
   var seen = HK.store.get('seen', {}), seenT = null;
   if (!seen || typeof seen !== 'object') seen = {};
@@ -292,7 +338,7 @@ window.HK = window.HK || {};
     } while (box.length);
     return out.reverse();
   };
-  /* Laiko juosta: ar įrašytas pavadinimas ir atlikėjas tinka. Nesvarbu didžiosios raidės, diakritikai, skyryba ir skliaustai;
+  /* Laiko juosta: ar įrašytas pavadinimas ir atlikėjas tinka. Nesvarbu didžiosios raidės, diakritikai, skyryba, skliaustai ir pradžios žodelis („Oi“, „Aš“);
      leidžiama smulki rašybos klaida. Atlikėjas – visas vardas, bet kuris iš kelių („X ir Y“, „X feat. Y“) arba jo pavardė. */
   function lev(a, b) {
     var p = [], i, j;
@@ -310,6 +356,10 @@ window.HK = window.HK || {};
     var tol = y.length >= 12 ? 2 : y.length >= 5 ? 1 : 0;
     return tol > 0 && Math.abs(x.length - y.length) <= tol && lev(x, y) <= tol;
   }
+  function bare(x) { // „Oi, nebus vedybų“ = „Nebus vedybų“, „Aš laukiu tavo laiško“ = „Laukiu tavo laiško“; bet „Aš tavo“ nevirsta „Tavo“ – turi likti bent du žodžiai
+    var w = x.replace(/^(as|oi|ak|ach|ai|ei|o|tai) /, '');
+    return w.indexOf(' ') > 0 ? w : x;
+  }
   function artistParts(a) { // „Leon Somov, Kaia ir Justinas Jarutis“ → atskiri vardai (be „G&G“ tipo skaldymo)
     return String(a || '').split(/\s*,\s*|\s+&\s+|\s+ir\s+|\s+feat\.?\s+|\s+ft\.?\s+|\s+x\s+|\s*\+\s*/i)
       .map(HK.norm).filter(function (x) { return x.length >= 2; });
@@ -318,7 +368,7 @@ window.HK = window.HK || {};
   HK.guessMatch = function (s, t, a) {
     var gt = HK.norm(t), ga = HK.norm(a);
     var titles = [HK.norm(s.t), HK.norm(String(s.t).replace(/\([^)]*\)/g, ' '))];
-    var okT = titles.some(function (x) { return near(gt, x); });
+    var okT = titles.some(function (x) { return near(gt, x) || near(bare(gt), bare(x)); });
     var parts = artistParts(s.a), full = HK.norm(s.a);
     function one(g) { // vienas įrašytas vardas tinka kuriam nors atlikėjui (visas vardas arba pavardė)
       return parts.some(function (p) {

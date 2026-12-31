@@ -279,7 +279,7 @@ window.HK = window.HK || {};
       var list = yt && HK.yt ? HK.yt.songs(ks) : HK.pool(ks);
       if (snips() && !all) list = list.filter(HK.isHit);
       if (mode === 'timeline' || (room && cfg.src === 'timeline')) list = list.filter(HK.exactYear);
-      if (mode === 'clue') list = list.filter(function (s) { return s.e && HK.facts(s).length; });
+      if (mode === 'clue') list = list.filter(HK.clueSong);
       return list.length;
     }
     function packsBlock(songsSrc) {
@@ -294,7 +294,7 @@ window.HK = window.HK || {};
         var min = grp ? 5 : 1; // žanras, kuriame šiam žaidimui mažiau nei 5 dainos, nerodomas (kad eilutė būtų trumpa)
         return HK.PACKS.filter(function (P) { return (P.grp || '') === grp; }).map(function (P) {
           var on = ks.indexOf(P.k) >= 0, c = playable([P.k], songsSrc);
-          return c >= min || on ? chip(P.k, P.name, on, c) : ''; // paketas be tinkamų dainų šiam žaidimui (pvz. kalėdinės užuominų žaidime) nerodomas
+          return c >= min || on ? chip(P.k, P.name, on, c) : ''; // paketas be tinkamų dainų šiam žaidimui nerodomas
         }).join('');
       };
       var genres = HK.settings.genres ? chips('zanras') : '';
@@ -547,13 +547,16 @@ window.HK = window.HK || {};
   /* ---------- Dainų sąrašas ---------- */
   function eraKey(s) { var e = HK.era(s); return e == null ? 9999 : e; } // nežinomo laikotarpio dainos – sąrašo gale
   function packNames(s) { return (s.p || []).map(function (k) { var P = HK.packOf(k); return P ? P.name : ''; }).join(' '); }
+  var KEYS = {}; // kiekvienos dainos paieškos žodžiai (skaičiuojami vieną kartą)
+  function songKeys(s) {
+    return KEYS[s.id] = KEYS[s.id] || HK.norm([s.t, s.a, s.y || s.dec || '', s.ev ? 'eurovizija' : '', s.mama ? 'mama' : '', packNames(s), s.alb || '', HK.artNames(s)].join(' '));
+  }
   function songs() {
     var q = '';
     function rows() {
       var t = HK.norm(q).split(' ').filter(Boolean);
       var list = HK.SONGS.filter(function (s) {
-        var k = HK.norm(s.t + ' ' + s.a + ' ' + (s.y || s.dec || '') + ' ' + (s.ev ? 'eurovizija' : '') + ' ' + (s.mama ? 'mama' : '') + ' ' + packNames(s));
-        return t.every(function (x) { return k.indexOf(x) >= 0; });
+        return t.every(function (x) { return songKeys(s).indexOf(x) >= 0; });
       }).sort(function (a, b) { return eraKey(a) - eraKey(b) || a.t.localeCompare(b.t, 'lt'); });
       if (!list.length) return '<p class="empty">Nieko nerasta.</p>';
       return '<ul class="song-list">' + list.map(function (s) {
@@ -561,6 +564,7 @@ window.HK = window.HK || {};
         if (s.ev) tags.push('Eurovizija ' + s.ev[0]);
         if (s.mama) tags.push('M.A.M.A. ' + s.mama);
         if (s.p) tags.push(packNames(s));
+        if (s.alb && s.alb !== s.t) tags.push('albumas „' + s.alb + '“');
         return '<li>' + HK.yearBand(s) + '<div><b>' + esc(s.t) + '</b><span>' + esc(s.a) + '</span>' +
           '<small>' + tags.map(esc).join(' · ') + '</small></div>' +
           (ytOn() ? '<button type="button" class="btn ghost listen-b" data-yt="' + esc(s.id) + '" aria-label="Klausyti: ' + esc(s.t) + '">▶ Klausyti</button>' :

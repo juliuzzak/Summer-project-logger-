@@ -168,9 +168,11 @@ input[type=text], input[type=search] { width: 100%; min-height: 2.9rem; font-siz
 .layer:not(.on) .l-val.lock { display: none; }
 .layer:not(.on) .l-n { font-size: .9rem; } .layer:not(.on) .l-lab { margin: 0; }
 .emoji { font-size: 2.2rem; line-height: 1.2; letter-spacing: .1em; }
+.emoji, .q-emoji, .emo { word-wrap: break-word; overflow-wrap: break-word; } /* 💯✖️💯 ar 1️⃣0️⃣0️⃣ naršyklei – vienas žodis: neleidus jam lūžti, telefone jis išlįstų pro kraštą */
 .trl { display: flex; flex-direction: column; gap: .1rem; }
 .trl small { font-size: .85rem; font-weight: 700; color: var(--pap-mute); } .trl small::first-letter { text-transform: uppercase; }
-.trl b { font: 800 1.15rem var(--disp); }
+.trl b { font: 800 1.15rem var(--disp); word-wrap: break-word; overflow-wrap: break-word; }
+@media (max-width: 360px) { .trl b { font-size: 1rem; -webkit-hyphens: auto; hyphens: auto; } } /* „Weihnachtsgeheimnis“ mažame telefone */
 .clue-side { display: grid; gap: .8rem; }
 @media (min-width: 821px) { .clue-side { position: sticky; top: calc(var(--hdr, 4.4rem) + .2rem); } } /* prilimpa tik šalia užuominų; telefone stulpelis vienas, tad užuominos pavažiuotų po atsakymu */
 .guess label { font: 700 1.25rem/1.2 var(--disp); font-size: clamp(1.2rem, 1.9vw, 1.9rem); display: block; margin-bottom: .6rem; } .guess .row { gap: .6rem 1.2rem; } .guess .hint { margin: 0; }
@@ -514,7 +516,7 @@ body.duel-on main#view { flex: 1 1 auto; min-height: 0; width: 100%; padding: .6
   .clue-side .sn-st { --u: 3.4vh; gap: .6rem; } .guess input[type=text], .guess .btn { min-height: 3.5rem; } .guess input[type=text] { font-size: 1.15rem; }
 }
 @media (min-width: 900px) and (max-height: 800px) { .clue .g-top { margin-bottom: .25rem; } .layer.on .l-body { padding: .6vh 0 .8vh; } .layer .emoji { font-size: 5.4vh; } } /* žemas nešiojamojo kompiuterio langas: ir šešios atverstos užuominos telpa */
-@media (min-width: 900px) and (max-height: 680px) { .trivia .q { padding: 0 0 .3rem; } .trivia .timer { margin-bottom: .4rem; } .trivia .q .q-emoji { font-size: 6.4vh; } }
+@media (min-width: 900px) and (max-height: 680px) { .layer.on .l-body { padding: .35vh 0 .45vh; } .trivia .q { padding: 0 0 .3rem; } .trivia .timer { margin-bottom: .4rem; } .trivia .q .q-emoji { font-size: 6.4vh; } }
 /* Telefone tas pats telpa į mažą ekraną: kortelė su vinilu mažesnė, o iš neatverstų užuominų matyti tik artimiausia */
 @media (max-width: 640px) {
   .trivia, .clue { margin-bottom: -1.6rem; }
